@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 – Persönliche Regeln bei Versionsupdates schützen
+
+- Vorhandene SavedVariables bleiben unabhängig von AddOn-Version und Standardregeln maßgeblich. Gültige bestehende Regelobjekte und ihre Reihenfolge werden nicht neu aufgebaut.
+- Bewusst leere Listen, bearbeitete Standards, deaktivierte Regeln, globale Aktivierung und eigene Wörter bleiben erhalten.
+- Paketprüfung schützt den persistenten Datenbanknamen WortfilterDB; ZIP enthält ausschließlich AddOn-Programmdateien.
+- Vier zusätzliche Regressionstests für ältere Daten, geänderte Standardwerte, UI-Regeln nach Neustart und volle Regellisten.
+- Anleitung für Updates ohne Datenverlust und manuelles Backup ergänzt.
+
 ## 0.3.1 – Client-Kompatibilität
 
 - Manifest für Interface 16001 und 16002; Versionsangaben synchronisiert.

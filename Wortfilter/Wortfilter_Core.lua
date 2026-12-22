@@ -1,4 +1,4 @@
--- Wortfilter 0.3.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.3.2 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -329,10 +329,22 @@ local function initialize()
     if initialized then return end
     initialized = true
     if type(WortfilterDB) ~= "table" then WortfilterDB = {} end
+    -- SavedVariables are authoritative. A change to WF.VERSION or
+    -- DEFAULT_RULES is never a reason to reset, merge or reorder user rules.
+    -- In particular, an intentionally empty rules table is valid.
     if type(WortfilterDB.rules) ~= "table" then
         WortfilterDB.rules = duplicateRules(WF.DEFAULT_RULES)
     else
-        WortfilterDB.rules = duplicateRules(WortfilterDB.rules)
+        -- Preserve the existing list and rule records without rebuilding them.
+        -- Retain the legacy recovery behavior for structurally malformed entries.
+        local rules = WortfilterDB.rules
+        for i = #rules, 1, -1 do
+            local rule = rules[i]
+            if type(rule) ~= "table" or type(rule.pattern) ~= "string"
+                or type(rule.replacement) ~= "string" then
+                table.remove(rules, i)
+            end
+        end
     end
     if type(WortfilterDB.enabled) ~= "boolean" then WortfilterDB.enabled = true end
     installFontHooks()

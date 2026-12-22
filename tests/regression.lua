@@ -523,6 +523,74 @@ case("Ability module tolerates unavailable optional events",function()
   assertEqual(watcher.registered.UNIT_SPELLCAST_CHANNEL_START,nil)
 end)
 
+case("Upgrade preserves legacy rules, order, modes, switches and custom metadata",function()
+  -- Fixture uses the SavedVariables layout shipped with 0.2.0 and 0.3.0.
+  local first={pattern="Gott",replacement="eigen",usePattern=false,enabled=false}
+  local second={pattern="(%d+) Wölfe",replacement="%1 Füchse",usePattern=true,enabled=true}
+  local third={pattern="eigen",replacement="",usePattern=false,enabled=true}
+  local rules={first,second,third}
+  local saved={rules=rules,enabled=false,customMetadata="keep"}
+  local c=setup({saved=saved,beforeLoad=function()
+    Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
+  end})
+  assertEqual(c.wf.VERSION,"0.3.2")
+  assertEqual(WortfilterDB,saved)
+  assertEqual(c.wf.GetRules(),rules)
+  assertEqual(#rules,3)
+  assertEqual(rules[1],first); assertEqual(rules[2],second); assertEqual(rules[3],third)
+  assertEqual(first.pattern,"Gott"); assertEqual(first.replacement,"eigen")
+  assertEqual(first.enabled,false); assertEqual(first.usePattern,false)
+  assertEqual(second.usePattern,true); assertEqual(second.enabled,true)
+  assertEqual(third.replacement,"")
+  assertEqual(saved.customMetadata,"keep")
+  assertEqual(c.wf.IsEnabled(),false)
+  assertEqual(c.wf.Replace("10 Wölfe",true),"10 Füchse")
+  assertEqual(c.wf.Replace("NEUER STANDARD",true),"NEUER STANDARD")
+end)
+case("Upgrade preserves an intentionally empty rule list and does not restore defaults",function()
+  local rules={}
+  local c=setup({saved={rules=rules,enabled=true}})
+  assertEqual(c.wf.GetRules(),rules)
+  assertEqual(#rules,0)
+  assertEqual(c.wf.Replace("Gott"),"Gott")
+  local saved=WortfilterDB
+  local d=setup({saved=saved})
+  assertEqual(d.wf.GetRules(),rules)
+  assertEqual(#d.wf.GetRules(),0)
+end)
+case("Editor rules persist after simulated addon reload with changed defaults",function()
+  local c=setup()
+  c.wf.ToggleUI(); c.click("Neu")
+  local fields=c.inputs()
+  fields[1]:SetText("Paladin"); fields[2]:SetText("Krieger")
+  c.click("Speichern")
+  c.click("Nach oben")
+  assertEqual(c.wf.GetRules()[3].pattern,"Paladin")
+  c.wf.SetEnabled(false)
+  local saved=WortfilterDB
+  local d=setup({saved=saved,beforeLoad=function()
+    Wortfilter.DEFAULT_RULES={{pattern="Paladin",replacement="Nicht übernehmen",usePattern=false}}
+  end})
+  assertEqual(#d.wf.GetRules(),4)
+  assertEqual(d.wf.GetRules()[3].pattern,"Paladin")
+  assertEqual(d.wf.GetRules()[3].replacement,"Krieger")
+  assertEqual(d.wf.IsEnabled(),false)
+  assertEqual(d.wf.Replace("Paladin"),"Paladin")
+  d.wf.SetEnabled(true)
+  assertEqual(d.wf.Replace("Paladin"),"Krieger")
+end)
+case("Upgrade preserves a full list of 100 custom rules without inserting defaults",function()
+  local rules={}
+  for i=1,100 do rules[i]={pattern="Wort"..i,replacement="Text"..i,usePattern=false,enabled=i%2==0} end
+  local c=setup({saved={rules=rules,enabled=true}})
+  assertEqual(#c.wf.GetRules(),100)
+  for i=1,100 do
+    assertEqual(c.wf.GetRules()[i].pattern,"Wort"..i)
+    assertEqual(c.wf.GetRules()[i].replacement,"Text"..i)
+    assertEqual(c.wf.GetRules()[i].enabled,i%2==0)
+  end
+end)
+
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
 local target=arg and arg[1] or "test-results.xml"
 local function xml(s)

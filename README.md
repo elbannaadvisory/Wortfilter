@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.3.1. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.3.1 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.3.2. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.3.2 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -12,6 +12,15 @@ Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (Add
 4. Das Spiel starten und /wf eingeben.
 
 Der zu installierende Ordner ist: Wortfilter/ (mit den Dateien Wortfilter_Camelot.toc, Wortfilter_Defaults.lua, Wortfilter_Core.lua, Wortfilter_Abilities.lua und Wortfilter_UI.lua).
+
+## Updates ohne Verlust eigener Regeln
+
+- WoW regulär beenden, damit der Client die zuletzt bearbeiteten Regeln speichert.
+- Nur den AddOn-Ordner `Interface/AddOns/Wortfilter/` aktualisieren; Ordnername und AddOn-Identität bleiben unverändert.
+- Den Ordner `WTF` und insbesondere `WTF/Account/<Account>/SavedVariables/Wortfilter.lua` nicht löschen oder ersetzen. Bei Bedarf vor dem Update bei geschlossenem WoW eine Kopie dieser Datei (und ggf. `.bak`) außerhalb des Spielordners anlegen.
+- Das installierbare ZIP enthält ausschließlich die Programmdateien unter `Wortfilter/`, niemals SavedVariables.
+- Vorhandene Regeln in `WortfilterDB` sind maßgeblich; Updates ändern keine Suchmuster, Ersetzungen, Reihenfolge oder Aktivierung und fügen keine neuen Standardregeln hinzu. Auch eine bewusst leere Liste bleibt leer.
+- Nur die ausdrückliche Aktion „Standard“ bzw. `/wf reset` ersetzt die eigenen Regeln durch die Standardliste. Verlorene oder extern gelöschte SavedVariables können nicht durch ein AddOn-Update wiederhergestellt werden.
 
 ## Einstellungen im Spiel
 
@@ -79,7 +88,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 49 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 53 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).
