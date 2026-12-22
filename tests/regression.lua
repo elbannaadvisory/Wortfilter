@@ -26,6 +26,12 @@ local function setup(opts)
   _G.CastingBarFrame = nil
   _G.ActionBarFrame = nil
   _G.issecretvalue = nil
+  _G.InCombatLockdown = nil
+  _G.C_NamePlate = nil
+  _G.NamePlateUnitFrameMixin = nil
+  _G.UnitFrame_UpdateName = nil
+  _G.CompactUnitFrame_UpdateName = nil
+  for _, name in ipairs({"TargetFrame", "GossipFrame", "MerchantFrame", "WorldMapFrame", "EncounterJournal", "PartyFrame"}) do _G[name]=nil end
   _G.SlashCmdList = {}
   _G.UISpecialFrames = {}
   local frames, filters, messages, eventFrames, calls = {}, {}, {}, {}, {}
@@ -33,6 +39,7 @@ local function setup(opts)
   local fsMeta = {__index=fsMethods}
   function fsMethods:SetText(value) self.value = value end
   function fsMethods:GetText() return self.value end
+  function fsMethods:GetParent() return self.parent end
   function fsMethods:GetObjectType() return "FontString" end
   function fsMethods:SetFormattedText(format, ...) self.value = string.format(format, ...) end
   function fsMethods:SetTextToFit(text) self.value = text end
@@ -44,6 +51,7 @@ local function setup(opts)
   local noop={"SetSize","SetFrameStrata","SetMovable","EnableMouse","RegisterForDrag","SetAutoFocus","SetMaxLetters","SetHeight","SetWidth","SetJustifyH","ClearFocus","StartMoving","StopMovingOrSizing","SetScrollChild"}
   for _,n in ipairs(noop) do frameMethods[n]=function() end end
   function frameMethods:SetPoint(point, parent, relative, x, y) self.position={x,y} end
+  function frameMethods:GetParent() return self.parent end
   function frameMethods:GetRegions() return (table.unpack or unpack)(self.regions) end
   function frameMethods:GetChildren() return (table.unpack or unpack)(self.children) end
   function frameMethods:CreateFontString()
@@ -65,7 +73,7 @@ local function setup(opts)
   function frameMethods:Hide() self.visible=false end
   function frameMethods:IsShown() return self.visible end
   local function makeFrame(typeName,name,parent,template)
-    local frame=setmetatable({kind=typeName, name=name,template=template,children={},regions={},scripts={},visible=false}, {__index=frameMethods})
+    local frame=setmetatable({kind=typeName, name=name,template=template,parent=parent,children={},regions={},scripts={},visible=false}, {__index=frameMethods})
     frames[#frames+1]=frame
     if parent then parent.children[#parent.children+1]=frame end
     if name then _G[name]=frame end
@@ -533,7 +541,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.3.3")
+  assertEqual(c.wf.VERSION,"0.4.0")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,3)
@@ -613,6 +621,146 @@ case("Upgrade does not duplicate or overwrite screenshot rules already saved by 
   assertEqual(d.wf.GetRules(),original)
   assertEqual(#d.wf.GetRules(),6)
   assertEqual(d.wf.Replace("Heilig Segen Gebet"),"Eigener Text Segen Debet")
+end)
+
+case("WF.ScanFrame handles a direct FontString and skips forbidden ancestry",function()
+  local c=setup()
+  local root=c.create("Frame",nil,nil)
+  local text=root:CreateFontString()
+  text.value="Heiliger Wächter"
+  assert(c.wf.ScanFrame(text)>0)
+  assertEqual(text:GetText(),"Teiliger Wächter")
+  root.IsForbidden=function() return true end
+  text.value="Gott"
+  c.wf.ScanFrame(text)
+  text:SetText("Gebet")
+  assertEqual(text:GetText(),"Gebet")
+end)
+case("WF.Reapply handles recycled native text and changed rules without stale names",function()
+  local c=setup()
+  local fs=UIParent:CreateFontString()
+  fs:SetText("Heiliger Wächter")
+  assertEqual(fs:GetText(),"Teiliger Wächter")
+  fs.value="Gebet der Wache"
+  c.wf.SetEnabled(false)
+  assertEqual(fs:GetText(),"Gebet der Wache")
+  c.wf.SetEnabled(true)
+  assertEqual(fs:GetText(),"Debet der Wache")
+  assert(c.wf.UpdateRule(6,{pattern="[Gg]ebet",replacement="Eigen",usePattern=true}))
+  assertEqual(fs:GetText(),"Eigen der Wache")
+end)
+case("WF.RefreshDisplaySurfaces filters exposed player NPC and monster nameplates",function()
+  local c=setup()
+  local plates={}
+  for i,name in ipairs({"Heiliger Spieler","Gotteswächter","Segenmonster"}) do
+    local plate=c.create("Frame",nil,nil)
+    local unit=c.create("Frame",nil,plate)
+    local text=unit:CreateFontString()
+    text.value=name
+    unit.name=text
+    plate.UnitFrame=unit
+    plates[i]=plate
+  end
+  _G.C_NamePlate={GetNamePlates=function(...)
+    assertEqual(select("#",...),0)
+    return plates
+  end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  assert(c.wf.RefreshDisplaySurfaces("plates")>0)
+  assertEqual(plates[1].UnitFrame.name:GetText(),"Teiliger Spieler")
+  assertEqual(plates[2].UnitFrame.name:GetText(),"otteswächter")
+  assertEqual(plates[3].UnitFrame.name:GetText(),"Wegenmonster")
+  plates[2].UnitFrame.name.value="Gebetswächter"
+  local watcher
+  for _,frame in ipairs(c.frames) do
+    if frame.registered and frame.registered.NAME_PLATE_UNIT_ADDED then watcher=frame end
+  end
+  assert(watcher)
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate2")
+  assertEqual(plates[2].UnitFrame.name:GetText(),"Debetswächter")
+  c.wf.SetEnabled(false)
+  assertEqual(plates[1].UnitFrame.name:GetText(),"Heiliger Spieler")
+  assertEqual(plates[2].UnitFrame.name:GetText(),"Gebetswächter")
+end)
+case("WF.RegisterDisplayHooks catches native target and late name updates once",function()
+  local c=setup()
+  local target=c.create("Frame","TargetFrame",nil)
+  local label=target:CreateFontString()
+  target.name=label
+  _G.UnitFrame_UpdateName=function(frame) frame.name.value="Gott" end
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  UnitFrame_UpdateName(target)
+  assertEqual(label:GetText(),"ott")
+  c.wf.RegisterDisplayHooks()
+  assertEqual(c.calls.UnitFrame_UpdateName,1)
+  _G.CompactUnitFrame_UpdateName=function(frame) frame.name.value="Segen" end
+  c.wf.RegisterDisplayHooks()
+  CompactUnitFrame_UpdateName(target)
+  assertEqual(label:GetText(),"Wegen")
+end)
+case("Display surface events refresh quest merchant map and journal text",function()
+  local c=setup()
+  local entries={
+    {"GossipFrame","GOSSIP_SHOW","Heilige Quest","Teilige Quest"},
+    {"MerchantFrame","MERCHANT_SHOW","Gebetsbuch","Debetsbuch"},
+    {"WorldMapFrame","ZONE_CHANGED","Gottesinsel","ottesinsel"},
+    {"EncounterJournal","ACHIEVEMENT_EARNED","Segenboss","Wegenboss"},
+  }
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  local watcher
+  for _,frame in ipairs(c.frames) do
+    if frame.registered and frame.registered.GOSSIP_SHOW then watcher=frame end
+  end
+  assert(watcher)
+  for _,entry in ipairs(entries) do
+    local frame=c.create("Frame",entry[1],nil)
+    local label=frame:CreateFontString()
+    label.value=entry[3]
+    watcher.scripts.OnEvent(watcher,entry[2])
+    assertEqual(label:GetText(),entry[4])
+  end
+end)
+case("Display surfaces skip forbidden nameplates and protected ancestry in combat",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  local text=plate:CreateFontString()
+  text.value="Gott"
+  plate.IsForbidden=function() return true end
+  local protected=c.create("Frame","TargetFrame",nil)
+  protected.IsProtected=function() return true end
+  local label=protected:CreateFontString()
+  label.value="Gebet"
+  _G.InCombatLockdown=function() return true end
+  _G.C_NamePlate={GetNamePlates=function() return {plate} end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces()
+  assertEqual(text:GetText(),"Gott")
+  assertEqual(label:GetText(),"Gebet")
+  _G.InCombatLockdown=function() return false end
+  c.wf.RefreshDisplaySurfaces()
+  assertEqual(label:GetText(),"Debet")
+end)
+case("Display refresh tolerates absent APIs and rejects opaque nameplate access",function()
+  local c=setup()
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  assertEqual(c.wf.RefreshDisplaySurfaces("plates"),0)
+  _G.C_NamePlate={GetNamePlates=function() error("unavailable") end}
+  assertEqual(c.wf.RefreshDisplaySurfaces("plates"),0)
+end)
+case("Tooltip processor includes unit object quest and achievement types when available",function()
+  local c=setup()
+  local callbacks={}
+  _G.Enum={TooltipDataType={Unit=1,Object=2,Quest=3,Achievement=4}}
+  _G.TooltipDataProcessor={AddTooltipPostCall=function(id,cb) callbacks[id]=cb end}
+  local tip=c.create("Frame","GameTooltip",nil)
+  local line=tip:CreateFontString()
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  for i=1,4 do
+    assert(type(callbacks[i])=="function")
+    line.value="Gott"
+    callbacks[i](tip)
+    assertEqual(line:GetText(),"ott")
+  end
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

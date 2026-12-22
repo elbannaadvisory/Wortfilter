@@ -1,4 +1,4 @@
--- Wortfilter 0.3.3 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.4.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -7,6 +7,7 @@ local MAX_RULES = 100
 local MAX_PATTERN_BYTES = 160
 local MAX_REPLACEMENT_BYTES = 320
 local rawTexts = setmetatable({}, { __mode = "k" })
+local renderedTexts = setmetatable({}, { __mode = "k" })
 local ignoredFontStrings = setmetatable({}, { __mode = "k" })
 local originalSetText
 local internalWrite = false
@@ -18,6 +19,31 @@ local function safeString(value)
         if not ok or secret then return false end
     end
     return type(value) == "string"
+end
+
+-- Respect forbidden regions and protected frame ancestry in combat.
+-- Never request forbidden nameplates or modify secure attributes.
+local function accessible(object)
+    local ok, allowed = pcall(function()
+        local locked = type(InCombatLockdown) == "function" and InCombatLockdown()
+        local node = object
+        for _ = 1, 32 do
+            if node == nil then return true end
+            if type(issecretvalue) == "function" and issecretvalue(node) then return false end
+            if type(node) ~= "table" and type(node) ~= "userdata" then return false end
+            if type(node.IsForbidden) == "function" and node:IsForbidden() then return false end
+            if locked and type(node.IsProtected) == "function" and node:IsProtected() then return false end
+            if type(node.GetParent) ~= "function" then return true end
+            node = node:GetParent()
+        end
+        return node == nil
+    end)
+    return ok and allowed == true
+end
+
+local function forgetText(region)
+    rawTexts[region] = nil
+    renderedTexts[region] = nil
 end
 
 local function echo(message)
@@ -105,45 +131,48 @@ function WF.IgnoreFontString(fontString)
 end
 
 local function putFontText(fontString, original)
-    if not originalSetText or ignoredFontStrings[fontString] or not safeString(original) then return end
+    if not originalSetText or ignoredFontStrings[fontString] or not accessible(fontString) or not safeString(original) then return end
     local translated = WF.Replace(original)
+    renderedTexts[fontString] = original
     if translated == original then return end
     internalWrite = true
-    pcall(originalSetText, fontString, translated)
+    local ok = pcall(originalSetText, fontString, translated)
     internalWrite = false
+    if ok then renderedTexts[fontString] = translated end
 end
 
 local function catchSetText(fontString, original)
     if internalWrite or ignoredFontStrings[fontString] then return end
+    if not accessible(fontString) then return end
     if safeString(original) then
         rawTexts[fontString] = original
         putFontText(fontString, original)
     else
         -- Never retain an old unprotected value when the region becomes opaque.
-        rawTexts[fontString] = nil
+        forgetText(fontString)
     end
 end
 
 local function inspectFontString(fontString)
-    if ignoredFontStrings[fontString] then return end
+    if ignoredFontStrings[fontString] or not accessible(fontString) then return end
     local ok, current = pcall(fontString.GetText, fontString)
     if not ok or not safeString(current) then
-        rawTexts[fontString] = nil
+        forgetText(fontString)
         return
     end
-    -- Tooltip and spellbook FontStrings are frequently recycled by the client.
-    -- When their content changes outside SetText, replace the stored original
-    -- rather than resurrecting the previous spell name during a refresh.
+    -- Compare with the last actual rendering, not with the current rule set.
+    -- Recycled nameplates and tooltips can be updated by native code.
     local previous = rawTexts[fontString]
-    if previous == nil or (current ~= previous and current ~= WF.Replace(previous)) then
+    if previous == nil or (current ~= previous and current ~= renderedTexts[fontString]) then
         rawTexts[fontString] = current
     end
-    local original = rawTexts[fontString]
-    local translated = WF.Replace(original)
+    local translated = WF.Replace(rawTexts[fontString])
+    renderedTexts[fontString] = current
     if current ~= translated and originalSetText then
         internalWrite = true
-        pcall(originalSetText, fontString, translated)
+        local written = pcall(originalSetText, fontString, translated)
         internalWrite = false
+        if written then renderedTexts[fontString] = translated end
     end
 end
 
@@ -151,25 +180,35 @@ end
 -- This is used for ability tooltips, which can be created outside UIParent.
 function WF.ScanFrame(root)
     if not originalSetText or not root then return 0 end
-    local stack, processed = { root }, 0
+    local stack, processed, seen = { root }, 0, {}
     while #stack > 0 and processed < FONTSTRING_SCAN_LIMIT do
         local frame = stack[#stack]
         stack[#stack] = nil
-        processed = processed + 1
-        if frame then
-            if type(frame.GetRegions) == "function" then
-                local result = { pcall(frame.GetRegions, frame) }
-                if table.remove(result, 1) then
-                    for _, region in ipairs(result) do
-                        local ok, objectType = pcall(region.GetObjectType, region)
-                        if ok and objectType == "FontString" then inspectFontString(region) end
+        if accessible(frame) and not seen[frame] then
+            seen[frame] = true
+            processed = processed + 1
+            local okType, objectType = pcall(function()
+                if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
+            end)
+            if okType and objectType == "FontString" then
+                pcall(inspectFontString, frame)
+            else
+                if type(frame.GetRegions) == "function" then
+                    local result = { pcall(frame.GetRegions, frame) }
+                    if table.remove(result, 1) then
+                        for _, region in ipairs(result) do
+                            if accessible(region) then
+                                local ok, kind = pcall(function() return region:GetObjectType() end)
+                                if ok and kind == "FontString" then pcall(inspectFontString, region) end
+                            end
+                        end
                     end
                 end
-            end
-            if type(frame.GetChildren) == "function" then
-                local result = { pcall(frame.GetChildren, frame) }
-                if table.remove(result, 1) then
-                    for _, child in ipairs(result) do stack[#stack + 1] = child end
+                if type(frame.GetChildren) == "function" then
+                    local result = { pcall(frame.GetChildren, frame) }
+                    if table.remove(result, 1) then
+                        for _, child in ipairs(result) do stack[#stack + 1] = child end
+                    end
                 end
             end
         end
@@ -178,23 +217,18 @@ function WF.ScanFrame(root)
 end
 
 function WF.ScanFonts()
-    return WF.ScanFrame(UIParent)
+    local count = WF.ScanFrame(UIParent)
+    if type(WF.RefreshDisplaySurfaces) == "function" then
+        local ok, extra = pcall(WF.RefreshDisplaySurfaces)
+        if ok and type(extra) == "number" then count = count + extra end
+    end
+    return count
 end
 
 function WF.Reapply()
     if originalSetText then
-        for fontString, original in pairs(rawTexts) do
-            if safeString(original) and not ignoredFontStrings[fontString] then
-                local okRead, current = pcall(fontString.GetText, fontString)
-                if okRead and safeString(current) then
-                    local text = WF.Replace(original)
-                    internalWrite = true
-                    pcall(originalSetText, fontString, text)
-                    internalWrite = false
-                else
-                    rawTexts[fontString] = nil
-                end
-            end
+        for fontString in pairs(rawTexts) do
+            pcall(inspectFontString, fontString)
         end
     end
     WF.ScanFonts()
@@ -275,26 +309,26 @@ local function installFontHooks()
     end
     if type(methods.SetFormattedText) == "function" then
         pcall(hooksecurefunc, methods, "SetFormattedText", function(self)
-            if not internalWrite then
+            if not internalWrite and not ignoredFontStrings[self] and accessible(self) then
                 local okRead, current = pcall(self.GetText, self)
                 if okRead and safeString(current) then
                     rawTexts[self] = current
                     putFontText(self, current)
                 else
-                    rawTexts[self] = nil
+                    forgetText(self)
                 end
             end
         end)
     end
     if type(methods.SetTextToFit) == "function" then
         pcall(hooksecurefunc, methods, "SetTextToFit", function(self)
-            if not internalWrite then
+            if not internalWrite and not ignoredFontStrings[self] and accessible(self) then
                 local okRead, current = pcall(self.GetText, self)
                 if okRead and safeString(current) then
                     rawTexts[self] = current
                     putFontText(self, current)
                 else
-                    rawTexts[self] = nil
+                    forgetText(self)
                 end
             end
         end)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 – Erweiterte Namens- und Textoberflächen
+
+- Neues Display-Modul für zugängliche Nameplates, Einheitenrahmen, NPC-Dialoge, Quests, Händler, Karten und weitere dynamische Anzeigen.
+- Gezielte Event-Scans und Namens-Posthooks, ohne UnitName/Spielmechanik/CVars zu überschreiben.
+- Mehr Tooltip-Typen, direkte FontString-Scans und robustere Behandlung wiederverwendeter Textregionen.
+- Verbotene Regionen und geschützte Frame-Ancestry im Kampf werden übersprungen.
+- Acht neue Regressionstests; persönliche Regeln und Datenbankidentität unverändert.
+- Abdeckungsmatrix mit Grenzen für native 3D-Namen, geschützte Texte und Absenderidentitäten; realer Client-Test ausstehend.
+
 ## 0.3.3 – Drei zusätzliche Standardregeln
 
 - `[Hh]eilig` → `Teilig`, `[Ss]egen` → `Wegen`, `[Gg]ebet` → `Debet` exakt gemäß Anwender-Screenshot.

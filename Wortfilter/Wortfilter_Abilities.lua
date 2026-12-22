@@ -4,11 +4,16 @@ local WF = Wortfilter
 local registeredTooltipTypes = {}
 local hookedFrames = setmetatable({}, { __mode = "k" })
 
-local TOOLTIP_TYPES = { "Spell", "UnitAura", "Aura", "Item", "Action" }
+local TOOLTIP_TYPES = {
+    "Spell", "UnitAura", "Aura", "Item", "Action", "Unit", "Object",
+    "Quest", "Achievement", "Currency", "Mount", "BattlePet", "PetAction",
+    "Macro", "Recipe", "Toy", "EquipmentSet", "Talent", "InstanceLock", "Companion",
+}
 local TOOLTIP_NAMES = {
     "GameTooltip", "ItemRefTooltip",
     "ShoppingTooltip1", "ShoppingTooltip2",
-    "GameSmallHeaderTooltip", "GameTooltipTooltip",
+    "GameSmallHeaderTooltip", "GameTooltipTooltip", "WorldMapTooltip",
+    "EmbeddedItemTooltip", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2",
 }
 local ABILITY_FRAME_NAMES = {
     "PlayerSpellsFrame", "SpellBookFrame",
