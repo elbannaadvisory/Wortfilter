@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.6 – Performance-Gate nachschärfen und Client-Abnahme vorbereiten (CP-004, CP-014, CP-011, CP-015)
+
+- 0.7.5-Regressionstests erfolgreich; Vergleichsbenchmark scheiterte auf Lua 5.1/5.4 an gleicher globaler gsub-Aufrufzahl beim Cache-Churn. Keine Freigabe auf Basis dieses Laufs.
+- Keine gsub-Zeichenkettenkopie mehr in der heuristischen Musterklassifikation. Ursprüngliches striktes Cache-Gate beibehalten, zusätzlichen 64-Hot-Entry-Lastfall und Nichtverschlechterungsprüfungen ergänzt. Zwei neue Regressionstests.
+- Client-A/B-Abnahmeplan und leere maschinenlesbare Messvorlage; CP-011/015 bleiben blockiert bis echte Evidenz vorliegt. Keine Änderungen an Anzeigeoptionen, persönlichen Regeln oder synchronen Filterwegen.
+
 ## 0.7.5 – Regelkomplexität und Vergleichsbenchmark (CP-004, CP-014)
 
 - Sichere Literal-/Pflichtzeichen-Vorprüfungen für eindeutig nicht passende Regeln, sequenzielle Auswertung unverändert. Heuristische Musterdiagnostik, Fehlerzähler; keine neuen Einschränkungen für gespeicherte Regeln.

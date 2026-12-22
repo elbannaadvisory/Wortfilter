@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.5",
+  "current_version": "0.7.6",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -204,9 +204,15 @@
       "status": "implemented",
       "verification": {
         "ci": "pending",
-        "client": "not_run"
+        "client": "not_run",
+        "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
+        "previous_failed_runs": [
+          51194652907,
+          51194666492
+        ],
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed"
       },
-      "implementation_note": "Conservative literal/mandatory-byte prechecks, heuristic risk list and pattern error counter; sequential reference-engine tests including malformed legacy and bounded adversarial inputs. No arbitrary rule rejection, no interruption of individual Lua gsub calls."
+      "implementation_note": "Conservative literal/mandatory-byte prechecks, heuristic risk list and pattern error counter; sequential reference-engine tests including malformed legacy and bounded adversarial inputs. No arbitrary rule rejection, no interruption of individual Lua gsub calls. 0.7.6 removes allocation-producing gsub in advisory classifier while preserving classification and existing rules."
     },
     {
       "id": "CP-005",
@@ -413,13 +419,17 @@
       ],
       "paths": [
         "Wortfilter/Wortfilter_Titles.lua",
-        "README.md"
+        "README.md",
+        "docs/client-performance-protocol.md",
+        "docs/client-performance-evidence.template.json"
       ],
-      "status": "planned",
+      "status": "blocked",
       "verification": {
         "ci": "not_run",
         "client": "not_run"
-      }
+      },
+      "blocker": "Actual WoW client measurements and user acceptance unavailable in this environment.",
+      "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
     },
     {
       "id": "CP-012",
@@ -513,9 +523,15 @@
       "status": "implemented",
       "verification": {
         "ci": "pending",
-        "client": "not_run"
+        "client": "not_run",
+        "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
+        "previous_failed_runs": [
+          51194652907,
+          51194666492
+        ],
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed"
       },
-      "implementation_note": "Same harness and five asserted workloads for baseline/candidate; both Lua versions; JSON artifacts; deterministic call-count gates; observational os.clock and heap deltas, no FPS claims."
+      "implementation_note": "Same harness and five asserted workloads for baseline/candidate; both Lua versions; JSON artifacts; deterministic call-count gates; observational os.clock and heap deltas, no FPS claims. 0.7.6 retains strict original cache gate, adds 64-hot/6000-cold working-set workload and fallback/cast no-more-gsub gates; both previous benchmark failures recorded."
     },
     {
       "id": "CP-015",
@@ -534,13 +550,17 @@
       "paths": [
         "Wortfilter/Wortfilter_Camelot.toc",
         "README.md",
-        "CHANGELOG.md"
+        "CHANGELOG.md",
+        "docs/client-performance-protocol.md",
+        "docs/client-performance-evidence.template.json"
       ],
-      "status": "planned",
+      "status": "blocked",
       "verification": {
         "ci": "not_run",
         "client": "not_run"
-      }
+      },
+      "blocker": "Actual WoW client measurements and user acceptance unavailable in this environment.",
+      "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
     }
   ],
   "progress": {
@@ -549,7 +569,7 @@
     "total": 15,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 127
+    "regression_cases": 129
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -660,5 +680,19 @@
         "CP-005"
       ]
     }
-  ]
+  ],
+  "release_readiness": {
+    "target": "0.8.0",
+    "status": "blocked",
+    "blocking_checkpoints": [
+      "CP-011",
+      "CP-015"
+    ],
+    "pending_ci": [
+      "CP-004",
+      "CP-014"
+    ],
+    "client_protocol": "docs/client-performance-protocol.md",
+    "client_evidence_template": "docs/client-performance-evidence.template.json"
+  }
 }

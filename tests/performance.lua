@@ -36,6 +36,17 @@ measure("cache_churn",function(c,m)
         assert(c.wf.Replace("Gott HOT")=="ott HOT")
     end
 end)
+-- Keep the original single-hot workload and add a recurring working set.
+-- The old reset-on-capacity policy loses the whole set at each rollover;
+-- LRU should retain all 64 entries because each is revisited every 64 inputs.
+measure("cache_working_set",function(c,m)
+    for i=1,64 do assert(c.wf.Replace("Gott hot "..i)=="ott hot "..i) end
+    for i=1,6000 do
+        assert(c.wf.Replace("Gott cold "..i)=="ott cold "..i)
+        local k=(i-1)%64+1
+        assert(c.wf.Replace("Gott hot "..k)=="ott hot "..k)
+    end
+end)
 measure("text_reuse",function(c,m)
     local label=UIParent:CreateFontString()
     local getter=label.GetText

@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "status": "not_run",
+  "checkpoints": [
+    "CP-011",
+    "CP-015"
+  ],
+  "candidate_commit": null,
+  "candidate_version": null,
+  "client_build": null,
+  "hardware": null,
+  "graphics_settings": null,
+  "other_addons": null,
+  "measurement_tool": null,
+  "profiling_enabled": null,
+  "settings": [
+    "nameplateShowEnemies",
+    "nameplateShowFriends",
+    "nameplateShowAll",
+    "nameplateShowFriendlyNPCs",
+    "nameplateShowOnlyNames"
+  ],
+  "configurations": [
+    {
+      "id": "A",
+      "addon_enabled": false,
+      "settings": null
+    },
+    {
+      "id": "B",
+      "addon_enabled": true,
+      "settings": null
+    },
+    {
+      "id": "C",
+      "addon_enabled": true,
+      "settings": null
+    }
+  ],
+  "warmup_seconds_min": 30,
+  "duration_seconds_min": 120,
+  "repeats_min": 3,
+  "scenarios": [
+    {
+      "id": "quiet_npcs",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    },
+    {
+      "id": "busy_city",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    },
+    {
+      "id": "combat_raid",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    }
+  ],
+  "coverage": {
+    "npc_names": null,
+    "subtitles": null,
+    "chat": null,
+    "quest_ui": null,
+    "inventory_tooltips": null,
+    "castbars": null,
+    "personal_rules_preserved": null,
+    "protected_renderer_limits": null
+  },
+  "proposed_review_threshold": {
+    "p95_frame_time_increase_percent": 10,
+    "approved": false
+  },
+  "ci": {
+    "commit": null,
+    "runs": [],
+    "zip_digest": null
+  },
+  "approval": {
+    "user_approved": false,
+    "notes": null
+  },
+  "limitations": [
+    "Template only; no client measurements or approvals are implied.",
+    "Do not infer frame-time percentiles from average FPS."
+  ]
+}

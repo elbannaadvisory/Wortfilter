@@ -1,4 +1,4 @@
--- Wortfilter 0.7.5 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.6 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -258,8 +258,12 @@ end
 local function patternProfile(rule)
     if rule.usePattern==false then return false,rule.pattern end
     local pattern=rule.pattern
-    local _,repeats=pattern:gsub("[*+%-]","")
-    local risk=repeats>=2 or pattern:find("%%b")~=nil or pattern:find("%%[1-9]")~=nil
+    -- Detect a second repeat without allocating a substituted string.
+    -- The diagnostic is advisory, so its intentionally broad classification
+    -- (including escaped/class characters) remains exactly as before.
+    local first=pattern:find("[*+%-]")
+    local risk=(first~=nil and pattern:find("[*+%-]",first+1)~=nil)
+        or pattern:find("%%b")~=nil or pattern:find("%%[1-9]")~=nil
     if not risk then return false,nil end
     local body=pattern
     if body:sub(1,1)=="^" then body=body:sub(2) end

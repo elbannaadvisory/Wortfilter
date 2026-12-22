@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.5")
+  assertEqual(c.wf.VERSION,"0.7.6")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1909,6 +1909,36 @@ case("Prechecks respect sequential literal introductions and unknown pattern syn
   assertEqual(c.wf.Replace("(inner)"),"BAL")
   c.wf.SetEnabled(false); assertEqual(c.wf.Replace("BEGIN"),"BEGIN")
   c.wf.SetEnabled(true); assertEqual(c.wf.Replace("BEGIN"),"END")
+end)
+
+case("Pattern classification creates no extra gsub calls for standard rules and keeps complex diagnostics",function()
+  local c=setup()
+  local original=string.gsub
+  local calls=0
+  string.gsub=function(...) calls=calls+1; return original(...) end
+  local ok,err=pcall(function()
+    assertEqual(c.wf.Replace("123:45"),"123:45")
+    assertEqual(calls,0)
+    assertEqual(c.wf.Replace("God Soul"),"od Moul")
+    assertEqual(calls,18)
+  end)
+  string.gsub=original
+  assert(ok,err)
+  assert(c.wf.AddRule({pattern="a+a+a+z",replacement="X",usePattern=true}))
+  c.slash("perf patterns")
+  assertContains(c.messages[#c.messages-1],"19")
+end)
+case("LRU retains a recurring working set during cache pressure and keeps sequential results",function()
+  local c=setup()
+  for i=1,64 do assertEqual(c.wf.Replace("Gott hot "..i),"ott hot "..i) end
+  for i=1,6000 do
+    assertEqual(c.wf.Replace("Gott cold "..i),"ott cold "..i)
+    local k=(i-1)%64+1
+    assertEqual(c.wf.Replace("Gott hot "..k),"ott hot "..k)
+  end
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-2],"Treffer: 6000")
+  assertContains(c.messages[#c.messages-2],"Berechnungen: 6064")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

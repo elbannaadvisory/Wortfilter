@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.5 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.5 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.6 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.6 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -131,6 +131,10 @@ Version 0.7.5 (CP-004/014) ergänzt sichere Literal-Vorprüfungen und notwendige
 
 Die CI führt mit Lua 5.1 und 5.4 identische simulierte Workloads gegen den fest gepinnten 0.7.0-Commit aus. Sie prüft korrekte Filterausgaben, deterministische Aufrufzahlen und stellt JSON-Berichte mit CPU-Zeit, Lua-Heap-Differenzen, API-Aufrufen und Timerzahlen bereit. CPU- und Heap-Werte sind beobachtete Mock-Werte und keine harten Laufzeitgrenzen, Allokationsgesamtzahlen oder Client-FPS. Der Test schlägt bei definierten deterministischen Aufrufregressionen fehl. Lokal: `python3 scripts/compare_performance.py --lua lua5.1 --output performance-report.json` (vollständige Git-Historie erforderlich). Der echte Client-A/B-Vergleich (CP-011/015) bleibt separat.
 
+Version 0.7.6 korrigiert die in beiden 0.7.5-CI-Läufen beobachtete Cache-Benchmark-Gleichheit (72.036 globale gsub-Aufrufe auf beiden Seiten). Die heuristische Regelklassifikation benötigt keine substituierende Zeichenkettenkopie mehr, sondern sucht höchstens zwei Wiederholungszeichen. Die ursprüngliche strikte Cache-Prüfung bleibt bestehen; ein zusätzlicher Lastfall mit 64 wiederkehrenden Texten und 6.000 neuen Texten sowie weitere Nichtverschlechterungs-Gates ergänzen den Vergleich. Die Resultate dieser Änderung müssen durch CI bestätigt werden.
+
+Für CP-011 und CP-015 gibt es einen [Client-Abnahmeplan](docs/client-performance-protocol.md) und eine [maschinenlesbare leere Evidenzvorlage](docs/client-performance-evidence.template.json). Beide Checkpoints bleiben bis zur tatsächlichen Spielmessung blockiert. Der Plan verursacht keine zusätzlichen AddOn-Hooks, Ticker oder Laufzeitkosten. Die bestehenden Namensplaketten-Einstellungen bleiben unverändert.
+
 ## Renderzeit-Ziel ab 0.7.0
 
 Ziel: keine ungefilterten Originaltexte in sichtbaren, unterstützten UI-Pfaden. Chatfilter transformieren vor der Weitergabe. Zugängliche Textsetter werden synchron nach dem ursprünglichen Setter korrigiert; Show/SetShown und unterstützte OnShow-Handler, Namens-/Quest-/UI-Ereignisse, aktive Castbars und rekonstruierte Titel laufen ohne Timerverzögerung. Einmaliger Startscan und Regeländerungen prüfen erreichbare sichtbare Teilbäume unmittelbar. Cache und gezielte Unit-Verarbeitung bleiben aktiv. Nur die zusätzliche Erkennung sonst unbemerkter nativer Änderungen nutzt die begrenzte Hintergrundqueue.
@@ -180,7 +184,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 127 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 129 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).
