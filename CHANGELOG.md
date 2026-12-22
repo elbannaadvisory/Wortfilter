@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 – Eigene gefilterte Untertitelanzeige
+
+- Eigenständig implementiertes Titelmodul für zugängliche Nameplates: NPC-Titel aus Tooltip-Daten, Gildenname aus GetGuildInfo, gefilterte eigene Textzeile.
+- Optionaler, expliziter Befehl für Lebensbalkenmodus und Statusdiagnose; kein automatisches Umstellen der Spieleinstellungen.
+- Untertitel bei Recycling, Casting, fehlenden/geschützten Daten oder ausgeschaltetem Filter ausblenden; keine nativen Rendereränderungen.
+- Sechs zusätzliche Regressionstests, acht Standardregeln und persönliche SavedVariables unverändert.
+
 ## 0.4.2 – Untot und Seel
 
 - Zwei zusätzliche aktive Standardregeln für Untot → Untüt und Seel → Meel, unabhängig von Groß-/Kleinschreibung, auch in Wortzusammensetzungen.

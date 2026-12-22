@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.4.2. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.4.2 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.5.0. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.0 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -11,7 +11,7 @@ Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (Add
 3. Im AddOn-Menü Wortfilter aktivieren.
 4. Das Spiel starten und /wf eingeben.
 
-Der zu installierende Ordner ist: Wortfilter/ (mit den Dateien Wortfilter_Camelot.toc, Wortfilter_Defaults.lua, Wortfilter_Core.lua, Wortfilter_Abilities.lua, Wortfilter_Surfaces.lua und Wortfilter_UI.lua).
+Der zu installierende Ordner ist: Wortfilter/ (mit den Dateien Wortfilter_Camelot.toc, Wortfilter_Defaults.lua, Wortfilter_Core.lua, Wortfilter_Abilities.lua, Wortfilter_Surfaces.lua, Wortfilter_Titles.lua und Wortfilter_UI.lua).
 
 ## Updates ohne Verlust eigener Regeln
 
@@ -86,6 +86,16 @@ Einige weitere Beispiele:
 
 Nameplates müssen im Spiel sichtbar/aktiviert sein. Wortfilter ändert keine Anzeige-CVars automatisch. Namen ohne Nameplate werden vom 3D-Renderer gezeichnet und sind nicht direkt beschreibbar. Auch zugängliche Nameplates sind abhängig von Client, Zone und Kampfschutz. Bei blockierten Aktionen oder UI-Problemen AddOn deaktivieren und /reload verwenden. /wf scan erfasst zusätzlich erreichbare Nameplates und bekannte Oberflächen außerhalb von UIParent. Vorhandene persönliche Regeln bleiben unverändert.
 
+## Rekonstruierte NPC-/Monster-Untertitel ab 0.5.0
+
+Der native 3D-Text ist nicht über eine dokumentierte Schreib-API erreichbar. Das neue, eigenständig entwickelte Modul liest NPC-Titel aus `C_TooltipInfo.GetUnit` und Gildennamen aus `GetGuildInfo` für verfügbare Nameplate-Unit-Tokens aus. Es zeichnet eine eigene, gefilterte Titelzeile unter zugänglichen Namensplaketten mit Lebensbalken. Explizit geklammerte Titel werden übernommen; unklare Tooltip-Zeilen werden nicht geraten. Die Darstellung verwendet die vorhandenen persönlichen Regeln und wird bei /wf off verborgen.
+
+- `/wf titles bars`: setzt auf ausdrücklichen Wunsch die vorhandene Client-Option `nameplateShowOnlyNames` auf 0 (Lebensbalken). Gegnerische/freundliche Namensplaketten müssen weiterhin im Spiel aktiviert sein. Die Option lässt sich im WoW-Menü zurückstellen; kein automatischer CVar-Wechsel beim Start.
+- `/wf titles status`: meldet Modus, geprüfte Plaketten, gelesene Titel und gezeichnete Zeilen, ohne ungefilterte Titel auszugeben.
+- `/wf titles off` bzw. `/wf titles on`: eigene Titelzeilen aus-/einschalten. Diese Option ist unabhängig von der Wortliste. 
+- Native 3D-Untertitel können trotzdem erscheinen, wenn der Client sie auch bei aktiven Lebensbalken rendert. Das Modul kann native Texte nicht ausblenden oder ersetzen und benötigt zugängliche Nameplates; verbotene Frames und geschützte Werte werden übersprungen.
+- Kein Eingriff in Spielspeicher, Clientdateien, Serverdaten oder geschützte Spielaktionen. Keine Abhängigkeit von Drittanbieter-AddOns. Echter Spieltest erforderlich.
+
 ## Grenzen
 
 Wortfilter verändert ausschließlich die lokale Anzeige. Andere Spieler und der Server sehen weiterhin den ursprünglichen Text. Der Filter erreicht FontStrings, sofern ein kompatibler Hook möglich ist, und bestimmte Chatnachrichten über die AddOn-API. Er kann keine Texturen, Bilder, nicht zugängliche Interface-Elemente, geschützte Werte oder alle clientinternen Texte ersetzen. Das Verhalten hängt von der tatsächlichen Forever-Client-API ab. Bei Problemen zunächst /wf scan oder /reload ausprobieren.
@@ -115,7 +125,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 68 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 74 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

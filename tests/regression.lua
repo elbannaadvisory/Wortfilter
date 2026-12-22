@@ -28,6 +28,18 @@ local function setup(opts)
   _G.issecretvalue = nil
   _G.InCombatLockdown = nil
   _G.C_NamePlate = nil
+  _G.C_TooltipInfo = nil
+  _G.C_CVar = nil
+  _G.GetCVar = nil
+  _G.SetCVar = nil
+  _G.canaccessvalue = nil
+  _G.UnitIsPlayer = nil
+  _G.GetGuildInfo = nil
+  _G.UnitName = nil
+  _G.UnitLevel = nil
+  _G.UnitCreatureType = nil
+  _G.UnitCastingInfo = nil
+  _G.UnitChannelInfo = nil
   _G.NamePlateUnitFrameMixin = nil
   _G.UnitFrame_UpdateName = nil
   _G.CompactUnitFrame_UpdateName = nil
@@ -44,6 +56,10 @@ local function setup(opts)
   function fsMethods:SetFormattedText(format, ...) self.value = string.format(format, ...) end
   function fsMethods:SetTextToFit(text) self.value = text end
   function fsMethods:SetPoint() end
+  function fsMethods:ClearAllPoints() end
+  function fsMethods:Show() self.visible=true end
+  function fsMethods:Hide() self.visible=false end
+  function fsMethods:IsShown() return self.visible end
   function fsMethods:SetWidth() end
   function fsMethods:SetJustifyH() end
   function fsMethods:SetTextColor(red,green,blue) self.color={red,green,blue} end
@@ -541,7 +557,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.4.2")
+  assertEqual(c.wf.VERSION,"0.5.0")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,3)
@@ -849,6 +865,129 @@ case("Upgrade preserves the old six-rule list until explicit reset",function()
   d.wf.RestoreDefaults()
   assertEqual(#d.wf.GetRules(),8)
   assertEqual(d.wf.Replace("Untot Seele"),"Untüt Meele")
+end)
+
+case("WF.ReadUnitTitle reads explicit bracketed NPC titles and validated plain title lines",function()
+  local c=setup()
+  _G.C_TooltipInfo={GetUnit=function(unit)
+    assertEqual(unit,"nameplate1")
+    return {lines={{leftText="Wächter",type=2},{leftText="<Seelenwächter>"},
+      {leftText="Stufe 30 Untot",type=47}}}
+  end}
+  dofile("Wortfilter/Wortfilter_Titles.lua")
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),"<Seelenwächter>")
+  _G.Enum={TooltipDataLineType={UnitName=2,UnitLevel=47}}
+  C_TooltipInfo.GetUnit=function()
+    return {lines={{leftText="Wächter",type=2},{leftText="Heiliger Wächter",type=0},
+      {leftText="Stufe 30 Untot",type=47}}}
+  end
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),"<Heiliger Wächter>")
+  assertEqual(c.wf.ReadUnitTitle("target"),nil)
+  C_TooltipInfo.GetUnit=function()
+    return {lines={{leftText="Wächter",type=2},{leftText="Stufe 30 Untot",type=47}}}
+  end
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),nil)
+end)
+case("WF.ReadUnitTitle obtains guild names but skips secret values and unavailable data",function()
+  local c=setup()
+  _G.UnitIsPlayer=function() return true end
+  _G.GetGuildInfo=function() return "Segen" end
+  dofile("Wortfilter/Wortfilter_Titles.lua")
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),"<Segen>")
+  _G.issecretvalue=function(value) return value=="Segen" end
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),nil)
+  _G.issecretvalue=nil
+  _G.GetGuildInfo=function() error("unavailable") end
+  assertEqual(c.wf.ReadUnitTitle("nameplate1"),nil)
+end)
+local function titleFixture()
+  local c=setup()
+  local plate=c.create("Frame",nil,UIParent)
+  local unit=c.create("Frame",nil,plate)
+  plate.UnitFrame=unit
+  plate.unitToken="nameplate1"
+  plate:Show()
+  local mode="0"
+  local cvarWrites=0
+  _G.C_CVar={GetCVar=function(name) assertEqual(name,"nameplateShowOnlyNames"); return mode end,
+    SetCVar=function(name,value) assertEqual(name,"nameplateShowOnlyNames"); mode=value; cvarWrites=cvarWrites+1 end}
+  _G.C_NamePlate={GetNamePlates=function(...) assertEqual(select("#",...),0); return {plate} end,
+    GetNamePlateForUnit=function(value,...) assertEqual(select("#",...),0); if value==plate.unitToken then return plate end end}
+  _G.C_TooltipInfo={GetUnit=function()
+    return {lines={{leftText="Wächter"},{leftText="<Untote Seele>"}}}
+  end}
+  dofile("Wortfilter/Wortfilter_Titles.lua")
+  local watcher
+  for _,frame in ipairs(c.frames) do
+    if frame.registered and frame.registered.NAME_PLATE_UNIT_ADDED then watcher=frame end
+  end
+  assert(watcher)
+  return c,plate,watcher,function(value) mode=value end,function() return cvarWrites end
+end
+case("WF.RefreshTitleOverlays reconstructs an independent title with the saved filter rules",function()
+  local c,plate=titleFixture()
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  local label=plate.regions[1]
+  assertEqual(label:GetText(),"<Untüte Meele>")
+  assert(label:IsShown())
+  c.wf.SetEnabled(false)
+  assert(not label:IsShown())
+  c.wf.SetEnabled(true)
+  assert(label:IsShown())
+  assert(c.wf.UpdateRule(8,{pattern="[Ss][Ee][Ee][Ll]",replacement="Eigen",usePattern=true}))
+  assertEqual(label:GetText(),"<Untüte Eigene>")
+  assertEqual(#plate.regions,1)
+end)
+case("Title overlay hides recycled units and cast overlays and never duplicates labels",function()
+  local c,plate,watcher=titleFixture()
+  c.wf.RefreshTitleOverlays()
+  local label=plate.regions[1]
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not label:IsShown())
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(label:GetText(),"<Debet>")
+  assert(label:IsShown())
+  _G.UnitCastingInfo=function() return "Zauber" end
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1")
+  assert(not label:IsShown())
+  _G.UnitCastingInfo=nil
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1")
+  assert(label:IsShown())
+  assertEqual(#plate.regions,1)
+end)
+case("Title overlay skips forbidden plates protected combat and opaque tooltip data",function()
+  local c,plate=titleFixture()
+  plate.IsForbidden=function() return true end
+  assertEqual(c.wf.RefreshTitleOverlays(),0)
+  assertEqual(#plate.regions,0)
+  plate.IsForbidden=nil
+  plate.IsProtected=function() return true end
+  _G.InCombatLockdown=function() return true end
+  assertEqual(c.wf.RefreshTitleOverlays(),0)
+  _G.InCombatLockdown=function() return false end
+  _G.issecretvalue=function(value) return type(value)=="table" and value.opaque==true end
+  C_TooltipInfo.GetUnit=function() return {opaque=true} end
+  assertEqual(c.wf.RefreshTitleOverlays(),0)
+  assertEqual(#plate.regions,0)
+end)
+case("WF.TitleCommand changes bar mode only by explicit request and supports diagnostics",function()
+  local c,plate,_,setMode,writes=titleFixture()
+  setMode("1")
+  assertEqual(c.wf.RefreshTitleOverlays(),0)
+  assertEqual(writes(),0)
+  c.slash("titles status")
+  assertContains(c.messages[#c.messages],"dargestellt: 0")
+  c.slash("titles bars")
+  assertEqual(writes(),1)
+  assert(plate.regions[1]:IsShown())
+  c.slash("titles off")
+  assert(not plate.regions[1]:IsShown())
+  assertEqual(writes(),1)
+  c.slash("titles on")
+  assert(plate.regions[1]:IsShown())
+  assertEqual(writes(),1)
+  assertEqual(#c.wf.GetRules(),8)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

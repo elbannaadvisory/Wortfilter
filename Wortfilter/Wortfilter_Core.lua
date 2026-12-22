@@ -1,4 +1,4 @@
--- Wortfilter 0.4.2 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.5.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -222,6 +222,10 @@ function WF.ScanFonts()
         local ok, extra = pcall(WF.RefreshDisplaySurfaces)
         if ok and type(extra) == "number" then count = count + extra end
     end
+    if type(WF.RefreshTitleOverlays) == "function" then
+        local ok, extra = pcall(WF.RefreshTitleOverlays)
+        if ok and type(extra) == "number" then count = count + extra end
+    end
     return count
 end
 
@@ -402,12 +406,14 @@ local function slash(message)
         WF.RestoreDefaults()
         echo("Standardregeln wiederhergestellt.")
         if WF.RefreshUI then WF.RefreshUI() end
+    elseif command == "titles" and type(WF.TitleCommand) == "function" then
+        WF.TitleCommand(arg)
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then
         if WF.ToggleUI then WF.ToggleUI() else echo("Oberfläche ist nicht verfügbar.") end
     else
-        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset")
+        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf titles")
     end
 end
 SLASH_WORTFILTER1 = "/wortfilter"
