@@ -208,7 +208,7 @@ function WF.ToggleUI()
     widgets.previewOutput:SetWidth(685)
     widgets.previewOutput:SetJustifyH("LEFT")
     widgets.previewInput:SetScript("OnTextChanged", preview)
-    widgets.previewInput:SetText("Gott, Gottes, Göttin, Götter, GÖTTLICH, Heilig, Segen und Gebet")
+    widgets.previewInput:SetText("Gott, Göttin, Heilig, Segen, Gebet, Untot und Seele")
 
     widgets.status = label(editor, "", 28, -548, "GameFontNormalSmall")
     widgets.status:SetWidth(690)

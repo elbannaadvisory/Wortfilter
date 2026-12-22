@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.4.1. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.4.1 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.4.2. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.4.2 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -44,6 +44,10 @@ Die Reihenfolge der Regeln ist relevant. Muster können maximal 160 Byte und Ers
 | [Hh]eilig | Teilig | Heiliger → Teiliger |
 | [Ss]egen | Wegen | Segensspruch → Wegensspruch |
 | [Gg]ebet | Debet | Gebetsbuch → Debetsbuch |
+| [Uu][Nn][Tt][Oo][Tt] | Untüt | UNTOT → Untüt, Untote → Untüte |
+| [Ss][Ee][Ee][Ll] | Meel | SEEL → Meel, Seelenstein → Meelenstein |
+
+Die beiden neuen Muster ab 0.4.2 erfassen sämtliche ASCII-Groß-/Kleinschreibungen; die Ersetzung selbst ist fest als Untüt bzw. Meel geschrieben. Bestehende Listen bleiben erhalten.
 
 Die drei neuen Regeln gelten exakt wie eingegeben für große oder kleine Anfangsbuchstaben, nicht für vollständig großgeschriebene Wörter. Bestehende persönliche Listen werden nicht automatisch ergänzt oder überschrieben.
 
@@ -111,7 +115,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 66 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 68 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

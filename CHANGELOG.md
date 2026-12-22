@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 – Untot und Seel
+
+- Zwei zusätzliche aktive Standardregeln für Untot → Untüt und Seel → Meel, unabhängig von Groß-/Kleinschreibung, auch in Wortzusammensetzungen.
+- Acht Standardregeln insgesamt. Persönliche Listen bleiben unverändert; Übernahme aller Standards per bewusstem Reset.
+- Zwei zusätzliche Regressionstests einschließlich aller Schreibvarianten und Upgrade-Schutz.
+
 ## 0.4.1 – Untertitel auf Namensplaketten
 
 - Äußere Nameplate-Frames zusätzlich zu UnitFrame scannen; getrennte zugängliche Titel-/Untertitel-FontStrings berücksichtigen.
