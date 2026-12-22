@@ -30,6 +30,8 @@ jobs:
         lua: ['5.1', '5.4']
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install Lua ${{ matrix.lua }}
         run: sudo apt-get update && sudo apt-get install -y lua${{ matrix.lua }}
       - name: Syntax check all Lua source files
@@ -43,6 +45,16 @@ jobs:
         run: lua${{ matrix.lua }} tests/smoke.lua
       - name: Run named method regression tests (JUnit report)
         run: lua${{ matrix.lua }} tests/regression.lua test-results.xml
+      - name: Compare deterministic performance with 0.7.0 baseline
+        run: python3 scripts/compare_performance.py --lua lua${{ matrix.lua }} --output performance-report.json
+      - name: Upload performance comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-performance-lua-${{ matrix.lua }}
+          path: performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload JUnit report (including failures)
         if: always()
         uses: actions/upload-artifact@v4

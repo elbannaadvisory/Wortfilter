@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.4")
+  assertEqual(c.wf.VERSION,"0.7.5")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1848,6 +1848,67 @@ case("Weak overflow does not keep otherwise unreachable queued roots alive",func
   while #callbacks>0 do table.remove(callbacks,1)() end
   c.slash("perf")
   assertContains(c.messages[#c.messages-1],"Nachgezogen: 0")
+end)
+
+case("Complex and literal rules match the sequential reference engine across normal and bounded adversarial inputs",function()
+  local examples={
+    {pattern="a+a+a+z",replacement="X",usePattern=true},
+    {pattern="^a*b+c?z$",replacement="Y",usePattern=true},
+    {pattern="a-a-a-z",replacement="N",usePattern=true},
+    {pattern="%b()",replacement="B",usePattern=true},
+    {pattern="(%a+)%s+%1",replacement="R",usePattern=true},
+    {pattern="%f[%a]God",replacement="Front",usePattern=true},
+    {pattern="[ab]+[xy]*z",replacement="C",usePattern=true},
+    {pattern="Gott.?",replacement="D",usePattern=false},
+    {pattern="(%d+)",replacement="[%1]",usePattern=true},
+    {pattern="a?b*c+z",replacement="S",usePattern=true},
+    {pattern="([A-Z]+)%s*(%d+)",replacement="%2-%1",usePattern=true},
+    {pattern="a+b+[",replacement="broken",usePattern=true},
+  }
+  local inputs={"", "a", "aaaaa", string.rep("a",24),string.rep("a",24).."z","abcz","aabbbz","abc","(one(two))",
+    "echo echo","God GOD","Gott.?","123","AB 42","zz","äöü","a+b+[","line\nGod","aaz aaz"}
+  local function reference(rules,input)
+    for _,rule in ipairs(rules) do
+      if rule.enabled~=false then
+        local p=rule.usePattern==false and (rule.pattern:gsub("(%W)","%%%1")) or rule.pattern
+        local ok,out=pcall(string.gsub,input,p,rule.replacement)
+        if ok then input=out end
+      end
+    end
+    return input
+  end
+  -- Use saved rules directly, including a malformed legacy pattern, to
+  -- exercise compatibility instead of filtering test inputs via validation.
+  for _,rule in ipairs(examples) do
+    local c=setup({saved={rules={rule},enabled=true}})
+    local rules=c.wf.GetRules()
+    for _,input in ipairs(inputs) do assertEqual(c.wf.Replace(input),reference(rules,input)) end
+  end
+  local c=setup({saved={rules=examples,enabled=true}})
+  for _,input in ipairs(inputs) do assertEqual(c.wf.Replace(input),reference(c.wf.GetRules(),input)) end
+end)
+case("Mandatory byte precheck avoids bounded adversarial repeated patterns without skipping a match",function()
+  local c=setup()
+  assert(c.wf.AddRule({pattern="a+a+a+z",replacement="X",usePattern=true}))
+  local input=string.rep("a",120)
+  assertEqual(c.wf.Replace(input),input)
+  assertEqual(c.wf.Replace("aaaz"),"X")
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-2],"Muster-Vorprüfungen: 1")
+  c.slash("perf patterns")
+  assertContains(c.messages[#c.messages-1],"19")
+end)
+case("Prechecks respect sequential literal introductions and unknown pattern syntax",function()
+  local c=setup()
+  assert(c.wf.AddRule({pattern="BEGIN",replacement="aaaz",usePattern=false}))
+  assert(c.wf.AddRule({pattern="a+a+a+z",replacement="MID",usePattern=true}))
+  assert(c.wf.AddRule({pattern="MID",replacement="END",usePattern=false}))
+  assertEqual(c.wf.Replace("BEGIN"),"END")
+  assertEqual(c.wf.Replace("unrelated"),"unrelated")
+  assert(c.wf.AddRule({pattern="%b()",replacement="BAL",usePattern=true}))
+  assertEqual(c.wf.Replace("(inner)"),"BAL")
+  c.wf.SetEnabled(false); assertEqual(c.wf.Replace("BEGIN"),"BEGIN")
+  c.wf.SetEnabled(true); assertEqual(c.wf.Replace("BEGIN"),"END")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

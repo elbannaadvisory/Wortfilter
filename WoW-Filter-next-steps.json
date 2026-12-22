@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.4",
+  "current_version": "0.7.5",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -201,11 +201,12 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Conservative literal/mandatory-byte prechecks, heuristic risk list and pattern error counter; sequential reference-engine tests including malformed legacy and bounded adversarial inputs. No arbitrary rule rejection, no interruption of individual Lua gsub calls."
     },
     {
       "id": "CP-005",
@@ -439,10 +440,15 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "720fb67cc772e0127fea908b18f5f31e25d7ee31",
+        "runs": [
+          51193434880,
+          51193445402
+        ]
       },
       "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target."
     },
@@ -468,10 +474,15 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "720fb67cc772e0127fea908b18f5f31e25d7ee31",
+        "runs": [
+          51193434880,
+          51193445402
+        ]
       },
       "implementation_note": "O(1) FIFO instead of table.remove shifts; lazy traversal allocation, weak visited sets, cancel hidden roots, weak ordered overflow; no per-call cast function table. Synthetic tests verify work counts and weak overflow collection; actual allocation bytes and client CPU remain for CP-014."
     },
@@ -494,13 +505,17 @@
       ],
       "paths": [
         "tests/regression.lua",
-        "README.md"
+        "README.md",
+        "tests/performance.lua",
+        "scripts/compare_performance.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Same harness and five asserted workloads for baseline/candidate; both Lua versions; JSON artifacts; deterministic call-count gates; observational os.clock and heap deltas, no FPS claims."
     },
     {
       "id": "CP-015",
@@ -529,12 +544,12 @@
     }
   ],
   "progress": {
-    "implemented": 11,
-    "verified": 9,
+    "implemented": 13,
+    "verified": 11,
     "total": 15,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 124
+    "regression_cases": 127
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",

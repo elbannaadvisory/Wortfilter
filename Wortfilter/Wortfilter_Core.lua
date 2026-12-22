@@ -1,4 +1,4 @@
--- Wortfilter 0.7.4 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.5 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -14,14 +14,14 @@ local ruleRevision = 0
 local originalSetText
 local internalWrite = false
 local initialized = false
-local compiledRules, numericFastPath
+local compiledRules, numericFastPath, complexRules
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
-    compiledRules, numericFastPath = nil, false
+    compiledRules, numericFastPath, complexRules = nil, false, nil
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
     cacheHead, cacheTail = nil, nil
 end
@@ -251,14 +251,44 @@ local function requiresAsciiLetter(rule)
     local suffix=pattern:sub(last+1,last+1)
     return suffix~="?" and suffix~="*" and suffix~="-" and suffix~="+"
 end
+-- CP-004: advisory classification, never reject existing saved rules.
+-- Only a deliberately narrow grammar is used for a mandatory-byte proof:
+-- ASCII letters with optional Lua quantifiers and optional end anchors.
+-- Classes, captures, escapes and other syntax remain on the full engine.
+local function patternProfile(rule)
+    if rule.usePattern==false then return false,rule.pattern end
+    local pattern=rule.pattern
+    local _,repeats=pattern:gsub("[*+%-]","")
+    local risk=repeats>=2 or pattern:find("%%b")~=nil or pattern:find("%%[1-9]")~=nil
+    if not risk then return false,nil end
+    local body=pattern
+    if body:sub(1,1)=="^" then body=body:sub(2) end
+    if body:sub(-1)=="$" then body=body:sub(1,-2) end
+    if body=="" or body:find("[^A-Za-z?*+%-]") then return true,nil end
+    local i,required=1,nil
+    while i<=#body do
+        local ch=body:sub(i,i)
+        if not ch:match("^[A-Za-z]$") then return true,nil end
+        local suffix=body:sub(i+1,i+1)
+        if suffix=="+" then required=ch; i=i+2
+        elseif suffix=="*" or suffix=="-" or suffix=="?" then i=i+2
+        else required=ch; i=i+1 end
+    end
+    return true,required
+end
+
 local function compileRules()
     compiledRules={}
+    complexRules={}
     numericFastPath=true
-    for _,rule in ipairs(WF.GetRules()) do
+    for index,rule in ipairs(WF.GetRules()) do
         if rule.enabled~=false and safeString(rule.pattern) and rule.pattern~="" and safeString(rule.replacement) then
+            local risk,guard=patternProfile(rule)
+            if risk then complexRules[#complexRules+1]=index end
             compiledRules[#compiledRules+1]={
                 pattern=rule.usePattern==false and escapedLiteral(rule.pattern) or rule.pattern,
                 replacement=rule.replacement,
+                guard=guard,
             }
             if not requiresAsciiLetter(rule) then numericFastPath=false end
         end
@@ -285,9 +315,16 @@ function WF.Replace(text, ignoreMasterSwitch)
     performance.misses=performance.misses+1
     local input=text
     for _,rule in ipairs(compiledRules) do
-        performance.patternCalls=performance.patternCalls+1
-        local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
-        if ok then text=replaced end
+        -- Evaluate against the current intermediate output, never the
+        -- original input: an earlier rule may introduce this required text.
+        if rule.guard and not text:find(rule.guard,1,true) then
+            performance.guardSkips=performance.guardSkips+1
+        else
+            performance.patternCalls=performance.patternCalls+1
+            local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
+            if ok then text=replaced
+            else performance.patternErrors=performance.patternErrors+1 end
+        end
     end
     rememberResult(input,text)
     return text
@@ -921,11 +958,17 @@ local function slash(message)
         addMissingDefaults()
     elseif command == "titles" and type(WF.TitleCommand) == "function" then
         WF.TitleCommand(arg)
+    elseif command == "perf" and arg:lower()=="patterns" then
+        if not compiledRules then compileRules() end
+        echo("Potentiell aufwendige aktive Lua-Muster (Regelnummern): "
+            .. (#complexRules>0 and table.concat(complexRules,", ") or "keine erkannt"))
+        echo("Heuristik, keine Laufzeitgarantie. Regeln bleiben aktiv; Lua-Muster sind nicht unterbrechbar.")
     elseif command == "perf" then
         echo("Cache: " .. cacheEntries .. "/2048; Treffer: " .. performance.hits
             .. "; Berechnungen: " .. performance.misses .. "; Musteraufrufe: " .. performance.patternCalls
             .. "; LRU-Verdrängungen: " .. performance.evictions .. "; Schnellpfad: " .. performance.fastSkips
-            .. "; Textbytes: " .. cacheBytes)
+            .. "; Textbytes: " .. cacheBytes .. "; Muster-Vorprüfungen: " .. performance.guardSkips
+            .. "; Musterfehler: " .. performance.patternErrors)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)

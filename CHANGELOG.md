@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5 – Regelkomplexität und Vergleichsbenchmark (CP-004, CP-014)
+
+- Sichere Literal-/Pflichtzeichen-Vorprüfungen für eindeutig nicht passende Regeln, sequenzielle Auswertung unverändert. Heuristische Musterdiagnostik, Fehlerzähler; keine neuen Einschränkungen für gespeicherte Regeln.
+- Drei zusätzliche Referenz-/Kompatibilitäts-Regressionstests. Komplexe nicht präemptive Lua-Aufrufe bleiben ein dokumentiertes CPU-Risiko.
+- Reproduzierbare Vergleichsworkloads gegen den gepinnten 0.7.0-Commit in Lua 5.1/5.4; JSON-Berichte und deterministische Aufrufzahl-Gates vor ZIP-Erstellung. CPU-/Heap-Beobachtungen sind keine Client-FPS-Messung.
+
 ## 0.7.4 – Adaptive Hintergrundverarbeitung und Speicher (CP-012, CP-013)
 
 - Faire O(1)-FIFO/Round-Robin-Verarbeitung, schwacher geordneter Überlauf, lazy Scan-Stacks und schwache Besuchsmengen; geschlossene Wurzeln vor weiterer Arbeit abbrechen.
