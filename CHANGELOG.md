@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.10 – Druckabhängige Cache-Aufnahme (CP-016, CP-004, CP-014)
+
+- 0.7.9: drei CPU-Gates weiterhin rot, Funktions-/Aufrufzahl-/Heap-Gates grün. Unveränderte Rohberichte mit Stufenprofilen gesichert.
+- Begrenzter zweigenerationiger Schlüsselverlauf für günstig erneut berechenbare ASCII-Standardtexte bei Cache-Druck; wiederkehrende Texte erhalten normale LRU-Aufnahme, komplexe oder lange Eingaben bleiben beim bisherigen Verhalten. Synchroner Filterpfad unverändert.
+- Zwei zusätzliche Regressionstests und Arbeitsmengenwechsel-Lastfall. Alle bisherigen Gates beibehalten; Client-Abnahme bleibt blockiert.
+
 ## 0.7.9 – Wiederverwendung unveränderlicher Wörter und Hot-Path-Diagnose (CP-016, CP-004, CP-014)
 
 - 0.7.8: funktionale, deterministische und Heap-Gates bestanden; drei CPU-Gates weiterhin rot. Rohberichte gesichert.

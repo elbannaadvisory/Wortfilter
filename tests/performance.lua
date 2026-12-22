@@ -10,7 +10,7 @@ local setup=assert(loader(source:sub(1,boundary-1).."\nreturn setup"))()
 local function stageProfile(fn)
     local stages={}
     local wanted={safeString=true,compileRules=true,touchCache=true,rememberResult=true,
-        translateTokens=true,translateSequential=true,nextAsciiCandidate=true,applyRule=true}
+        translateTokens=true,translateSequential=true,nextAsciiCandidate=true,applyRule=true,admitCheapResult=true}
     local i=1
     while true do
         local key,value=debug.getupvalue(fn,i)
@@ -84,6 +84,15 @@ measure("cache_working_set",function(c,m)
         assert(c.wf.Replace("Gott cold "..i)=="ott cold "..i)
         local k=(i-1)%64+1
         assert(c.wf.Replace("Gott hot "..k)=="ott hot "..k)
+    end
+end)
+-- After filling the result cache, replay an entirely new recurring set.
+-- Admission must recognize recurrence rather than permanently bypassing
+-- cold-but-repeated texts. Assert results for both historical and current engines.
+measure("cache_phase_change",function(c,m)
+    for i=1,2048 do assert(c.wf.Replace("Gott base "..i)=="ott base "..i) end
+    for repeatIndex=1,5 do
+        for i=1,64 do assert(c.wf.Replace("Gott new "..i)=="ott new "..i) end
     end
 end)
 measure("text_reuse",function(c,m)

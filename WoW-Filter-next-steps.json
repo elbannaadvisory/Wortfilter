@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.9",
+  "current_version": "0.7.10",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -610,21 +610,22 @@
         "README.md",
         "docs/performance-evidence-0.7.7.json",
         "tests/performance.lua",
-        "docs/performance-evidence-0.7.8.json"
+        "docs/performance-evidence-0.7.8.json",
+        "docs/performance-evidence-0.7.9.json"
       ],
       "status": "implemented",
       "verification": {
         "ci": "pending",
         "client": "not_run",
-        "previous_failed_commit": "65e893149ab209b5d96bb3b3a8f3d89e3f76c8b6",
+        "previous_failed_commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
         "previous_failed_runs": [
-          51198659709,
-          51198673653
+          51201780446,
+          51201789434
         ],
-        "previous_failure": "cache_churn_cpu, cache_working_set_cpu, text_reuse_cpu in both Lua versions; all deterministic and retained-heap gates passed",
-        "prior_observation": "docs/performance-evidence-0.7.8.json"
+        "previous_failure": "cache_churn_cpu, cache_working_set_cpu, text_reuse_cpu in both Lua versions; all deterministic and retained-heap gates passed; stage profiles identify rememberResult as the leading inclusive measured cost",
+        "prior_observation": "docs/performance-evidence-0.7.9.json"
       },
-      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI."
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates."
     }
   ],
   "progress": {
@@ -633,7 +634,7 @@
     "total": 16,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 135
+    "regression_cases": 137
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -770,12 +771,12 @@
       "evidence": "docs/performance-evidence-0.7.6.json"
     },
     "last_failed_ci": {
-      "commit": "65e893149ab209b5d96bb3b3a8f3d89e3f76c8b6",
+      "commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
       "runs": [
-        51198659709,
-        51198673653
+        51201780446,
+        51201789434
       ],
-      "evidence": "docs/performance-evidence-0.7.8.json"
+      "evidence": "docs/performance-evidence-0.7.9.json"
     }
   }
 }

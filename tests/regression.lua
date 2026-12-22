@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.9")
+  assertEqual(c.wf.VERSION,"0.7.10")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1457,6 +1457,9 @@ end)
 
 case("LRU retains frequently used texts while evicting cold entries at capacity",function()
   local c=setup()
+  -- A custom rule disables cheap admission: preserve the original exact
+  -- LRU capacity/eviction test for the unrestricted sequential engine.
+  assert(c.wf.AddRule({pattern="NeverMatchThisLiteral",replacement="X",usePattern=false}))
   assertEqual(c.wf.Replace("Gott HOT"),"ott HOT")
   for i=1,3000 do
     assertEqual(c.wf.Replace("Gott cold "..i),"ott cold "..i)
@@ -2073,6 +2076,55 @@ case("Word cache is bounded and invalidated by revisions and preserves full sequ
   assertEqual(c.wf.Replace("Gott Soul Holy"),reference("Gott Soul Holy"))
   c.wf.SetEnabled(false); assertEqual(c.wf.Replace("Gott Soul Holy"),"Gott Soul Holy")
   c.wf.SetEnabled(true); assertEqual(c.wf.Replace("Gott Soul Holy"),reference("Gott Soul Holy"))
+end)
+
+case("Cheap streaming texts do not evict established cache entries and repeated misses gain admission",function()
+  local c=setup()
+  for i=1,2048 do assertEqual(c.wf.Replace("Gott old "..i),"ott old "..i) end
+  for i=1,3000 do assertEqual(c.wf.Replace("Gott stream "..i),"ott stream "..i) end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Cache: 2048/2048")
+  assertContains(s,"Cache-Aufnahmen: 2048")
+  assertContains(s,"LRU-Verdrängungen: 0")
+  assertContains(s,"Einmaltexte: 3000")
+  assert(tonumber(s:match("Verlauf%-Einträge: (%d+)"))<=256)
+  assert(tonumber(s:match("Verlauf%-Bytes: (%d+)"))<=16384)
+  assertEqual(c.wf.Replace("Gott new 1"),"ott new 1")
+  assertEqual(c.wf.Replace("Gott new 1"),"ott new 1")
+  assertEqual(c.wf.Replace("Gott new 1"),"ott new 1")
+  c.slash("perf")
+  s=c.messages[#c.messages-2]
+  assertContains(s,"Cache-Aufnahmen: 2049")
+  assertContains(s,"Wiederholungsaufnahmen: 1")
+  assertContains(s,"LRU-Verdrängungen: 1")
+  assertContains(s,"Treffer: 1")
+  assertEqual(c.wf.Replace("Gott old 2048"),"ott old 2048")
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Eigen",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott new 1"),"Eigen new 1")
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-2],"Verlauf-Einträge: 0")
+end)
+case("Admission history crosses generation boundaries and never changes output or custom rule LRU policy",function()
+  local c=setup()
+  for i=1,2048 do assertEqual(c.wf.Replace("Gott base "..i),"ott base "..i) end
+  assertEqual(c.wf.Replace("Gott pending"),"ott pending")
+  for i=1,128 do assertEqual(c.wf.Replace("Gott pass "..i),"ott pass "..i) end
+  assertEqual(c.wf.Replace("Gott pending"),"ott pending")
+  assertEqual(c.wf.Replace("Gott pending"),"ott pending")
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Wiederholungsaufnahmen: 1")
+  assertContains(s,"Treffer: 1")
+  assert(c.wf.AddRule({pattern="%d+",replacement="X",usePattern=true}))
+  -- Custom rule path retains normal full-result caching; input output
+  -- strings may differ and no ASCII partition assumption is made.
+  for i=1,2050 do assertEqual(c.wf.Replace("Gott custom "..i),"ott custom X") end
+  c.slash("perf")
+  s=c.messages[#c.messages-2]
+  assertContains(s,"Cache: 2048/2048")
+  assertContains(s,"LRU-Verdrängungen: 3")
+  assertContains(s,"Verlauf-Einträge: 0")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

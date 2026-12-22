@@ -1,4 +1,4 @@
--- Wortfilter 0.7.9 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.10 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -22,7 +22,13 @@ local cacheHead, cacheTail
 local cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
 local cacheSlots=0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0}
+-- Key-only admission history, not a result cache. Two bounded generations
+-- avoid deleting individual keys under high-cardinality streaming input.
+local admissionRecent,admissionPrevious={},{}
+local admissionCount,admissionBytes=0,0
+local admissionPreviousCount,admissionPreviousBytes=0,0
+local ADMISSION_MAX_ENTRIES,ADMISSION_MAX_BYTES=128,8192
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan = nil, false, nil, nil, false
@@ -31,6 +37,9 @@ local function invalidateRules()
     cacheHead, cacheTail = nil, nil
     cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
     cacheSlots=0
+    admissionRecent,admissionPrevious={},{}
+    admissionCount,admissionBytes=0,0
+    admissionPreviousCount,admissionPreviousBytes=0,0
 end
 
 -- PERF-07 / CP-002: O(1) LRU operations. Keep useful hot entries when
@@ -55,6 +64,7 @@ end
 local function rememberResult(input,output)
     local bytes=#input+#output
     if bytes>4096 then return end
+    performance.cacheInserts=performance.cacheInserts+1
     local slot
     while cacheTail and (cacheEntries>=CACHE_MAX_ENTRIES or cacheBytes+bytes>CACHE_MAX_BYTES) do
         local evicted=cacheTail
@@ -484,6 +494,32 @@ local function translateTokens(text)
     return (string.gsub(text,"[A-Za-z]+",translateWord))
 end
 
+-- CP-016: protect an already full result cache from one-off, cheaply
+-- recomputable ASCII texts. Expensive/custom rules, non-ASCII inputs and
+-- long keys retain the original LRU admission policy. Only keys are kept
+-- in history; a second encounter is translated before normal admission.
+-- Cache contents are never used as evidence for filter relevance.
+local function admitCheapResult(input,output)
+    if #input>256 or (#input+#output)>4096 then return true end
+    if cacheEntries<CACHE_MAX_ENTRIES and cacheBytes+#input+#output<=CACHE_MAX_BYTES then
+        return true
+    end
+    if admissionRecent[input] or admissionPrevious[input] then
+        performance.admissionPromoted=performance.admissionPromoted+1
+        return true
+    end
+    if admissionCount>=ADMISSION_MAX_ENTRIES or admissionBytes+#input>ADMISSION_MAX_BYTES then
+        admissionPrevious,admissionRecent=admissionRecent,{}
+        admissionPreviousCount,admissionPreviousBytes=admissionCount,admissionBytes
+        admissionCount,admissionBytes=0,0
+        performance.admissionRotations=performance.admissionRotations+1
+    end
+    admissionRecent[input]=true
+    admissionCount,admissionBytes=admissionCount+1,admissionBytes+#input
+    performance.admissionSkipped=performance.admissionSkipped+1
+    return false
+end
+
 -- Returns the translated output; rules are applied sequentially in list order.
 function WF.Replace(text, ignoreMasterSwitch)
     if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
@@ -505,10 +541,11 @@ function WF.Replace(text, ignoreMasterSwitch)
     local input=text
     if tokenPlan and not text:find("[\128-\255]") then
         text=translateTokens(text)
+        if admitCheapResult(input,text) then rememberResult(input,text) end
     else
         text=translateSequential(text)
+        rememberResult(input,text)
     end
-    rememberResult(input,text)
     return text
 end
 
@@ -1155,7 +1192,12 @@ local function slash(message)
             .. "; Präfix-Durchläufe: " .. performance.prefixRuns .. "; Präfix-Kandidaten: " .. performance.prefixCandidates
             .. "; Wort-Durchläufe: " .. performance.tokenRuns .. "; Wort-Treffer: " .. performance.tokenHits
             .. "; Wort-Berechnungen: " .. performance.tokenMisses .. "; Wortcache: " .. tokenCount
-            .. "; Wortbytes: " .. tokenBytes .. "; Wortcache-Resets: " .. performance.tokenResets)
+            .. "; Wortbytes: " .. tokenBytes .. "; Wortcache-Resets: " .. performance.tokenResets
+            .. "; Cache-Aufnahmen: " .. performance.cacheInserts .. "; Einmaltexte: " .. performance.admissionSkipped
+            .. "; Wiederholungsaufnahmen: " .. performance.admissionPromoted
+            .. "; Verlauf-Rotationen: " .. performance.admissionRotations
+            .. "; Verlauf-Einträge: " .. (admissionCount+admissionPreviousCount)
+            .. "; Verlauf-Bytes: " .. (admissionBytes+admissionPreviousBytes))
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)
