@@ -1,4 +1,4 @@
--- Wortfilter 0.7.2 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.3 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -18,7 +18,7 @@ local compiledRules, numericFastPath
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath = nil, false
@@ -83,6 +83,84 @@ local function accessible(object)
         return node == nil
     end)
     return ok and allowed == true
+end
+
+-- CP-008: shared, weak bidirectional index of accessible client plates.
+-- A successful lookup returning nil is not a request to enumerate the world.
+-- Lifecycle events invalidate mappings; fresh access and token checks are
+-- still required before reusing a frame. Never request forbidden plates.
+local plateByUnit=setmetatable({}, {__mode="v"})
+local unitByPlate=setmetatable({}, {__mode="k"})
+local function nameplateToken(value)
+    if not safeString(value) then return false end
+    if type(canaccessvalue)=="function" then
+        local ok,allowed=pcall(canaccessvalue,value)
+        if not ok or not allowed then return false end
+    end
+    return value:match("^nameplate%d+$")~=nil
+end
+
+local function nativePlateUnit(plate)
+    local ok,unit=pcall(function()
+        if nameplateToken(plate.unitToken) then return plate.unitToken end
+        if type(plate.GetUnit)=="function" then
+            local value=plate:GetUnit()
+            if nameplateToken(value) then return value end
+        end
+        if nameplateToken(plate.namePlateUnitToken) then return plate.namePlateUnitToken end
+        local frame=plate.UnitFrame
+        if frame and accessible(frame) and nameplateToken(frame.unit) then return frame.unit end
+    end)
+    if ok then return unit end
+end
+
+local function bindPlate(unit,plate)
+    local old=plateByUnit[unit]
+    if old and old~=plate and unitByPlate[old]==unit then unitByPlate[old]=nil end
+    local oldUnit=unitByPlate[plate]
+    if oldUnit and oldUnit~=unit and plateByUnit[oldUnit]==plate then plateByUnit[oldUnit]=nil end
+    plateByUnit[unit],unitByPlate[plate]=plate,unit
+end
+
+function WF.ForgetNameplate(unit)
+    if unit==nil then
+        plateByUnit=setmetatable({}, {__mode="v"})
+        unitByPlate=setmetatable({}, {__mode="k"})
+        return
+    end
+    if not nameplateToken(unit) then return end
+    local plate=plateByUnit[unit]
+    plateByUnit[unit]=nil
+    if plate and unitByPlate[plate]==unit then unitByPlate[plate]=nil end
+    return plate
+end
+
+function WF.NameplateUnit(plate)
+    if not plate or not accessible(plate) then return end
+    local unit=nativePlateUnit(plate) or unitByPlate[plate]
+    if nameplateToken(unit) then bindPlate(unit,plate); return unit end
+end
+
+function WF.ResolveNameplate(unit,refresh)
+    if not nameplateToken(unit) then return nil,true end
+    local cached=plateByUnit[unit]
+    if not refresh and cached and accessible(cached) then
+        local observed=nativePlateUnit(cached)
+        if not observed or observed==unit then
+            performance.plateHits=performance.plateHits+1
+            return cached,true
+        end
+    end
+    WF.ForgetNameplate(unit)
+    if type(C_NamePlate)~="table" or type(C_NamePlate.GetNamePlateForUnit)~="function" then return nil,false end
+    performance.plateLookups=performance.plateLookups+1
+    local ok,plate=pcall(C_NamePlate.GetNamePlateForUnit,unit)
+    if not ok then return nil,false end
+    if plate and accessible(plate) then
+        bindPlate(unit,plate)
+        return plate,true
+    end
+    return nil,true
 end
 
 local function forgetText(region)
@@ -771,7 +849,8 @@ local function slash(message)
             .. "; Queue-Überlauf: " .. performance.overflow .. "; Sofortprüfungen: " .. performance.immediate
             .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs)
             .. "; Unverändert: " .. performance.unchanged .. "; Duplikate: " .. performance.duplicateRoots
-            .. "; OnShow-Hooks: " .. performance.visibilityHooks)
+            .. "; OnShow-Hooks: " .. performance.visibilityHooks
+            .. "; Plate-Lookups: " .. performance.plateLookups .. "; Plate-Indextreffer: " .. performance.plateHits)
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then

@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.2")
+  assertEqual(c.wf.VERSION,"0.7.3")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1627,6 +1627,116 @@ case("Shared nameplate traversal filters nested and detached subtitle fields onl
   c.wf.RefreshDisplaySurfaces("plates",false,true)
   assertEqual(reads,1)
   assertEqual(label.value,"ott"); assertEqual(detached.value,"Teilig")
+end)
+
+case("WF.ResolveNameplate shares indexed unit lookups and handles absent and forbidden plates",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil); plate.unitToken="nameplate1"
+  local queries=0
+  _G.C_NamePlate={GetNamePlateForUnit=function(unit)
+    queries=queries+1
+    if unit=="nameplate1" then return plate end
+  end}
+  assertEqual(c.wf.ResolveNameplate("nameplate1"),plate)
+  for i=1,1000 do assertEqual(c.wf.ResolveNameplate("nameplate1"),plate) end
+  assertEqual(queries,1)
+  local missing,known=c.wf.ResolveNameplate("nameplate2")
+  assertEqual(missing,nil); assertEqual(known,true)
+  plate.IsForbidden=function() return true end
+  missing,known=c.wf.ResolveNameplate("nameplate1")
+  assertEqual(missing,nil); assertEqual(known,true)
+  C_NamePlate.GetNamePlateForUnit=nil
+  missing,known=c.wf.ResolveNameplate("nameplate1")
+  assertEqual(missing,nil); assertEqual(known,false)
+end)
+case("WF.NameplateUnit and WF.ForgetNameplate maintain reverse mappings through recycling and removal",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil); plate.unitToken="nameplate1"
+  assertEqual(c.wf.NameplateUnit(plate),"nameplate1")
+  assertEqual(c.wf.ResolveNameplate("nameplate1"),plate)
+  plate.unitToken="nameplate2"
+  assertEqual(c.wf.NameplateUnit(plate),"nameplate2")
+  assertEqual(c.wf.ResolveNameplate("nameplate1"),nil)
+  plate.unitToken=nil
+  assertEqual(c.wf.NameplateUnit(plate),"nameplate2")
+  assertEqual(c.wf.ForgetNameplate("nameplate2"),plate)
+  assertEqual(c.wf.NameplateUnit(plate),nil)
+  plate.unitToken="nameplate3"
+  assertEqual(c.wf.NameplateUnit(plate),"nameplate3")
+  c.wf.ForgetNameplate()
+  plate.unitToken=nil
+  assertEqual(c.wf.NameplateUnit(plate),nil)
+end)
+case("WF.ForgetNameplate ignores unrelated tokens and clears only its matching binding",function()
+  local c=setup()
+  local a=c.create("Frame",nil,nil); a.unitToken="nameplate1"
+  local b=c.create("Frame",nil,nil); b.unitToken="nameplate2"
+  c.wf.NameplateUnit(a); c.wf.NameplateUnit(b)
+  c.wf.ForgetNameplate("target")
+  assertEqual(c.wf.ResolveNameplate("nameplate1"),a)
+  assertEqual(c.wf.ForgetNameplate("nameplate1"),a)
+  assertEqual(c.wf.ResolveNameplate("nameplate2"),b)
+end)
+case("Cast event storm uses index and title cache without repeated tooltip CVar or lookup calls",function()
+  local c,plate,watcher=titleFixture()
+  local queries,reads,cvars,lists=0,0,0,0
+  C_NamePlate.GetNamePlateForUnit=function() queries=queries+1; return plate end
+  C_NamePlate.GetNamePlates=function() lists=lists+1; return {plate} end
+  C_TooltipInfo.GetUnit=function() reads=reads+1; return {lines={{leftText="Wächter"},{leftText="<Untote Seele>"}}} end
+  local original=C_CVar.GetCVar
+  C_CVar.GetCVar=function(name) cvars=cvars+1; return original(name) end
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  local initialCVars=cvars
+  local label=plate.regions[1]
+  local writes=0
+  local setter=label.SetText
+  label.SetText=function(self,value) writes=writes+1; setter(self,value) end
+  for i=1,1000 do
+    watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1")
+    assert(not label:IsShown())
+    watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1")
+    assert(label:IsShown())
+  end
+  assertEqual(queries,0); assertEqual(reads,1); assertEqual(cvars,initialCVars)
+  assertEqual(lists,1); assertEqual(writes,0)
+end)
+case("CVar update ignores unrelated settings and immediately applies relevant manual mode changes",function()
+  local c,plate,watcher,setMode=titleFixture()
+  local lists,reads=0,0
+  C_NamePlate.GetNamePlates=function() lists=lists+1; return {plate} end
+  local get=C_CVar.GetCVar
+  C_CVar.GetCVar=function(name) reads=reads+1; return get(name) end
+  c.wf.RefreshTitleOverlays()
+  local prior=reads
+  for i=1,1000 do watcher.scripts.OnEvent(watcher,"CVAR_UPDATE","Sound_MasterVolume") end
+  assertEqual(lists,1); assertEqual(reads,prior)
+  setMode("1")
+  watcher.scripts.OnEvent(watcher,"CVAR_UPDATE","NAMEPLATESHOWONLYNAMES")
+  assertEqual(lists,2); assert(not plate.regions[1]:IsShown())
+  setMode("0")
+  watcher.scripts.OnEvent(watcher,"CVAR_UPDATE","nameplateShowOnlyNames")
+  assertEqual(lists,3); assert(plate.regions[1]:IsShown())
+end)
+case("Title events with a successful nil lookup do not fall back to all plates",function()
+  local c,plate,watcher=titleFixture()
+  local lists=0
+  C_NamePlate.GetNamePlates=function() lists=lists+1; return {plate} end
+  C_NamePlate.GetNamePlateForUnit=function(unit) if unit=="nameplate1" then return plate end end
+  c.wf.RefreshTitleOverlays()
+  for i=1,100 do watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate99") end
+  assertEqual(lists,1)
+  assert(plate.regions[1]:IsShown())
+end)
+case("List-only nameplate title fallback retains synchronous discovery and invalidation",function()
+  local c,plate,watcher=titleFixture()
+  C_NamePlate.GetNamePlateForUnit=nil
+  c.wf.RefreshTitleOverlays()
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not plate.regions[1]:IsShown())
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assert(plate.regions[1]:IsShown())
+  assertEqual(plate.regions[1]:GetText(),"<Debet>")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

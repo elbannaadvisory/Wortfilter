@@ -2,7 +2,7 @@
 ## Title: Wortfilter
 ## Notes: Eigene Such- und Ersetzungsregeln im Spiel verwalten; lokale Textanzeige
 ## Author: ElBanna Advisory
-## Version: 0.7.2
+## Version: 0.7.3
 ## SavedVariables: WortfilterDB
 Wortfilter_Defaults.lua
 Wortfilter_Core.lua

@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.2",
+  "current_version": "0.7.3",
   "target_version": "0.8.0",
   "updated": "2026-12-22",
   "requirements": {
@@ -229,10 +229,15 @@
         "Wortfilter/Wortfilter_Surfaces.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+        "runs": [
+          51191627268,
+          51191640175
+        ]
       },
       "implementation_note": "One shared OnShow handler per object; Show/SetShown posthooks retained as a distinct final check, because later writes within the original call cannot be proven absent."
     },
@@ -254,10 +259,15 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+        "runs": [
+          51191627268,
+          51191640175
+        ]
       },
       "implementation_note": "Per-region revision and successful rendered output, no persistent protection-approval cache. Re-evaluate native changes; failed writes are not marked successful."
     },
@@ -281,10 +291,15 @@
         "Wortfilter/Wortfilter_Surfaces.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+        "runs": [
+          51191627268,
+          51191640175
+        ]
       },
       "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured."
     },
@@ -303,15 +318,17 @@
         "Recycling, Entfernung, verbotene Frames und fehlende Lookup-API abgedeckt."
       ],
       "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Surfaces.lua",
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Shared weak bidirectional mapping with lifecycle invalidation, current access checks and known-nil vs unavailable lookup distinction. Fresh lookup on add in both modules is deliberate to avoid stale recycled bindings; repeated events reuse the mapping."
     },
     {
       "id": "CP-009",
@@ -331,11 +348,12 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Cast start hides own label via overlay index, without tooltip/CVar/lookup; stop uses existing cache and current safety checks. TTL or actual name changes still allow title reread."
     },
     {
       "id": "CP-010",
@@ -355,11 +373,12 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments."
     },
     {
       "id": "CP-011",
@@ -493,12 +512,12 @@
     }
   ],
   "progress": {
-    "implemented": 6,
-    "verified": 3,
+    "implemented": 9,
+    "verified": 6,
     "total": 15,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 112
+    "regression_cases": 119
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",

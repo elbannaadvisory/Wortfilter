@@ -2,13 +2,12 @@
 -- forbidden nameplates, memory access, client patches, or copied addon code.
 local WF = Wortfilter
 local overlays = setmetatable({}, {__mode="k"})
-local units = {}
+local overlayByUnit=setmetatable({}, {__mode="v"})
 local retired = {}
 local titleCache = setmetatable({}, {__mode="k"})
-local pendingUnits = {}
-local fullPending = false
 local titleQueries, titleHits = 0,0
-local queued = false
+local cvarReads, fullScans, castHides, unrelatedCVars=0,0,0,0
+local modeKnown, drawMode=false,true
 local displayConfigured = false
 local configuring = false
 local function newStats()
@@ -46,6 +45,7 @@ local function allowed(frame)
 end
 
 local function getCVar(name)
+    cvarReads=cvarReads+1
     -- Modern and legacy accessors may expose different supported options.
     for _, getter in ipairs({C_CVar and C_CVar.GetCVar or false, GetCVar or false}) do
         if type(getter) == "function" then
@@ -61,6 +61,16 @@ local function getCVar(name)
             end
         end
     end
+end
+
+-- CP-010: the mode is stable between relevant CVar events. Explicit
+-- full refreshes always reread it, including on clients missing the event.
+local function getDrawAllowed(refresh)
+    if refresh or not modeKnown then
+        drawMode=getCVar("nameplateShowOnlyNames")~="1"
+        modeKnown=true
+    end
+    return drawMode
 end
 
 local function setCVar(name, value)
@@ -88,6 +98,7 @@ local function configureDisplay()
     end
     configuring = true
     displayConfigured = true
+    modeKnown=false
     for _, option in ipairs({
         {"nameplateShowEnemies","1"}, {"nameplateShowFriends","1"},
         {"nameplateShowAll","1"}, {"nameplateShowFriendlyNPCs","1"},
@@ -175,30 +186,15 @@ end
 
 local function hide(plate)
     local state = overlays[plate]
-    if state then
+    if state and state.unit then
+        if overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
         pcall(function() state.label:Hide() end)
-        state.unit = nil
+        state.unit=nil
     end
 end
 
 local function hideAll()
     for plate in pairs(overlays) do hide(plate) end
-end
-
-local function getUnit(plate)
-    local unit = plate.unitToken
-    if token(unit) then return unit end
-    if type(plate.GetUnit) == "function" then
-        unit = plate:GetUnit()
-        if token(unit) then return unit end
-    end
-    unit = plate.namePlateUnitToken
-    if token(unit) then return unit end
-    local frame = plate.UnitFrame
-    if frame and allowed(frame) and token(frame.unit) then return frame.unit end
-    for key, candidate in pairs(units) do
-        if candidate == plate then return key end
-    end
 end
 
 local function isCasting(unit)
@@ -235,8 +231,12 @@ local function draw(plate, unit, text)
         state.anchor=anchor
     end
     if state.text~=text then state.label:SetText(text); state.text=text end
-    if not state.unit or state.unit~=unit then state.label:Show() end
-    state.unit = unit
+    if state.unit~=unit then
+        if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
+        state.label:Show()
+    end
+    state.unit=unit
+    overlayByUnit[unit]=plate
     return true
 end
 
@@ -259,17 +259,20 @@ local function cachedTitle(plate,unit)
     return title
 end
 
-local function render(plate, drawAllowed)
+local function render(plate, drawAllowed, unitHint)
     if not allowed(plate) then hide(plate); titleCache[plate]=nil; return end
     if type(plate.IsShown)=="function" and not plate:IsShown() then hide(plate); titleCache[plate]=nil; return end
     lastStats.accessible = lastStats.accessible + 1
-    local unit = getUnit(plate)
+    local unit = unitHint or WF.NameplateUnit(plate)
     if not token(unit) or retired[unit] then hide(plate); titleCache[plate]=nil; return end
     lastStats.tokens = lastStats.tokens + 1
+    -- Targeted cast/update events need no title query while the title
+    -- cannot be drawn. Full diagnostics still count discoverable titles.
+    if unitHint and (not drawAllowed or isCasting(unit)) then hide(plate); return end
     local title = cachedTitle(plate,unit)
     if not title then hide(plate); return end
     lastStats.titles = lastStats.titles + 1
-    if not drawAllowed or isCasting(unit) then hide(plate); return end
+    if not unitHint and (not drawAllowed or isCasting(unit)) then hide(plate); return end
     local filtered = WF.Replace(title)
     if not readable(filtered) then hide(plate); return end
     if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 else hide(plate) end
@@ -278,12 +281,13 @@ end
 function WF.RefreshTitleOverlays()
     if configuring then return 0 end
     configureDisplay()
+    fullScans=fullScans+1
     lastStats = newStats()
     if not enabled() then hideAll(); lastStats.state="deaktiviert"; return 0 end
     -- Missing/removed CVar is not evidence that native names-only mode is active.
     -- Only a confirmed value of 1 blocks drawing; even then enumerate/read
     -- plates for meaningful diagnostics.
-    local drawAllowed = getCVar("nameplateShowOnlyNames") ~= "1"
+    local drawAllowed = getDrawAllowed(true)
     if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then
         hideAll(); lastStats.state="Nameplate-API fehlt"; return 0
     end
@@ -315,47 +319,29 @@ function WF.RefreshTitleOverlays()
     return 0
 end
 
-local function lookup(unit)
-    if not token(unit) or type(C_NamePlate) ~= "table"
-        or type(C_NamePlate.GetNamePlateForUnit) ~= "function" then return end
-    local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit,unit)
-    if ok and allowed(plate) and plate ~= nil then units[unit] = plate end
-end
-
-local function schedule(unit, invalidate)
-    if configuring or not enabled() then return end
-    if unit then
-        pendingUnits[unit]=pendingUnits[unit] or invalidate or false
-    else
-        fullPending=true
-    end
-    if queued then return end
-    queued=true
-    local function run()
-        queued=false
-        local work, full=pendingUnits,fullPending
-        pendingUnits,fullPending={},false
-        if not enabled() then hideAll(); return end
-        configureDisplay()
-        local drawAllowed=getCVar("nameplateShowOnlyNames")~="1"
-        for key,dirty in pairs(work) do
-            if not retired[key] then
-                pcall(lookup,key)
-                local plate=units[key]
-                if plate then
-                    if dirty then titleCache[plate]=nil end
-                    if not full and not pcall(render,plate,drawAllowed) then hide(plate) end
-                else
-                    -- Older clients may expose only the list API.
-                    full=true
+-- CP-008/009: direct indexed unit dispatch, no pending event tables
+-- or global sweep when the client reports no accessible plate.
+local function updateUnit(unit, invalidate, refresh)
+    if configuring or not enabled() or retired[unit] then return end
+    configureDisplay()
+    local plate,resolved=WF.ResolveNameplate(unit,refresh)
+    local old=overlayByUnit[unit]
+    if old and old~=plate then hide(old); titleCache[old]=nil end
+    if not plate then
+        if not resolved then
+            -- A list-only client still needs a synchronous discovery pass.
+            -- Invalidate the affected cached title even when it has no overlay.
+            if invalidate then
+                for candidate,cached in pairs(titleCache) do
+                    if cached.unit==unit then titleCache[candidate]=nil end
                 end
             end
+            WF.RefreshTitleOverlays()
         end
-        if full then WF.RefreshTitleOverlays() end
+        return
     end
-    -- Render the affected reachable title in this event, not on a later
-    -- timer. The native renderer is still outside this addon's control.
-    run()
+    if invalidate then titleCache[plate]=nil end
+    if not pcall(render,plate,getDrawAllowed(false),unit) then hide(plate) end
 end
 
 function WF.TitleCommand(arg)
@@ -387,7 +373,9 @@ function WF.TitleCommand(arg)
         .. "; Freunde: " .. (getCVar("nameplateShowFriends") or "unbekannt")
         .. "; immer: " .. (getCVar("nameplateShowAll") or "unbekannt")
         .. "; Tooltip-API: " .. (type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetUnit) == "function" and "ja" or "nein")
-        .. "; Titelabfragen: " .. titleQueries .. "; Cachetreffer: " .. titleHits)
+        .. "; Titelabfragen: " .. titleQueries .. "; Cachetreffer: " .. titleHits
+        .. "; Vollscans: " .. fullScans .. "; CVar-Abfragen: " .. cvarReads
+        .. "; Cast-Ausblendungen: " .. castHides .. "; irrelevante CVars: " .. unrelatedCVars)
 end
 
 if type(CreateFrame) == "function" then
@@ -402,23 +390,25 @@ if type(CreateFrame) == "function" then
     }
     for _, event in ipairs(events) do pcall(watcher.RegisterEvent,watcher,event) end
     watcher:SetScript("OnEvent",function(_,event,unit)
+        if configuring then return end
         if event=="PLAYER_ENTERING_WORLD" then
             hideAll()
-            units,retired,pendingUnits={}, {}, {}
+            WF.ForgetNameplate()
+            overlayByUnit=setmetatable({}, {__mode="v"})
+            retired={}
             titleCache=setmetatable({}, {__mode="k"})
-            schedule()
+            modeKnown=false
+            WF.RefreshTitleOverlays()
             return
         end
         if event=="NAME_PLATE_UNIT_REMOVED" then
             local ok,valid=pcall(token,unit)
             if not ok or not valid then return end
             retired[unit]=true
-            local plate=units[unit]
+            local plate=WF.ForgetNameplate(unit)
+            local old=overlayByUnit[unit]
+            if old then hide(old); titleCache[old]=nil end
             if plate then hide(plate); titleCache[plate]=nil end
-            units[unit],pendingUnits[unit]=nil,nil
-            for p,state in pairs(overlays) do
-                if state.unit==unit then hide(p); titleCache[p]=nil end
-            end
             return
         end
         if not enabled() then return end
@@ -426,21 +416,37 @@ if type(CreateFrame) == "function" then
             local ok,valid=pcall(token,unit)
             if not ok or not valid then return end
             retired[unit]=nil
-            schedule(unit,true)
+            updateUnit(unit,true,true)
         elseif event=="UNIT_NAME_UPDATE" then
             local ok,valid=pcall(token,unit)
-            if ok and valid then schedule(unit,true) end
+            if ok and valid then updateUnit(unit,true,false) end
+        elseif event=="UNIT_SPELLCAST_START" or event=="UNIT_SPELLCAST_CHANNEL_START" then
+            local ok,valid=pcall(token,unit)
+            if ok and valid then
+                -- Hide our own existing label synchronously, without any
+                -- lookup, tooltip request, CVar read or rule evaluation.
+                local plate=overlayByUnit[unit]
+                if plate then hide(plate); castHides=castHides+1 end
+            end
         elseif event:match("^UNIT_SPELLCAST_") then
             local ok,valid=pcall(token,unit)
-            if ok and valid then schedule(unit,false) end
+            if ok and valid then updateUnit(unit,false,false) end
+        elseif event=="CVAR_UPDATE" then
+            -- Ignore unrelated, well-formed names. Unknown event arguments
+            -- are conservatively handled by refreshing the real setting.
+            local ok,unrelated=pcall(function()
+                return readable(unit) and not unit:lower():match("^nameplate")
+            end)
+            if ok and unrelated then unrelatedCVars=unrelatedCVars+1; return end
+            modeKnown=false
+            WF.RefreshTitleOverlays()
         elseif event=="GUILD_ROSTER_UPDATE" then
             titleCache=setmetatable({}, {__mode="k"})
-            schedule()
+            WF.RefreshTitleOverlays()
         elseif event=="PLAYER_TARGET_CHANGED" then
-            -- Target selection uses native target hooks, not an all-plate scan.
             return
         else
-            schedule()
+            WF.RefreshTitleOverlays()
         end
     end)
 end

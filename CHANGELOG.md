@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.3 – Nameplate-, Titel- und CVar-Optimierung (CP-008, CP-009, CP-010)
+
+- Gemeinsamer schwacher bidirektionaler Nameplate-Index; gezielte Ereignisse, aktuelle Schutzprüfung, Recycling-/Entfernungsinvalidierung und Liste nur bei fehlender/fehlerhafter Lookup-API.
+- Cast-Start blendet eigenen vorhandenen Titel ohne Tooltip-/CVar-Abfrage aus; Cast-Ende nutzt Index und Titelcache; unveränderte Titel nicht erneut schreiben.
+- Relevante Nameplate-CVars synchron aktualisieren; fremde CVar-Ereignisse ohne Vollscan, explizite Statusprüfungen lesen die Einstellung frisch.
+- Sieben neue Regressionstests, u. a. 1000 Cast-Zyklen und 1000 irrelevante CVar-Ereignisse. Keine Änderung der Anzeigeoptionen oder Regeln.
+
 ## 0.7.2 – Zentrale synchrone Anzeigeverarbeitung (CP-005, CP-006, CP-007)
 
 - Ein zentraler OnShow-Handler je Frame; Ability- und Surface-Module registrieren gemeinsam, einschließlich externer Namensfelder.

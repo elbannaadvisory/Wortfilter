@@ -118,6 +118,7 @@ end
 
 local function collectPlate(plate,roots)
     if not safeObject(plate) then return end
+    WF.NameplateUnit(plate)
     collectNames(plate,roots,false)
     local ok,unitFrame=pcall(function() return plate.UnitFrame end)
     if ok and unitFrame~=plate then collectNames(unitFrame,roots,false) end
@@ -130,6 +131,7 @@ local function scanPlate(plate,deferred,visibleOnly)
         collectPlate(plate,roots)
         return WF.FilterVisibleRootsNow(roots)
     end
+    WF.NameplateUnit(plate)
     local ok,unitFrame=pcall(function() return plate.UnitFrame end)
     local count=scanNames(plate,deferred,false,visibleOnly)
     -- Outer traversal already includes the normal child tree. Explicit
@@ -140,17 +142,10 @@ local function scanPlate(plate,deferred,visibleOnly)
     return count
 end
 
-local function scanUnitPlate(unit)
-    if type(unit)~="string" or not unit:match("^nameplate%d+$") then return false end
-    if type(C_NamePlate)~="table" or type(C_NamePlate.GetNamePlateForUnit)~="function" then return false end
-    local ok,plate=pcall(C_NamePlate.GetNamePlateForUnit,unit)
-    if ok then
-        if safeObject(plate) then scanPlate(plate,false,true) end
-        -- If the client knows this token but offers no accessible plate,
-        -- do not rescan all other units for a distant/forbidden unit.
-        return true
-    end
-    return false
+local function scanUnitPlate(unit,refresh)
+    local plate,resolved=WF.ResolveNameplate(unit,refresh)
+    if plate then scanPlate(plate,false,true) end
+    return resolved
 end
 
 -- C_NamePlate only returns ordinary accessible plates; never ask for forbidden ones.
@@ -262,10 +257,15 @@ if type(CreateFrame) == "function" then
         if event == "ADDON_LOADED" or event == "PLAYER_ENTERING_WORLD" then
             WF.RegisterDisplayHooks()
         end
+        if event=="PLAYER_ENTERING_WORLD" then WF.ForgetNameplate() end
+        if event=="NAME_PLATE_UNIT_REMOVED" then
+            if type(unit)=="string" then WF.ForgetNameplate(unit) end
+            return
+        end
         if not WF.IsEnabled() then return end
-        if event=="ADDON_LOADED" or event=="NAME_PLATE_UNIT_REMOVED" or event=="NAME_PLATE_CREATED" then return end
+        if event=="ADDON_LOADED" or event=="NAME_PLATE_CREATED" then return end
         if event=="NAME_PLATE_UNIT_ADDED" or (event=="UNIT_NAME_UPDATE" and type(unit)=="string" and unit:match("^nameplate%d+$")) then
-            if not scanUnitPlate(unit) then request("plates") end
+            if not scanUnitPlate(unit,event=="NAME_PLATE_UNIT_ADDED") then request("plates") end
             return
         end
         if event=="PLAYER_TARGET_CHANGED" then scanKnownUnit("target"); return end
