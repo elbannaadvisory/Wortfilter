@@ -1,4 +1,4 @@
--- Wortfilter 0.5.3 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.6.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -12,6 +12,14 @@ local ignoredFontStrings = setmetatable({}, { __mode = "k" })
 local originalSetText
 local internalWrite = false
 local initialized = false
+local compiledRules
+local resultCache, cacheEntries, cacheBytes = {}, 0, 0
+local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
+local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0}
+local function invalidateRules()
+    compiledRules = nil
+    resultCache, cacheEntries, cacheBytes = {}, 0, 0
+end
 
 local function safeString(value)
     if type(issecretvalue) == "function" then
@@ -116,12 +124,33 @@ end
 -- Returns the translated output; rules are applied sequentially in list order.
 function WF.Replace(text, ignoreMasterSwitch)
     if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
-    for _, rule in ipairs(WF.GetRules()) do
-        if rule.enabled ~= false and safeString(rule.pattern) and rule.pattern ~= "" and safeString(rule.replacement) then
-            local pattern = rule.usePattern == false and escapedLiteral(rule.pattern) or rule.pattern
-            local ok, replaced = pcall(string.gsub, text, pattern, rule.replacement)
-            if ok then text = replaced end
+    local cached = resultCache[text]
+    if cached ~= nil then performance.hits = performance.hits + 1; return cached end
+    performance.misses = performance.misses + 1
+    if not compiledRules then
+        compiledRules = {}
+        for _, rule in ipairs(WF.GetRules()) do
+            if rule.enabled ~= false and safeString(rule.pattern) and rule.pattern ~= "" and safeString(rule.replacement) then
+                compiledRules[#compiledRules+1] = {
+                    pattern=rule.usePattern == false and escapedLiteral(rule.pattern) or rule.pattern,
+                    replacement=rule.replacement,
+                }
+            end
         end
+    end
+    local input = text
+    for _, rule in ipairs(compiledRules) do
+        performance.patternCalls = performance.patternCalls + 1
+        local ok, replaced = pcall(string.gsub, text, rule.pattern, rule.replacement)
+        if ok then text = replaced end
+    end
+    local bytes = #input + #text
+    if bytes <= 4096 then
+        if cacheEntries >= CACHE_MAX_ENTRIES or cacheBytes + bytes > CACHE_MAX_BYTES then
+            resultCache, cacheEntries, cacheBytes = {}, 0, 0
+        end
+        resultCache[input] = text
+        cacheEntries, cacheBytes = cacheEntries+1, cacheBytes+bytes
     end
     return text
 end
@@ -130,27 +159,24 @@ function WF.IgnoreFontString(fontString)
     if fontString then ignoredFontStrings[fontString] = true end
 end
 
-local function putFontText(fontString, original)
-    if not originalSetText or ignoredFontStrings[fontString] or not accessible(fontString) or not safeString(original) then return end
+local function catchSetText(fontString, original)
+    if internalWrite or ignoredFontStrings[fontString] then return end
+    if not safeString(original) then forgetText(fontString); return end
+    if not WF.IsEnabled() then
+        -- Keep only current, safe originals for subsequent user re-enabling.
+        rawTexts[fontString], renderedTexts[fontString] = original, original
+        return
+    end
     local translated = WF.Replace(original)
-    renderedTexts[fontString] = original
-    if translated == original then return end
+    -- Most writes do not match. Avoid walking protected-frame ancestry unless
+    -- an actual write is needed; never write a forbidden/protected region.
+    rawTexts[fontString], renderedTexts[fontString] = original, original
+    if translated == original or not originalSetText then return end
+    if not accessible(fontString) then forgetText(fontString); return end
     internalWrite = true
     local ok = pcall(originalSetText, fontString, translated)
     internalWrite = false
     if ok then renderedTexts[fontString] = translated end
-end
-
-local function catchSetText(fontString, original)
-    if internalWrite or ignoredFontStrings[fontString] then return end
-    if not accessible(fontString) then return end
-    if safeString(original) then
-        rawTexts[fontString] = original
-        putFontText(fontString, original)
-    else
-        -- Never retain an old unprotected value when the region becomes opaque.
-        forgetText(fontString)
-    end
 end
 
 local function inspectFontString(fontString)
@@ -176,44 +202,103 @@ local function inspectFontString(fontString)
     end
 end
 
--- Scan only a target frame and descendants, including tooltip regions.
--- This is used for ability tooltips, which can be created outside UIParent.
-function WF.ScanFrame(root)
-    if not originalSetText or not root then return 0 end
-    local stack, processed, seen = { root }, 0, {}
-    while #stack > 0 and processed < FONTSTRING_SCAN_LIMIT do
-        local frame = stack[#stack]
-        stack[#stack] = nil
-        if accessible(frame) and not seen[frame] then
-            seen[frame] = true
-            processed = processed + 1
-            local okType, objectType = pcall(function()
-                if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
-            end)
-            if okType and objectType == "FontString" then
-                pcall(inspectFontString, frame)
-            else
-                if type(frame.GetRegions) == "function" then
-                    local result = { pcall(frame.GetRegions, frame) }
-                    if table.remove(result, 1) then
-                        for _, region in ipairs(result) do
-                            if accessible(region) then
-                                local ok, kind = pcall(function() return region:GetObjectType() end)
-                                if ok and kind == "FontString" then pcall(inspectFontString, region) end
-                            end
-                        end
-                    end
-                end
-                if type(frame.GetChildren) == "function" then
-                    local result = { pcall(frame.GetChildren, frame) }
-                    if table.remove(result, 1) then
-                        for _, child in ipairs(result) do stack[#stack + 1] = child end
+-- Visible-only traversal is used automatically. Explicit manual scans can
+-- still inspect hidden regions. Each queued work item is a frame or region.
+local function visible(object)
+    local ok, result = pcall(function()
+        if type(object.IsVisible) == "function" then return object:IsVisible() end
+        return true
+    end)
+    return ok and result == true
+end
+
+local function newScan(root, visibleOnly)
+    return {root=root, stack={root}, seen={}, processed=0, visibleOnly=visibleOnly}
+end
+
+local function scanStep(job)
+    if #job.stack == 0 or job.processed >= FONTSTRING_SCAN_LIMIT then return false end
+    local frame = job.stack[#job.stack]
+    job.stack[#job.stack] = nil
+    job.processed = job.processed+1
+    performance.objects = performance.objects+1
+    if not job.seen[frame] and accessible(frame) and (not job.visibleOnly or visible(frame)) then
+        job.seen[frame] = true
+        local okType, objectType = pcall(function()
+            if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
+        end)
+        if okType and objectType == "FontString" then
+            pcall(inspectFontString,frame)
+        else
+            for _, method in ipairs({"GetChildren","GetRegions"}) do
+                if type(frame[method]) == "function" then
+                    local result = {pcall(frame[method],frame)}
+                    if table.remove(result,1) then
+                        for _, child in ipairs(result) do job.stack[#job.stack+1]=child end
                     end
                 end
             end
         end
     end
-    return processed
+    return #job.stack > 0 and job.processed < FONTSTRING_SCAN_LIMIT
+end
+
+function WF.ScanFrame(root)
+    if not originalSetText or not root then return 0 end
+    if not accessible(root) then return 0 end
+    performance.scans=performance.scans+1
+    local job=newScan(root,false)
+    while scanStep(job) do end
+    return job.processed
+end
+
+local jobs, jobRoots, pumpScheduled = {}, {}, false
+local function clock()
+    if type(debugprofilestop) == "function" then return debugprofilestop() end
+end
+local function pump()
+    pumpScheduled=false
+    if not WF.IsEnabled() then jobs,jobRoots={},{}; return end
+    local start=clock()
+    local steps=0
+    performance.slices=performance.slices+1
+    while #jobs>0 and steps<64 do
+        local job=jobs[1]
+        local ok, more=pcall(scanStep,job)
+        steps=steps+1
+        if not ok or not more then
+            jobRoots[job.root]=nil
+            table.remove(jobs,1)
+        end
+        local now=clock()
+        if start and now and now-start>=1 then break end
+    end
+    local finish=clock()
+    if start and finish then performance.maxSliceMs=math.max(performance.maxSliceMs,finish-start) end
+    if #jobs>0 then
+        pumpScheduled=true
+        C_Timer.After(0,pump)
+    end
+end
+
+function WF.QueueScanFrame(root)
+    if not originalSetText or not WF.IsEnabled() or not root or not accessible(root) or not visible(root) then return 0 end
+    -- Clients without the timer API retain the synchronous compatibility path.
+    if not C_Timer or type(C_Timer.After)~="function" then
+        performance.scans=performance.scans+1
+        local job=newScan(root,true)
+        while scanStep(job) do end
+        return job.processed
+    end
+    if jobRoots[root] or #jobs>=256 then return 0 end
+    jobRoots[root]=true
+    jobs[#jobs+1]=newScan(root,true)
+    performance.scans=performance.scans+1
+    if not pumpScheduled then
+        pumpScheduled=true
+        C_Timer.After(0,pump)
+    end
+    return 0
 end
 
 function WF.ScanFonts()
@@ -230,12 +315,19 @@ function WF.ScanFonts()
 end
 
 function WF.Reapply()
+    invalidateRules()
     if originalSetText then
         for fontString in pairs(rawTexts) do
             pcall(inspectFontString, fontString)
         end
     end
-    WF.ScanFonts()
+    -- Only explicit user edits reprocess known text immediately.
+    -- The discovery of other visible regions uses the bounded queue.
+    if WF.IsEnabled() then
+        WF.QueueScanFrame(UIParent)
+        if type(WF.RefreshDisplaySurfaces)=="function" then pcall(WF.RefreshDisplaySurfaces,"all",true) end
+    end
+    if type(WF.RefreshTitleOverlays)=="function" then pcall(WF.RefreshTitleOverlays) end
 end
 
 function WF.SetEnabled(value)
@@ -351,27 +443,17 @@ local function installFontHooks()
     end
     if type(methods.SetFormattedText) == "function" then
         pcall(hooksecurefunc, methods, "SetFormattedText", function(self)
-            if not internalWrite and not ignoredFontStrings[self] and accessible(self) then
+            if not internalWrite and not ignoredFontStrings[self] then
                 local okRead, current = pcall(self.GetText, self)
-                if okRead and safeString(current) then
-                    rawTexts[self] = current
-                    putFontText(self, current)
-                else
-                    forgetText(self)
-                end
+                if okRead then catchSetText(self,current) else forgetText(self) end
             end
         end)
     end
     if type(methods.SetTextToFit) == "function" then
         pcall(hooksecurefunc, methods, "SetTextToFit", function(self)
-            if not internalWrite and not ignoredFontStrings[self] and accessible(self) then
+            if not internalWrite and not ignoredFontStrings[self] then
                 local okRead, current = pcall(self.GetText, self)
-                if okRead and safeString(current) then
-                    rawTexts[self] = current
-                    putFontText(self, current)
-                else
-                    forgetText(self)
-                end
+                if okRead then catchSetText(self,current) else forgetText(self) end
             end
         end)
     end
@@ -432,6 +514,7 @@ local function initialize()
             echo("Standardregeln konnten wegen der Regelgrenze nicht vollständig ergänzt werden. Eigene Regeln unverändert.")
         end
     end
+    invalidateRules()
     installFontHooks()
     installChatFilters()
 end
@@ -468,12 +551,18 @@ local function slash(message)
         addMissingDefaults()
     elseif command == "titles" and type(WF.TitleCommand) == "function" then
         WF.TitleCommand(arg)
+    elseif command == "perf" then
+        echo("Cache: " .. cacheEntries .. "/2048; Treffer: " .. performance.hits
+            .. "; Berechnungen: " .. performance.misses .. "; Musteraufrufe: " .. performance.patternCalls)
+        echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
+            .. "; Warteschlange: " .. #jobs .. "; Abschnitte: " .. performance.slices
+            .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then
         if WF.ToggleUI then WF.ToggleUI() else echo("Oberfläche ist nicht verfügbar.") end
     else
-        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf defaults add | /wf titles")
+        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf defaults add | /wf titles | /wf perf")
     end
 end
 SLASH_WORTFILTER1 = "/wortfilter"
@@ -481,6 +570,7 @@ SLASH_WORTFILTER2 = "/wort"
 SLASH_WORTFILTER3 = "/wf"
 SlashCmdList.WORTFILTER = slash
 
+local initialScan = false
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -489,6 +579,10 @@ eventFrame:SetScript("OnEvent", function(_, event, name)
         initialize()
     elseif event == "PLAYER_ENTERING_WORLD" then
         if not initialized then initialize() end
-        if C_Timer and C_Timer.After then C_Timer.After(1, WF.ScanFonts) else WF.ScanFonts() end
+        if not initialScan then
+            initialScan=true
+            local function startup() WF.QueueScanFrame(UIParent) end
+            if C_Timer and C_Timer.After then C_Timer.After(1,startup) else startup() end
+        end
     end
 end)

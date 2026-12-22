@@ -4,6 +4,10 @@ local WF = Wortfilter
 local overlays = setmetatable({}, {__mode="k"})
 local units = {}
 local retired = {}
+local titleCache = setmetatable({}, {__mode="k"})
+local pendingUnits = {}
+local fullPending = false
+local titleQueries, titleHits = 0,0
 local queued = false
 local displayConfigured = false
 local configuring = false
@@ -224,56 +228,84 @@ local function draw(plate, unit, text)
     end
     local anchor = frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
     if not anchor or not allowed(anchor) then return false end
-    state.label:ClearAllPoints()
-    state.label:SetPoint("TOP",anchor,"BOTTOM",0,-2)
-    state.label:SetTextColor(0.9,0.9,0.9)
-    state.label:SetText(text)
-    state.label:Show()
+    if state.anchor~=anchor then
+        state.label:ClearAllPoints()
+        state.label:SetPoint("TOP",anchor,"BOTTOM",0,-2)
+        state.label:SetTextColor(0.9,0.9,0.9)
+        state.anchor=anchor
+    end
+    if state.text~=text then state.label:SetText(text); state.text=text end
+    if not state.unit or state.unit~=unit then state.label:Show() end
     state.unit = unit
     return true
 end
 
+local function cachedTitle(plate,unit)
+    local guid
+    if type(UnitGUID)=="function" then
+        local ok,value=pcall(UnitGUID,unit)
+        if ok and readable(value) then guid=value end
+    end
+    local now=type(GetTime)=="function" and GetTime() or nil
+    local cached=titleCache[plate]
+    if cached and cached.unit==unit and cached.guid==guid
+        and (not now or now<cached.expires) then
+        titleHits=titleHits+1
+        return cached.title
+    end
+    titleQueries=titleQueries+1
+    local title=WF.ReadUnitTitle(unit)
+    titleCache[plate]={unit=unit,guid=guid,title=title,expires=(now or 0)+(title and 30 or 2)}
+    return title
+end
+
 local function render(plate, drawAllowed)
-    if not allowed(plate) then return end
+    if not allowed(plate) then hide(plate); titleCache[plate]=nil; return end
+    if type(plate.IsShown)=="function" and not plate:IsShown() then hide(plate); titleCache[plate]=nil; return end
     lastStats.accessible = lastStats.accessible + 1
     local unit = getUnit(plate)
-    if not token(unit) or retired[unit] then return end
+    if not token(unit) or retired[unit] then hide(plate); titleCache[plate]=nil; return end
     lastStats.tokens = lastStats.tokens + 1
-    local title = WF.ReadUnitTitle(unit)
-    if not title then return end
+    local title = cachedTitle(plate,unit)
+    if not title then hide(plate); return end
     lastStats.titles = lastStats.titles + 1
-    if not drawAllowed or isCasting(unit) then return end
+    if not drawAllowed or isCasting(unit) then hide(plate); return end
     local filtered = WF.Replace(title)
-    if not readable(filtered) then return end
-    if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 end
+    if not readable(filtered) then hide(plate); return end
+    if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 else hide(plate) end
 end
 
 function WF.RefreshTitleOverlays()
     if configuring then return 0 end
     configureDisplay()
-    hideAll()
     lastStats = newStats()
-    if not enabled() then lastStats.state="deaktiviert"; return 0 end
+    if not enabled() then hideAll(); lastStats.state="deaktiviert"; return 0 end
     -- Missing/removed CVar is not evidence that native names-only mode is active.
     -- Only a confirmed value of 1 blocks drawing; even then enumerate/read
     -- plates for meaningful diagnostics.
     local drawAllowed = getCVar("nameplateShowOnlyNames") ~= "1"
     if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then
-        lastStats.state="Nameplate-API fehlt"; return 0
+        hideAll(); lastStats.state="Nameplate-API fehlt"; return 0
     end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
-    if not ok then lastStats.state="Nameplate-Abfrage fehlgeschlagen"; return 0 end
+    if not ok then hideAll(); lastStats.state="Nameplate-Abfrage fehlgeschlagen"; return 0 end
     local safe, count = pcall(function()
         if not ordinary(plates) or type(plates) ~= "table" then
-            lastStats.state="Nameplate-Daten nicht zugänglich"; return 0
+            hideAll(); lastStats.state="Nameplate-Daten nicht zugänglich"; return 0
         end
         lastStats.state = drawAllowed and "geprüft" or "Nur-Namen-Modus aktiv"
+        local seen={}
         for _, plate in ipairs(plates) do
-            lastStats.plates = lastStats.plates + 1
-            if not pcall(render,plate,drawAllowed) then
-                lastStats.errors = lastStats.errors + 1
+            if ordinary(plate) and (type(plate)=="table" or type(plate)=="userdata") and not seen[plate] then
+                seen[plate]=true
+                lastStats.plates=lastStats.plates+1
+                if not pcall(render,plate,drawAllowed) then
+                    hide(plate); lastStats.errors=lastStats.errors+1
+                end
             end
         end
+        for plate in pairs(overlays) do if not seen[plate] then hide(plate); titleCache[plate]=nil end end
+        for plate in pairs(titleCache) do if not seen[plate] then titleCache[plate]=nil end end
         return lastStats.shown
     end)
     if safe then return count end
@@ -290,14 +322,38 @@ local function lookup(unit)
     if ok and allowed(plate) and plate ~= nil then units[unit] = plate end
 end
 
-local function schedule()
-    if queued then return end
-    queued = true
-    local function run()
-        queued = false
-        WF.RefreshTitleOverlays()
+local function schedule(unit, invalidate)
+    if not enabled() then return end
+    if unit then
+        pendingUnits[unit]=pendingUnits[unit] or invalidate or false
+    else
+        fullPending=true
     end
-    if C_Timer and type(C_Timer.After) == "function" and pcall(C_Timer.After,0,run) then return end
+    if queued then return end
+    queued=true
+    local function run()
+        queued=false
+        local work, full=pendingUnits,fullPending
+        pendingUnits,fullPending={},false
+        if not enabled() then hideAll(); return end
+        configureDisplay()
+        local drawAllowed=getCVar("nameplateShowOnlyNames")~="1"
+        for key,dirty in pairs(work) do
+            if not retired[key] then
+                pcall(lookup,key)
+                local plate=units[key]
+                if plate then
+                    if dirty then titleCache[plate]=nil end
+                    if not full and not pcall(render,plate,drawAllowed) then hide(plate) end
+                else
+                    -- Older clients may expose only the list API.
+                    full=true
+                end
+            end
+        end
+        if full then WF.RefreshTitleOverlays() end
+    end
+    if C_Timer and type(C_Timer.After)=="function" and pcall(C_Timer.After,0.05,run) then return end
     run()
 end
 
@@ -329,7 +385,8 @@ function WF.TitleCommand(arg)
         .. "; Gegner: " .. (getCVar("nameplateShowEnemies") or "unbekannt")
         .. "; Freunde: " .. (getCVar("nameplateShowFriends") or "unbekannt")
         .. "; immer: " .. (getCVar("nameplateShowAll") or "unbekannt")
-        .. "; Tooltip-API: " .. (type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetUnit) == "function" and "ja" or "nein"))
+        .. "; Tooltip-API: " .. (type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetUnit) == "function" and "ja" or "nein")
+        .. "; Titelabfragen: " .. titleQueries .. "; Cachetreffer: " .. titleHits)
 end
 
 if type(CreateFrame) == "function" then
@@ -340,26 +397,49 @@ if type(CreateFrame) == "function" then
         "CVAR_UPDATE","UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP",
         "UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP",
         "UNIT_SPELLCAST_INTERRUPTED","UNIT_SPELLCAST_FAILED","PLAYER_TARGET_CHANGED",
-        "UPDATE_MOUSEOVER_UNIT","GUILD_ROSTER_UPDATE",
+        "GUILD_ROSTER_UPDATE",
     }
     for _, event in ipairs(events) do pcall(watcher.RegisterEvent,watcher,event) end
     watcher:SetScript("OnEvent",function(_,event,unit)
-        if event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
-            local ok, valid = pcall(token,unit)
-            if not ok or not valid then return end
-            if event == "NAME_PLATE_UNIT_REMOVED" then
-                retired[unit] = true
-                units[unit] = nil
-                for plate,state in pairs(overlays) do
-                    if state.unit == unit then hide(plate) end
-                end
-            else
-                retired[unit] = nil
-                pcall(lookup,unit)
-            end
-        elseif event == "PLAYER_ENTERING_WORLD" then
-            units, retired = {}, {}
+        if event=="PLAYER_ENTERING_WORLD" then
+            hideAll()
+            units,retired,pendingUnits={}, {}, {}
+            titleCache=setmetatable({}, {__mode="k"})
+            schedule()
+            return
         end
-        schedule()
+        if event=="NAME_PLATE_UNIT_REMOVED" then
+            local ok,valid=pcall(token,unit)
+            if not ok or not valid then return end
+            retired[unit]=true
+            local plate=units[unit]
+            if plate then hide(plate); titleCache[plate]=nil end
+            units[unit],pendingUnits[unit]=nil,nil
+            for p,state in pairs(overlays) do
+                if state.unit==unit then hide(p); titleCache[p]=nil end
+            end
+            return
+        end
+        if not enabled() then return end
+        if event=="NAME_PLATE_UNIT_ADDED" then
+            local ok,valid=pcall(token,unit)
+            if not ok or not valid then return end
+            retired[unit]=nil
+            schedule(unit,true)
+        elseif event=="UNIT_NAME_UPDATE" then
+            local ok,valid=pcall(token,unit)
+            if ok and valid then schedule(unit,true) end
+        elseif event:match("^UNIT_SPELLCAST_") then
+            local ok,valid=pcall(token,unit)
+            if ok and valid then schedule(unit,false) end
+        elseif event=="GUILD_ROSTER_UPDATE" then
+            titleCache=setmetatable({}, {__mode="k"})
+            schedule()
+        elseif event=="PLAYER_TARGET_CHANGED" then
+            -- Target selection uses native target hooks, not an all-plate scan.
+            return
+        else
+            schedule()
+        end
     end)
 end

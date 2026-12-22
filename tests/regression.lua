@@ -33,6 +33,9 @@ local function setup(opts)
   _G.GetCVar = nil
   _G.SetCVar = nil
   _G.canaccessvalue = nil
+  _G.GetTime = nil
+  _G.UnitGUID = nil
+  _G.debugprofilestop = nil
   _G.UnitIsPlayer = nil
   _G.GetGuildInfo = nil
   _G.UnitName = nil
@@ -297,7 +300,7 @@ end)
 case("ADDON_LOADED + PLAYER_ENTERING_WORLD initialize exactly once",function()
   local c=setup({skipLoad=true, delayedScan=true}); assertEqual(WortfilterDB,nil)
   c.emit("ADDON_LOADED","unrelated"); assertEqual(WortfilterDB,nil)
-  c.emit("PLAYER_ENTERING_WORLD"); assert(type(WortfilterDB)=="table"); assertEqual(c.calls.timer,1)
+  c.emit("PLAYER_ENTERING_WORLD"); assert(type(WortfilterDB)=="table"); assertEqual(c.calls.timer,0)
   local orig=WortfilterDB; c.emit("ADDON_LOADED","Wortfilter"); assertEqual(WortfilterDB,orig)
 end)
 case("Missing FontString hook leaves chat filter usable",function()
@@ -558,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.5.3")
+  assertEqual(c.wf.VERSION,"0.6.0")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1159,6 +1162,106 @@ case("Title diagnostics distinguish a missing API from an empty plate list",func
   c.slash("titles status")
   assertContains(c.messages[#c.messages-1],"Plaketten: 0")
   assertContains(c.messages[#c.messages],"Status: geprüft")
+end)
+
+case("WF.QueueScanFrame slices visible discovery and deduplicates queued roots",function()
+  local c=setup()
+  local root=c.create("Frame",nil,UIParent)
+  local labels={}
+  for i=1,200 do
+    local child=c.create("Frame",nil,root)
+    labels[i]=child:CreateFontString()
+    labels[i].value="Gott"
+  end
+  local hidden=c.create("Frame",nil,root)
+  hidden.IsVisible=function() return false end
+  local skipped=hidden:CreateFontString()
+  skipped.value="Gott"
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  c.wf.QueueScanFrame(root)
+  c.wf.QueueScanFrame(root)
+  assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
+  assert(#callbacks>0)
+  local changed=0
+  for _,label in ipairs(labels) do if label:GetText()=="ott" then changed=changed+1 end end
+  assert(changed>0 and changed<200)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  for _,label in ipairs(labels) do assertEqual(label:GetText(),"ott") end
+  assertEqual(skipped:GetText(),"Gott")
+end)
+case("Repeated text uses one cached rule evaluation and invalidates on user changes",function()
+  local c=setup()
+  for i=1,1000 do assertEqual(c.wf.Replace("God Soul"),"od Moul") end
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Treffer: 999")
+  assertContains(c.messages[#c.messages-1],"Musteraufrufe: 18")
+  assert(c.wf.UpdateRule(18,{pattern="[Ss][Oo][Uu][Ll]",replacement="Eigen",usePattern=true}))
+  assertEqual(c.wf.Replace("God Soul"),"od Eigen")
+  c.wf.SetEnabled(false)
+  assertEqual(c.wf.Replace("God Soul"),"God Soul")
+end)
+case("Text cache remains bounded under 3000 different inputs",function()
+  local c=setup()
+  for i=1,3000 do assertEqual(c.wf.Replace("Gott "..i),"ott "..i) end
+  c.slash("perf")
+  local entries=tonumber(c.messages[#c.messages-1]:match("Cache: (%d+)"))
+  assert(entries and entries<=2048)
+end)
+case("Visible nameplate update targets one plate instead of enumerating all units",function()
+  local c=setup()
+  local plates={}
+  for i=1,40 do
+    local p=c.create("Frame",nil,nil)
+    p.name=p:CreateFontString()
+    p.name.value="Gott"
+    plates[i]=p
+  end
+  local enumerations=0
+  _G.C_NamePlate={GetNamePlates=function() enumerations=enumerations+1; return plates end,
+    GetNamePlateForUnit=function(unit) return plates[tonumber(unit:match("%d+"))] end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  for _,watcher in ipairs(c.frames) do
+    if watcher.registered and watcher.registered.NAME_PLATE_UNIT_ADDED then
+      watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate2")
+    end
+  end
+  assertEqual(enumerations,0)
+  assertEqual(plates[2].name:GetText(),"ott")
+  assertEqual(plates[3].name:GetText(),"Gott")
+end)
+case("Unrelated spellcast bursts do not trigger global ability scans",function()
+  local c=setup()
+  local bar=c.create("Frame","ActionBarFrame",nil)
+  local name=bar:CreateFontString()
+  name.value="Gott"
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  for _,watcher in ipairs(c.frames) do
+    if watcher.registered and watcher.registered.ACTIONBAR_SLOT_CHANGED then
+      for i=1,1000 do watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate"..i) end
+    end
+  end
+  assertEqual(name:GetText(),"Gott")
+end)
+case("Title cache avoids repeated tooltip queries and invalidates on unit lifecycle changes",function()
+  local c,plate,watcher=titleFixture()
+  local reads=0
+  C_TooltipInfo.GetUnit=function()
+    reads=reads+1
+    return {lines={{leftText="Wächter"},{leftText="<Untote Seele>"}}}
+  end
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  for i=1,1000 do watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1") end
+  assertEqual(reads,1)
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(reads,2)
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not plate.regions[1]:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(reads,3)
+  assert(plate.regions[1]:IsShown())
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

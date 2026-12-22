@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.5.3. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.3 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.6.0. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.6.0 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -82,7 +82,8 @@ Einige weitere Beispiele:
 | /wf | Editor öffnen/schließen |
 | /wf on und /wf off | Filter an-/ausschalten |
 | /wf test Gott und Göttin | Text mit den Regeln testen |
-| /wf scan | Bereits angezeigte UI-Texte neu prüfen |
+| /wf scan | Manuelle, synchrone Prüfung der UI (kann kurzfristig CPU beanspruchen) |
+| /wf perf | Lokale Cache-/Scan-Zähler und maximale gemessene Queue-Abschnittsdauer |
 | /wf reset | Standardregeln wiederherstellen (eigene Regeln gehen verloren) |
 | /wf defaults add | Fehlende Standardregeln ergänzen; vorhandene Regeln nach identischem Muster und Modus bleiben unverändert |
 
@@ -114,6 +115,16 @@ Der native 3D-Text ist nicht über eine dokumentierte Schreib-API erreichbar. Da
 - Native 3D-Untertitel können trotzdem erscheinen, wenn der Client sie auch bei aktiven Lebensbalken rendert. Das Modul kann native Texte nicht ausblenden oder ersetzen und benötigt zugängliche Nameplates; verbotene Frames und geschützte Werte werden übersprungen.
 - Kein Eingriff in Spielspeicher, Clientdateien, Serverdaten oder geschützte Spielaktionen. Keine Abhängigkeit von Drittanbieter-AddOns. Echter Spieltest erforderlich.
 
+## Performance ab 0.6.0
+
+- Spielwelt: nur vom Client gelieferte zugängliche Nameplates, keine Welt-/Einheiten-Suche und keine künstliche Erhöhung der Nameplate-Reichweite. Die natürliche Sichtgrenze variiert nach Client und Einstellungen (ungefähr 40–45 Yards ist kein garantierter Wert).
+- Namensereignisse verarbeiten nach Möglichkeit nur die betroffene Plakette; Cast-Ereignisse fremder Einheiten lösen keine globalen Fähigkeitenscans aus. Sichtbare Quests, Inventar, Chat und Tooltips bleiben entfernungsunabhängig filterbar.
+- Einmaliger automatischer Startscan, sichtbare Teilbäume in einer deduplizierten Queue (bis 256 Wurzeln); bis 64 Arbeitselemente pro Abschnitt mit Zielbudget 1 ms, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
+- Ergebnis-Cache (maximal 2048 Einträge und 512 KiB Textnutzlast, zusätzlicher Lua-Tabellen-Overhead); vorbereitete Suchmuster, Invalidierung bei Regeländerungen, kein erneutes Ersetzen unveränderter Texte.
+- Titel-Cache je aktiver Plakette/Unit/GUID, Invalidierung bei Namenswechsel, Recycling, Gildenänderung oder Weltwechsel; positive TTL 30 Sekunden, negative TTL 2 Sekunden bei verfügbaren Client-Zeitdaten. Unveränderte Titel werden nicht neu verankert oder geschrieben.
+- Bestehende Namensplaketten-Einstellungen aus 0.5.3 bleiben erhalten, damit die im Client bestätigte Untertitel-Ausblendung nicht absichtlich zurückgenommen wird. Die Einstellungen selbst können weiterhin Renderkosten verursachen.
+- `/wf perf` zeigt Cache-/Scan-Zähler; `/wf titles status` zeigt zusätzlich Tooltip-Abfragen und Cachetreffer. Keine echte FPS- oder CPU-Benchmarkmessung im Spiel durch simulierte CI-Tests. Bei Performancevergleich AddOn aus und Anzeigeoptionen angleichen.
+
 ## Grenzen
 
 Wortfilter verändert ausschließlich die lokale Anzeige. Andere Spieler und der Server sehen weiterhin den ursprünglichen Text. Der Filter erreicht FontStrings, sofern ein kompatibler Hook möglich ist, und bestimmte Chatnachrichten über die AddOn-API. Er kann keine Texturen, Bilder, nicht zugängliche Interface-Elemente, geschützte Werte oder alle clientinternen Texte ersetzen. Das Verhalten hängt von der tatsächlichen Forever-Client-API ab. Bei Problemen zunächst /wf scan oder /reload ausprobieren.
@@ -143,7 +154,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 85 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 91 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

@@ -83,41 +83,60 @@ local function scan(object)
     return ok and type(count) == "number" and count or 0
 end
 
-local function scanNames(frame)
+local function scanNames(frame, deferred, fieldsOnly)
     if not safeObject(frame) then return 0 end
-    local count = scan(frame)
+    local count, seen = 0, {}
+    local function visit(region)
+        if safeObject(region) and not seen[region] then
+            seen[region]=true
+            if deferred then count=count+WF.QueueScanFrame(region) else count=count+scan(region) end
+        end
+    end
+    if not fieldsOnly then visit(frame) end
     for _, key in ipairs(NAME_FIELDS) do
         local ok, region = pcall(function() return frame[key] end)
-        if ok then count = count + scan(region) end
+        if ok then visit(region) end
     end
     return count
 end
 
+local function scanPlate(plate,deferred)
+    if not safeObject(plate) then return 0 end
+    local ok,unitFrame=pcall(function() return plate.UnitFrame end)
+    local count=scanNames(plate,deferred)
+    -- Outer traversal already includes the normal child tree. Explicit
+    -- fields on the inner frame may be outside that tree.
+    if ok and safeObject(unitFrame) and unitFrame~=plate then
+        count=count+scanNames(unitFrame,deferred,true)
+    end
+    return count
+end
+
+local function scanUnitPlate(unit)
+    if type(unit)~="string" or not unit:match("^nameplate%d+$") then return false end
+    if type(C_NamePlate)~="table" or type(C_NamePlate.GetNamePlateForUnit)~="function" then return false end
+    local ok,plate=pcall(C_NamePlate.GetNamePlateForUnit,unit)
+    if ok and safeObject(plate) then scanPlate(plate,true); return true end
+    return false
+end
+
 -- C_NamePlate only returns ordinary accessible plates; never ask for forbidden ones.
-local function scanPlates()
+local function scanPlates(deferred)
     if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then return 0 end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
     if not ok or type(plates) ~= "table" then return 0 end
     local count = 0
     for _, plate in ipairs(plates) do
-        if safeObject(plate) then
-            local okUnit, unitFrame = pcall(function() return plate.UnitFrame end)
-            -- A subtitle can be attached directly to the outer nameplate
-            -- rather than to UnitFrame, or be a separate sibling/overlay.
-            count = count + scanNames(plate)
-            if okUnit and safeObject(unitFrame) and unitFrame ~= plate then
-                count = count + scanNames(unitFrame)
-            end
-        end
+        count=count+scanPlate(plate,deferred)
     end
     return count
 end
 
 -- Also used by /wf scan and live rule changes, including frames outside UIParent.
-function WF.RefreshDisplaySurfaces(group)
+function WF.RefreshDisplaySurfaces(group,deferred)
     local count, seen = 0, {}
     if group == nil or group == "all" or group == "plates" then
-        count = count + scanPlates()
+        count = count + scanPlates(deferred)
     end
     for category, names in pairs(GROUPS) do
         if group == nil or group == "all" or group == category then
@@ -125,8 +144,9 @@ function WF.RefreshDisplaySurfaces(group)
                 local frame = _G[name]
                 if safeObject(frame) and not seen[frame] then
                     seen[frame] = true
-                    if category == "units" then count = count + scanNames(frame)
-                    else count = count + scan(frame) end
+                    if category=="units" then count=count+scanNames(frame,deferred)
+                    elseif deferred then count=count+WF.QueueScanFrame(frame)
+                    else count=count+scan(frame) end
                 end
             end
         end
@@ -140,7 +160,7 @@ local function hookMethod(owner, key)
     if not installed then installed = {}; hookedMethods[owner] = installed end
     if installed[key] == owner[key] then return end
     local ok = pcall(hooksecurefunc, owner, key, function(frame)
-        scanNames(frame)
+        if WF.IsEnabled() then scanNames(frame,true,true) end
     end)
     if ok then installed[key] = owner[key] end
 end
@@ -160,7 +180,7 @@ function WF.RegisterDisplayHooks()
             if safeObject(frame) and not hookedFrames[frame] then
                 local ok = pcall(function()
                     if type(frame.HookScript) ~= "function" then return false end
-                    frame:HookScript("OnShow", function(shown) scanNames(shown) end)
+                    frame:HookScript("OnShow", function(shown) if WF.IsEnabled() then scanNames(shown,true) end end)
                     return true
                 end)
                 if ok and type(frame.HookScript) == "function" then hookedFrames[frame] = true end
@@ -173,8 +193,9 @@ local function flush()
     scheduled = false
     local groups = pending
     pending = {}
-    if groups.all then WF.RefreshDisplaySurfaces("all"); return end
-    for group in pairs(groups) do WF.RefreshDisplaySurfaces(group) end
+    if not WF.IsEnabled() then return end
+    if groups.all then WF.RefreshDisplaySurfaces("all",true); return end
+    for group in pairs(groups) do WF.RefreshDisplaySurfaces(group,true) end
 end
 
 local function request(group)
@@ -182,7 +203,7 @@ local function request(group)
     if scheduled then return end
     scheduled = true
     if C_Timer and type(C_Timer.After) == "function" then
-        if pcall(C_Timer.After, 0, flush) then return end
+        if pcall(C_Timer.After, 0.05, flush) then return end
     end
     flush()
 end
@@ -190,16 +211,19 @@ end
 if type(CreateFrame) == "function" then
     local watcher = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
-    watcher:SetScript("OnEvent", function(_, event)
+    watcher:SetScript("OnEvent", function(_, event, unit)
         local group = EVENTS[event]
         if not group then return end
         if event == "ADDON_LOADED" or event == "PLAYER_ENTERING_WORLD" then
             WF.RegisterDisplayHooks()
         end
+        if not WF.IsEnabled() then return end
+        if event=="ADDON_LOADED" or event=="NAME_PLATE_UNIT_REMOVED" or event=="NAME_PLATE_CREATED" then return end
+        if event=="NAME_PLATE_UNIT_ADDED" or (event=="UNIT_NAME_UPDATE" and type(unit)=="string" and unit:match("^nameplate%d+$")) then
+            if not scanUnitPlate(unit) then request("plates") end
+            return
+        end
         request(group)
-        -- UNIT_NAME_UPDATE also fires for nameplate unit tokens. Target,
-        -- focus and roster changes can refresh the secondary name line.
-        if group == "units" then request("plates") end
     end)
 end
 WF.RegisterDisplayHooks()

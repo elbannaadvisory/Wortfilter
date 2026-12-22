@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 – Sichtbereich und Performance
+
+- Begrenzter Textcache und vorbereitete Muster; Regeländerungen invalidieren Cache, persönliche Regeln unverändert.
+- Einmaliger Startscan und sichtbare, deduplizierte Scan-Queue mit 64 Arbeitselementen und angestrebtem 1-ms-Zeitbudget je Abschnitt.
+- Namensereignisse scannen gezielt die betroffene Plakette; keine globalen Fähigkeitenscans bei fremden Zaubern; Ereignisse bündeln.
+- Titelabfragen pro Plakette zwischenspeichern, Lebenszyklus-Invalidierung, unveränderte Titel nicht erneut schreiben; native Namensanzeige-Einstellungen unverändert.
+- Sechs zusätzliche Last-/Regressionstests, lokale Performance-Zähler; realer FPS-Vergleich ausstehend.
+
 ## 0.5.3 – Fix für fehlende Namensmodus-Einstellung
 
 - Reproduzierter Fehler aus realer 0.5.2-Diagnose: unbekannte `nameplateShowOnlyNames`-CVar verursachte vor jeder Plakettenabfrage einen Abbruch. Fehlende CVar blockiert nicht länger.
