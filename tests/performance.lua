@@ -5,8 +5,35 @@ local source=handle:read("*a"); handle:close()
 local boundary=assert(source:find('\ncase("',1,true))
 local loader=loadstring or load
 local setup=assert(loader(source:sub(1,boundary-1).."\nreturn setup"))()
+-- Optional separate diagnostic pass: time direct WF.Replace upvalues.
+-- Inclusive timings overlap, are affected by wrappers, and are not gates.
+local function stageProfile(fn)
+    local stages={}
+    local wanted={safeString=true,compileRules=true,touchCache=true,rememberResult=true,
+        translateTokens=true,translateSequential=true,nextAsciiCandidate=true,applyRule=true}
+    local i=1
+    while true do
+        local key,value=debug.getupvalue(fn,i)
+        if not key then break end
+        if wanted[key] and type(value)=="function" then
+            local stats={calls=0,seconds=0}
+            stages[key]=stats
+            local original=value
+            debug.setupvalue(fn,i,function(...)
+                local start=os.clock()
+                local result=original(...)
+                stats.seconds=stats.seconds+os.clock()-start
+                stats.calls=stats.calls+1
+                return result
+            end)
+        end
+        i=i+1
+    end
+    return stages
+end
 local function measure(name,run)
     local c=setup({ui=false})
+    local stages=arg[2]=="profile" and stageProfile(c.wf.Replace) or nil
     local metrics={gsub=0,lookups=0,tooltips=0,cvars=0,lists=0,reads=0,callbacks=0}
     local gsub=string.gsub
     collectgarbage("collect")
@@ -22,6 +49,11 @@ local function measure(name,run)
     assert(ok,err)
     print(table.concat({"METRIC",name,c.wf.VERSION,metrics.gsub,metrics.lookups,metrics.tooltips,metrics.cvars,metrics.lists,metrics.reads,metrics.callbacks,
         string.format("%.3f",elapsed),string.format("%.3f",after-before),string.format("%.3f",retained-before)},"\t"))
+    if stages then
+        for key,stats in pairs(stages) do
+            print(table.concat({"STAGE",name,key,stats.calls,string.format("%.3f",stats.seconds*1000)},"\t"))
+        end
+    end
 end
 measure("numeric",function(c,m)
     for i=1,3000 do

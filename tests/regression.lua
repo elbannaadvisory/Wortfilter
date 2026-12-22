@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.8")
+  assertEqual(c.wf.VERSION,"0.7.9")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1920,7 +1920,8 @@ case("Pattern classification creates no extra gsub calls for standard rules and 
     assertEqual(c.wf.Replace("123:45"),"123:45")
     assertEqual(calls,0)
     assertEqual(c.wf.Replace("God Soul"),"od Moul")
-    assertEqual(calls,2)
+    -- Two actual rule applications plus one native word traversal.
+    assertEqual(calls,3)
   end)
   string.gsub=original
   assert(ok,err)
@@ -2019,9 +2020,59 @@ case("ASCII dispatch examines only possible standard rule candidates and invalid
   local s=c.messages[#c.messages-2]
   assertContains(s,"Musteraufrufe: 1")
   assertContains(s,"Präfix-Kandidaten: 1")
-  assertContains(s,"Präfix-Durchläufe: 1")
+  assertContains(s,"Präfix-Durchläufe: 2")
   assert(c.wf.AddRule({pattern="%d+",replacement="X",usePattern=true}))
   assertEqual(c.wf.Replace("Gott cold 18"),"ott cold X")
+end)
+
+case("Standard word cache reuses unchanged letters across unique numeric suffixes without losing separators",function()
+  local c=setup()
+  for i=1,3000 do
+    local input="Gott cold "..i.." / Seele: "..i
+    assertEqual(c.wf.Replace(input),"ott cold "..i.." / Meele: "..i)
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Musteraufrufe: 2")
+  assertContains(s,"Wort-Berechnungen: 3")
+  assertContains(s,"Wort-Treffer: 8997")
+  assertContains(s,"Wortcache: 3")
+  assertEqual(c.wf.Replace("Gott\0Seele\tGod\nHoly"),"ott\0Meele\tod\nToly")
+  -- Any non-standard rule or replacement must return to the whole-text
+  -- sequential engine, including matches across ASCII word boundaries.
+  assert(c.wf.AddRule({pattern="ott%s+cold",replacement="merged",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott cold 3001"),"merged 3001")
+  assert(c.wf.DeleteRule(19))
+  assertEqual(c.wf.Replace("Gott cold 3001"),"ott cold 3001")
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Soul",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott cold 3001"),"Moul cold 3001")
+end)
+case("Word cache is bounded and invalidated by revisions and preserves full sequential reference",function()
+  local c=setup()
+  local function reference(input)
+    for _,r in ipairs(c.wf.GetRules()) do
+      if r.enabled~=false then
+        local p=r.usePattern==false and (r.pattern:gsub("(%W)","%%%1")) or r.pattern
+        local ok,out=pcall(string.gsub,input,p,r.replacement)
+        if ok then input=out end
+      end
+    end
+    return input
+  end
+  for i=1,400 do
+    local word=string.char(65+math.floor(i/26))..string.char(65+i%26)
+    local input="Gott"..word.." / Soul"..word
+    assertEqual(c.wf.Replace(input),reference(input))
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assert(tonumber(s:match("Wortcache: (%d+)"))<=128)
+  assert(tonumber(s:match("Wortbytes: (%d+)"))<=16384)
+  assert(tonumber(s:match("Wortcache%-Resets: (%d+)"))>0)
+  assert(c.wf.MoveRule(18,-1))
+  assertEqual(c.wf.Replace("Gott Soul Holy"),reference("Gott Soul Holy"))
+  c.wf.SetEnabled(false); assertEqual(c.wf.Replace("Gott Soul Holy"),"Gott Soul Holy")
+  c.wf.SetEnabled(true); assertEqual(c.wf.Replace("Gott Soul Holy"),reference("Gott Soul Holy"))
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

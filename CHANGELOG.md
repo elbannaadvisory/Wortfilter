@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.9 – Wiederverwendung unveränderlicher Wörter und Hot-Path-Diagnose (CP-016, CP-004, CP-014)
+
+- 0.7.8: funktionale, deterministische und Heap-Gates bestanden; drei CPU-Gates weiterhin rot. Rohberichte gesichert.
+- Begrenzter Wortcache für ASCII-Eingaben und exakt bekannte Standard-Muster/Ersetzungs-Paare; ursprüngliche Trennzeichen und sequenzielle Semantik bleiben erhalten. Alle übrigen Eingaben/Regeln nutzen die bestehende Engine.
+- Zwei zusätzliche Regressionstests; getrennte instrumentierte Benchmark-Diagnose der Replace-Hilfsfunktionen, keine Laufzeitkosten im AddOn. Keine Lockerung der Gates oder Freigabe ohne Evidenz.
+
 ## 0.7.8 – Präfixbasierte Regelwahl und Cache-Hot-Path (CP-016, CP-004, CP-014)
 
 - 0.7.7: alle funktionalen, deterministischen und Heap-Gates bestanden; drei CPU-Gates in beiden Lua-Versionen fehlgeschlagen. Vollständige Messberichte gespeichert.

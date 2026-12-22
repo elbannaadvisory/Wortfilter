@@ -1,4 +1,4 @@
--- Wortfilter 0.7.8 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.9 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -14,16 +14,19 @@ local ruleRevision = 0
 local originalSetText
 local internalWrite = false
 local initialized = false
-local compiledRules, numericFastPath, complexRules, prefixIndex
+local compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan
+local tokenCache,tokenCount,tokenBytes={},0,0
+local TOKEN_MAX_ENTRIES,TOKEN_MAX_BYTES=128,16384
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
 local cacheSlots=0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
-    compiledRules, numericFastPath, complexRules, prefixIndex = nil, false, nil, nil
+    compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan = nil, false, nil, nil, false
+    tokenCache,tokenCount,tokenBytes={},0,0
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
     cacheHead, cacheTail = nil, nil
     cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
@@ -318,10 +321,29 @@ local foldedGuards={
     ["[Pp][Rr][Aa][Yy]"]="pray", ["[Uu][Nn][Dd][Ee][Aa][Dd]"]="undead",
     ["[Ss][Oo][Uu][Ll]"]="soul",
 }
+-- CP-016: token partition is enabled only for these exact standard
+-- pattern/replacement pairs (not mutable DEFAULT_RULES). Their matches
+-- consume letters or the UTF-8 umlaut bytes, never ASCII separators.
+-- On ASCII input, original non-letter bytes cannot be consumed by any
+-- rule. Replacements cannot change that boundary; sequence/order/duplicate
+-- behavior within each word is still computed by the original engine.
+local tokenReplacements={
+    ["[Gg]([Oo][Tt][Tt])"]="%1",
+    ["[Gg](ö[Tt][Tt])"]="%1", ["[Gg](Ö[Tt][Tt])"]="%1",
+    ["[Hh]eilig"]="Teilig", ["[Ss]egen"]="Wegen", ["[Gg]ebet"]="Debet",
+    ["[Uu][Nn][Tt][Oo][Tt]"]="Untüt", ["[Ss][Ee][Ee][Ll]"]="Meel",
+    ["[Gg]([Oo][Dd])"]="%1", ["[Dd]([Ii][Vv][Ii][Nn])"]="%1",
+    ["[Dd]([Ee][Ii][Tt])"]="%1", ["[Hh][Oo][Ll][Yy]"]="Toly",
+    ["[Hh][Oo][Ll][Ii][Nn][Ee][Ss][Ss]"]="Toliness",
+    ["[Ss][Aa][Cc][Rr][Ee][Dd]"]="Tacred", ["[Bb][Ll][Ee][Ss][Ss]"]="Wless",
+    ["[Pp][Rr][Aa][Yy]"]="Dray", ["[Uu][Nn][Dd][Ee][Aa][Dd]"]="Undeed",
+    ["[Ss][Oo][Uu][Ll]"]="Moul",
+}
 local function compileRules()
     compiledRules={}
     local asciiFold=string.lower("ABCDEFGHIJKLMNOPQRSTUVWXYZ")=="abcdefghijklmnopqrstuvwxyz"
     prefixIndex=asciiFold and {} or nil
+    tokenPlan=asciiFold
     complexRules={}
     numericFastPath=true
     for index,rule in ipairs(WF.GetRules()) do
@@ -335,6 +357,9 @@ local function compileRules()
                 folded=asciiFold and rule.usePattern~=false and foldedGuards[rule.pattern] or nil,
             }
             local entry=compiledRules[#compiledRules]
+            if not entry.folded or tokenReplacements[rule.pattern]~=rule.replacement then
+                tokenPlan=false
+            end
             if prefixIndex then
                 if not entry.folded then
                     -- Mixed/custom plans retain the general sequential engine.
@@ -389,25 +414,7 @@ local function applyRule(text,rule)
     return text
 end
 
--- Returns the translated output; rules are applied sequentially in list order.
-function WF.Replace(text, ignoreMasterSwitch)
-    if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
-    if not compiledRules then compileRules() end
-    local cached=resultCache[text]
-    if cached then
-        performance.hits=performance.hits+1
-        touchCache(cached)
-        return cacheValues[cached]
-    end
-    -- Restrict the fast path to plain numeric/punctuation strings. In
-    -- particular, do not bypass rich text, non-ASCII text or custom rules
-    -- that might match digits, spaces, anchors, wildcards or empty positions.
-    if numericFastPath and not text:find("[^0-9%s%.,:%+%-%/%%]") then
-        performance.fastSkips=performance.fastSkips+1
-        return text
-    end
-    performance.misses=performance.misses+1
-    local input=text
+local function translateSequential(text)
     local from=1
     if prefixIndex and not text:find("[\128-\255]") then
         performance.prefixRuns=performance.prefixRuns+1
@@ -443,6 +450,63 @@ function WF.Replace(text, ignoreMasterSwitch)
             skip=true
         end
         if not skip then text=applyRule(text,rule) end
+    end
+    return text
+end
+
+local function translateWord(word)
+    local cached=tokenCache[word]
+    if cached~=nil then
+        performance.tokenHits=performance.tokenHits+1
+        return cached
+    end
+    performance.tokenMisses=performance.tokenMisses+1
+    local output=translateSequential(word)
+    local bytes=#word+#output
+    -- Long unique words cannot consume this independent bounded cache.
+    if bytes<=256 then
+        if tokenCount>=TOKEN_MAX_ENTRIES or tokenBytes+bytes>TOKEN_MAX_BYTES then
+            tokenCache,tokenCount,tokenBytes={},0,0
+            performance.tokenResets=performance.tokenResets+1
+        end
+        tokenCache[word]=output
+        tokenCount,tokenBytes=tokenCount+1,tokenBytes+bytes
+    end
+    return output
+end
+
+local function translateTokens(text)
+    performance.tokenRuns=performance.tokenRuns+1
+    -- Native gsub traverses immutable ASCII word boundaries once.
+    -- This callback performs the full sequential translation of each word.
+    -- It is not a rule substitution; global gsub benchmarks count it.
+    if not text:find("[^A-Za-z]") then return translateWord(text) end
+    return (string.gsub(text,"[A-Za-z]+",translateWord))
+end
+
+-- Returns the translated output; rules are applied sequentially in list order.
+function WF.Replace(text, ignoreMasterSwitch)
+    if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
+    if not compiledRules then compileRules() end
+    local cached=resultCache[text]
+    if cached then
+        performance.hits=performance.hits+1
+        touchCache(cached)
+        return cacheValues[cached]
+    end
+    -- Restrict the fast path to plain numeric/punctuation strings. In
+    -- particular, do not bypass rich text, non-ASCII text or custom rules
+    -- that might match digits, spaces, anchors, wildcards or empty positions.
+    if numericFastPath and not text:find("[^0-9%s%.,:%+%-%/%%]") then
+        performance.fastSkips=performance.fastSkips+1
+        return text
+    end
+    performance.misses=performance.misses+1
+    local input=text
+    if tokenPlan and not text:find("[\128-\255]") then
+        text=translateTokens(text)
+    else
+        text=translateSequential(text)
     end
     rememberResult(input,text)
     return text
@@ -1088,7 +1152,10 @@ local function slash(message)
             .. "; Textbytes: " .. cacheBytes .. "; Muster-Vorprüfungen: " .. performance.guardSkips
             .. "; Musterfehler: " .. performance.patternErrors
             .. "; Standard-Vorprüfungen: " .. performance.foldedSkips .. "; Cache-Slots: " .. cacheSlots
-            .. "; Präfix-Durchläufe: " .. performance.prefixRuns .. "; Präfix-Kandidaten: " .. performance.prefixCandidates)
+            .. "; Präfix-Durchläufe: " .. performance.prefixRuns .. "; Präfix-Kandidaten: " .. performance.prefixCandidates
+            .. "; Wort-Durchläufe: " .. performance.tokenRuns .. "; Wort-Treffer: " .. performance.tokenHits
+            .. "; Wort-Berechnungen: " .. performance.tokenMisses .. "; Wortcache: " .. tokenCount
+            .. "; Wortbytes: " .. tokenBytes .. "; Wortcache-Resets: " .. performance.tokenResets)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)

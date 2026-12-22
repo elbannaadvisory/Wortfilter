@@ -31,6 +31,20 @@ def run(lua, checkout):
     assert set(rows) == WORKLOADS, result.stdout
     return {"version": version, "workloads": rows}
 
+def profile(lua, checkout):
+    result = subprocess.run(
+        [lua, str(ROOT / "tests/performance.lua"), str(ROOT / "tests/regression.lua"), "profile"],
+        cwd=checkout, capture_output=True, text=True, timeout=90, check=True,
+    )
+    stages = {}
+    for line in result.stdout.splitlines():
+        if line.startswith("STAGE\t"):
+            _, workload, stage, calls, elapsed = line.split("\t")
+            stages.setdefault(workload, {})[stage] = {
+                "calls": int(calls), "inclusive_cpu_ms": float(elapsed)}
+    assert set(stages) == WORKLOADS, result.stdout
+    return stages
+
 def median_report(samples):
     first = samples[0]
     assert all(sample["version"] == first["version"] for sample in samples)
@@ -66,6 +80,8 @@ def main():
                     candidate_samples.append(run(args.lua, ROOT))
             baseline = median_report(baseline_samples)
             candidate = median_report(candidate_samples)
+            # Extra instrumented passes do not affect the uninstrumented gates.
+            stage_profiles = {"baseline": profile(args.lua, checkout), "candidate": profile(args.lua, ROOT)}
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", str(checkout)], cwd=ROOT, check=True)
     old, new = baseline["workloads"], candidate["workloads"]
@@ -105,6 +121,7 @@ def main():
         "resource_gate": {"samples": 3, "cpu_ratio": 1.5, "cpu_absolute_margin_ms": 10,
                           "retained_heap_absolute_margin_kib": 512, "user_approved": False},
         "samples": {"baseline": baseline_samples, "candidate": candidate_samples},
+        "diagnostic_stage_profiles": stage_profiles,
         "limitations": [
             "Both versions use the identical candidate mock harness and workload assertions.",
             "CPU ms and Lua heap deltas include workload/mock overhead. Provisional material-regression tripwires use medians of three paired runs; these are not client FPS thresholds.",
@@ -112,6 +129,7 @@ def main():
             "Global string.gsub counts include compiler and harness calls, not just substitutions.",
             "No real client rendering, FPS, GPU or protected API behavior is measured.",
             "Fallback callback counts may increase because overflow administration shares the work budget.",
+            "Stage profiles are separate instrumented passes of direct Replace upvalues; inclusive timings overlap and include instrumentation overhead, and are not gate measurements.",
         ],
     }
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
