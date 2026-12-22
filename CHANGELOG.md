@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.8 – Präfixbasierte Regelwahl und Cache-Hot-Path (CP-016, CP-004, CP-014)
+
+- 0.7.7: alle funktionalen, deterministischen und Heap-Gates bestanden; drei CPU-Gates in beiden Lua-Versionen fehlgeschlagen. Vollständige Messberichte gespeichert.
+- ASCII-Präfixindex für exakt bekannte Regelpläne, sequenzielle Auswertung und Rückfall auf allgemeine Engine bei unbekannten Mustern oder Nicht-ASCII-Zwischentext. Cachetreffer vor numerischer Vorprüfung, direkte Wiederverwendung des verdrängten Slots.
+- Zwei zusätzliche Regressionstests und Hot-Cache-Workload; keine Lockerung bestehender Ressourcen-Gates, keine Änderung der Anzeigewege oder Regeln.
+
 ## 0.7.7 – CPU-/Heap-Regressionen nach grüner CI bearbeiten (CP-016, CP-004, CP-014, CP-011, CP-015)
 
 - 0.7.6: beide CI-Läufe grün, aber reale Mock-Berichte zeigen erhebliche CPU-/Heap-Mehrkosten in Cache-Workloads. Messdaten dauerhaft gesichert; neuer CP-016 vor Release verpflichtend.

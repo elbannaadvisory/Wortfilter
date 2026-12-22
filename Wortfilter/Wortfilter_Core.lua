@@ -1,4 +1,4 @@
--- Wortfilter 0.7.7 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.8 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -14,16 +14,16 @@ local ruleRevision = 0
 local originalSetText
 local internalWrite = false
 local initialized = false
-local compiledRules, numericFastPath, complexRules
+local compiledRules, numericFastPath, complexRules, prefixIndex
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
 local cacheSlots=0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
-    compiledRules, numericFastPath, complexRules = nil, false, nil
+    compiledRules, numericFastPath, complexRules, prefixIndex = nil, false, nil, nil
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
     cacheHead, cacheTail = nil, nil
     cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
@@ -52,18 +52,25 @@ end
 local function rememberResult(input,output)
     local bytes=#input+#output
     if bytes>4096 then return end
+    local slot
     while cacheTail and (cacheEntries>=CACHE_MAX_ENTRIES or cacheBytes+bytes>CACHE_MAX_BYTES) do
-        local slot=cacheTail
-        unlinkCache(slot)
-        resultCache[cacheKeys[slot]]=nil
-        cacheEntries,cacheBytes=cacheEntries-1,cacheBytes-cacheSizes[slot]
-        cacheKeys[slot],cacheValues[slot],cacheSizes[slot]=nil,nil,nil
-        cacheFree[#cacheFree+1]=slot
+        local evicted=cacheTail
+        unlinkCache(evicted)
+        resultCache[cacheKeys[evicted]]=nil
+        cacheEntries,cacheBytes=cacheEntries-1,cacheBytes-cacheSizes[evicted]
+        if slot then
+            cacheKeys[evicted],cacheValues[evicted],cacheSizes[evicted]=nil,nil,nil
+            cacheFree[#cacheFree+1]=evicted
+        else
+            slot=evicted -- overwritten directly below; no free-list round trip
+        end
         performance.evictions=performance.evictions+1
     end
-    local slot=cacheFree[#cacheFree]
-    if slot then cacheFree[#cacheFree]=nil
-    else cacheSlots=cacheSlots+1; slot=cacheSlots end
+    if not slot then
+        slot=cacheFree[#cacheFree]
+        if slot then cacheFree[#cacheFree]=nil
+        else cacheSlots=cacheSlots+1; slot=cacheSlots end
+    end
     cacheKeys[slot],cacheValues[slot],cacheSizes[slot]=input,output,bytes
     linkHead(slot)
     resultCache[input]=slot
@@ -314,6 +321,7 @@ local foldedGuards={
 local function compileRules()
     compiledRules={}
     local asciiFold=string.lower("ABCDEFGHIJKLMNOPQRSTUVWXYZ")=="abcdefghijklmnopqrstuvwxyz"
+    prefixIndex=asciiFold and {} or nil
     complexRules={}
     numericFastPath=true
     for index,rule in ipairs(WF.GetRules()) do
@@ -326,15 +334,71 @@ local function compileRules()
                 guard=guard,
                 folded=asciiFold and rule.usePattern~=false and foldedGuards[rule.pattern] or nil,
             }
+            local entry=compiledRules[#compiledRules]
+            if prefixIndex then
+                if not entry.folded then
+                    -- Mixed/custom plans retain the general sequential engine.
+                    prefixIndex=nil
+                elseif entry.folded~="tt" then
+                    local prefix=entry.folded:sub(1,2)
+                    local candidates=prefixIndex[prefix]
+                    if not candidates then candidates={}; prefixIndex[prefix]=candidates end
+                    candidates[#candidates+1]=#compiledRules
+                end
+                -- The two umlaut patterns cannot match an ASCII-only input.
+            end
             if not requiresAsciiLetter(rule) then numericFastPath=false end
         end
     end
+end
+
+-- CP-016: on ASCII text with a fully recognized plan, find the earliest
+-- potentially matching rule by two-byte prefix, rather than iterating the
+-- entire rule list. Prefixes and guards come only from the fixed map above.
+-- Check overlapping prefixes (advance one byte). After every substitution
+-- restart discovery at the NEXT rule, never the beginning of the plan.
+-- If any output contains non-ASCII bytes, resume the general engine at
+-- precisely that next rule. Custom replacements, ordering and duplicates
+-- retain normal gsub semantics; unknown patterns disable this path.
+local function nextAsciiCandidate(text,from)
+    local folded=string.lower(text)
+    local pos,best=1,nil
+    while true do
+        local start=folded:find("[ghsudbp][a-z]",pos)
+        if not start then break end
+        local candidates=prefixIndex[folded:sub(start,start+1)]
+        if candidates then
+            for _,index in ipairs(candidates) do
+                if index>=from and (not best or index<best) then
+                    local guard=compiledRules[index].folded
+                    if folded:sub(start,start+#guard-1)==guard then best=index end
+                end
+            end
+            if best==from then return best end
+        end
+        pos=start+1
+    end
+    return best
+end
+
+local function applyRule(text,rule)
+    performance.patternCalls=performance.patternCalls+1
+    local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
+    if ok then return replaced end
+    performance.patternErrors=performance.patternErrors+1
+    return text
 end
 
 -- Returns the translated output; rules are applied sequentially in list order.
 function WF.Replace(text, ignoreMasterSwitch)
     if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
     if not compiledRules then compileRules() end
+    local cached=resultCache[text]
+    if cached then
+        performance.hits=performance.hits+1
+        touchCache(cached)
+        return cacheValues[cached]
+    end
     -- Restrict the fast path to plain numeric/punctuation strings. In
     -- particular, do not bypass rich text, non-ASCII text or custom rules
     -- that might match digits, spaces, anchors, wildcards or empty positions.
@@ -342,16 +406,28 @@ function WF.Replace(text, ignoreMasterSwitch)
         performance.fastSkips=performance.fastSkips+1
         return text
     end
-    local cached=resultCache[text]
-    if cached then
-        performance.hits=performance.hits+1
-        touchCache(cached)
-        return cacheValues[cached]
-    end
     performance.misses=performance.misses+1
     local input=text
+    local from=1
+    if prefixIndex and not text:find("[\128-\255]") then
+        performance.prefixRuns=performance.prefixRuns+1
+        while from<=#compiledRules do
+            local index=nextAsciiCandidate(text,from)
+            if not index then
+                performance.foldedSkips=performance.foldedSkips+#compiledRules-from+1
+                from=#compiledRules+1
+                break
+            end
+            performance.foldedSkips=performance.foldedSkips+index-from
+            performance.prefixCandidates=performance.prefixCandidates+1
+            text=applyRule(text,compiledRules[index])
+            from=index+1
+            if text:find("[\128-\255]") then break end
+        end
+    end
     local foldedText,foldedSource
-    for _,rule in ipairs(compiledRules) do
+    for index=from,#compiledRules do
+        local rule=compiledRules[index]
         -- Evaluate against the current intermediate output, never the
         -- original input: an earlier rule may introduce this required text.
         local skip=false
@@ -366,12 +442,7 @@ function WF.Replace(text, ignoreMasterSwitch)
             performance.guardSkips=performance.guardSkips+1
             skip=true
         end
-        if not skip then
-            performance.patternCalls=performance.patternCalls+1
-            local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
-            if ok then text=replaced
-            else performance.patternErrors=performance.patternErrors+1 end
-        end
+        if not skip then text=applyRule(text,rule) end
     end
     rememberResult(input,text)
     return text
@@ -1016,7 +1087,8 @@ local function slash(message)
             .. "; LRU-Verdrängungen: " .. performance.evictions .. "; Schnellpfad: " .. performance.fastSkips
             .. "; Textbytes: " .. cacheBytes .. "; Muster-Vorprüfungen: " .. performance.guardSkips
             .. "; Musterfehler: " .. performance.patternErrors
-            .. "; Standard-Vorprüfungen: " .. performance.foldedSkips .. "; Cache-Slots: " .. cacheSlots)
+            .. "; Standard-Vorprüfungen: " .. performance.foldedSkips .. "; Cache-Slots: " .. cacheSlots
+            .. "; Präfix-Durchläufe: " .. performance.prefixRuns .. "; Präfix-Kandidaten: " .. performance.prefixCandidates)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)

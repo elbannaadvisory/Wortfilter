@@ -29,6 +29,13 @@ measure("numeric",function(c,m)
         assert(c.wf.Replace(text)==text)
     end
 end)
+measure("cache_hits",function(c,m)
+    for i=1,64 do assert(c.wf.Replace("Gott hot "..i)=="ott hot "..i) end
+    for i=1,20000 do
+        local k=(i-1)%64+1
+        assert(c.wf.Replace("Gott hot "..k)=="ott hot "..k)
+    end
+end)
 measure("cache_churn",function(c,m)
     assert(c.wf.Replace("Gott HOT")=="ott HOT")
     for i=1,4000 do

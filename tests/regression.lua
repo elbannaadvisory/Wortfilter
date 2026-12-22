@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.7")
+  assertEqual(c.wf.VERSION,"0.7.8")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1981,6 +1981,47 @@ case("Compact LRU slots are reused under both count and payload pressure",functi
   assertEqual(c.wf.Replace("Gott 1"),"Eigen 1")
   c.slash("perf")
   assertContains(c.messages[#c.messages-2],"Cache-Slots: 1")
+end)
+
+case("ASCII prefix dispatch equals sequential reference for overlaps case combinations and non-ASCII transitions",function()
+  local c=setup()
+  local function reference(input)
+    for _,r in ipairs(c.wf.GetRules()) do
+      if r.enabled~=false then
+        local pattern=r.usePattern==false and (r.pattern:gsub("(%W)","%%%1")) or r.pattern
+        local ok,out=pcall(string.gsub,input,pattern,r.replacement)
+        if ok then input=out end
+      end
+    end
+    return input
+  end
+  local roots={"Gott","God","Holy","holiness","Heilig","Segen","Gebet","Untot","Seele","Undead","Soul","Sacred","Divine","Deity","Bless","Pray","Gött","GÖTT","sholygod","ungott","GOTt","HEILIG","goddess","praypray","unchanged","\0God"}
+  for _,a in ipairs(roots) do
+    for _,b in ipairs(roots) do
+      local text=a..b
+      assertEqual(c.wf.Replace(text),reference(text))
+    end
+  end
+  -- Same pattern, arbitrary replacement can introduce later ASCII or UTF-8 rules.
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Gött Seele",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott"),reference("Gott"))
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Soul",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott"),"Moul")
+  assert(c.wf.MoveRule(18,-1))
+  assertEqual(c.wf.Replace("Gott Holy Seele"),reference("Gott Holy Seele"))
+  assert(c.wf.AddRule({pattern="%d+",replacement="Gott",usePattern=true}))
+  assertEqual(c.wf.Replace("123"),reference("123"))
+end)
+case("ASCII dispatch examines only possible standard rule candidates and invalidates on unknown rules",function()
+  local c=setup()
+  assertEqual(c.wf.Replace("Gott cold 17"),"ott cold 17")
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Musteraufrufe: 1")
+  assertContains(s,"Präfix-Kandidaten: 1")
+  assertContains(s,"Präfix-Durchläufe: 1")
+  assert(c.wf.AddRule({pattern="%d+",replacement="X",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott cold 18"),"ott cold X")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
