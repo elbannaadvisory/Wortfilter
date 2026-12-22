@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 – Performance-Grundlagen (CP-001, CP-002, CP-003)
+
+- Maschinenlesbare Next-Steps-Roadmap mit allen 13 Architektur-Befunden und CP-Abhängigkeiten; CI-Strukturprüfung.
+- Begrenzter LRU-Cache statt Komplettleerung bei Kapazitätsdruck.
+- Konservative numerische Schnellprüfung, nur wenn alle aktiven Regeln nachweislich Buchstaben benötigen; beliebige unbekannte Muster nutzen den vollständigen Filter.
+- Fünf zusätzliche Regressionstests; Anzeigewege, Titelmodul und SavedVariables unverändert. Zielversion 0.8.0 erst nach Abschluss weiterer CPs.
+
 ## 0.7.0 – Sichtbarkeitskritische Sofortfilterung
 
 - Sichtbare Teilbäume synchron bei Show/SetShown und verfügbaren OnShow-Handlern filtern; kein Timer in diesen Pfaden.

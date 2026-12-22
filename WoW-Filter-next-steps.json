@@ -1,0 +1,595 @@
+{
+  "schema_version": "1.0",
+  "project": "WoW Wortfilter",
+  "branch": "feature/ability-text-filtering",
+  "baseline": {
+    "version": "0.7.0",
+    "commit": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+    "successful_runs": [
+      51189324580,
+      51189332501
+    ],
+    "regression_cases": 102
+  },
+  "current_version": "0.7.1",
+  "target_version": "0.8.0",
+  "updated": "2026-12-22",
+  "requirements": {
+    "visibility": "All accessible displayed text, no fixed distance or content exclusion",
+    "timing": "Synchronous for supported visibility-critical paths; no intentional timer delay; fallback is not a pre-render guarantee",
+    "compatibility": "Keep all personal rules, order, enabled state, 18 defaults, confirmed subtitle suppression and supported nameplate options; no forced distance increase",
+    "security": "No protected/native renderer bypass, no client modification; respect inaccessible values",
+    "performance": "Reduce duplicate work without semantic change; distinguish measured values from targets"
+  },
+  "workflow": {
+    "commit_policy": "Group coherent checkpoints; explicitly enumerate every CP-ID in each implementation commit and update this JSON; no micro-commits",
+    "status_values": [
+      "planned",
+      "implemented",
+      "verified",
+      "blocked"
+    ],
+    "progress_definition": "implemented or verified / total checkpoints; CI and in-game acceptance reported separately",
+    "release_gate": "CP-015 requires prior dependency acceptance; no fabricated evidence"
+  },
+  "packages": [
+    {
+      "id": "foundation-engine",
+      "checkpoints": [
+        "CP-001",
+        "CP-002",
+        "CP-003"
+      ],
+      "description": "Roadmap, bounded cache and safe hot-path optimization"
+    },
+    {
+      "id": "engine-hardening",
+      "checkpoints": [
+        "CP-004"
+      ],
+      "description": "Custom pattern complexity and compatibility"
+    },
+    {
+      "id": "hooks",
+      "checkpoints": [
+        "CP-005",
+        "CP-006",
+        "CP-007"
+      ],
+      "description": "Unified synchronous display processing"
+    },
+    {
+      "id": "nameplates",
+      "checkpoints": [
+        "CP-008",
+        "CP-009",
+        "CP-010"
+      ],
+      "description": "Indexed unit/title/CVar handling"
+    },
+    {
+      "id": "nameplates-display",
+      "checkpoints": [
+        "CP-011"
+      ],
+      "description": "Client setting/render tradeoff"
+    },
+    {
+      "id": "background",
+      "checkpoints": [
+        "CP-012",
+        "CP-013"
+      ],
+      "description": "Bounded fallback and allocation efficiency"
+    },
+    {
+      "id": "verification",
+      "checkpoints": [
+        "CP-014"
+      ],
+      "description": "Comparative benchmark and coverage evidence"
+    },
+    {
+      "id": "release",
+      "checkpoints": [
+        "CP-015"
+      ],
+      "description": "Client acceptance and 0.8.0 packaging"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "CP-001",
+      "package_id": "foundation-engine",
+      "title": "Performance-Roadmap und Ausgangsstand",
+      "findings": [],
+      "depends_on": [],
+      "acceptance": [
+        "Alle PERF-01 bis PERF-13 explizit abgebildet; Abhängigkeiten azyklisch; Commit-Pakete vollständig.",
+        "CI prüft Roadmap-Struktur; jede Änderung aktualisiert JSON."
+      ],
+      "paths": [
+        "WoW-Filter-next-steps.json",
+        "scripts/check_next_steps.py",
+        ".github/workflows/smoke.yml"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-002",
+      "package_id": "foundation-engine",
+      "title": "Begrenzter LRU-Ergebnis-Cache",
+      "findings": [
+        "PERF-07"
+      ],
+      "depends_on": [
+        "CP-001"
+      ],
+      "acceptance": [
+        "Maximal 2048 Einträge und 524288 Textbytes; bei Druck nur notwendige Einträge verdrängen.",
+        "Hot-Entry bleibt bei 3000 unterschiedlichen Inputs erhalten; Regeländerung invalidiert vollständig."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-003",
+      "package_id": "foundation-engine",
+      "title": "Beweisbare Schnellprüfung für Zahlen und Timer",
+      "findings": [
+        "PERF-05"
+      ],
+      "depends_on": [
+        "CP-001"
+      ],
+      "acceptance": [
+        "Nur eindeutig irrelevante Eingaben überspringen, basierend auf allen aktiven Regeln.",
+        "1000 numerische Inputs mit Standardregeln verursachen null Musteraufrufe; numerische/optionale/custom Muster und Regelreihenfolge bleiben korrekt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-004",
+      "package_id": "engine-hardening",
+      "title": "Komplexe persönliche Lua-Muster analysieren und sicher behandeln",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-003"
+      ],
+      "acceptance": [
+        "Adversarielle und normale Muster gegen Referenzengine vergleichen; keine stillen Regelverluste.",
+        "Laufzeitrisiken dokumentieren; etwaige Beschränkungen nur explizit und mit kompatibler Migration."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-005",
+      "package_id": "hooks",
+      "title": "Anzeige-Hooks zentralisieren und redundante Show-Pfade zusammenführen",
+      "findings": [
+        "PERF-01",
+        "PERF-13"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-003"
+      ],
+      "acceptance": [
+        "Keine unabhängige Mehrfachregistrierung desselben OnShow-Pfads; native Show und Lua Show bleiben erfasst.",
+        "Keine ungefilterte Ausgabe nach Rückkehr unterstützter Callback-Pfade; späte native Änderungen separat erkennen."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Abilities.lua",
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-006",
+      "package_id": "hooks",
+      "title": "Objektbezogener Text-/Regelstand und sichere Hierarchieprüfung",
+      "findings": [
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-005"
+      ],
+      "acceptance": [
+        "Unveränderte Texte nicht erneut berechnen; Recycling und native Änderungen erkennen.",
+        "Schutzstatus bei jedem nötigen Schreibzugriff aktuell prüfen; keine veralteten Freigaben."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-007",
+      "package_id": "hooks",
+      "title": "Synchrone Teilbaumprüfungen deduplizieren und zielgerichtet indizieren",
+      "findings": [
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-005",
+        "CP-006"
+      ],
+      "acceptance": [
+        "Sichtbarkeitskritische Pfade ohne absichtliche Timerverzögerung; kein fester Distanzfilter.",
+        "Vergleich mit Referenzscan bei verschachtelten, dynamischen und externen Frames; Zähler für tatsächlich besuchte Objekte."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-008",
+      "package_id": "nameplates",
+      "title": "Bidirektionaler Nameplate-/Unit-Index und gezielte Ereignisse",
+      "findings": [
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-007"
+      ],
+      "acceptance": [
+        "Einzel-Unit-Ereignis verarbeitet betroffene Plakette ohne vollständige Enumeration, sofern API verfügbar.",
+        "Recycling, Entfernung, verbotene Frames und fehlende Lookup-API abgedeckt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-009",
+      "package_id": "nameplates",
+      "title": "Titel- und Zauberereignisse minimieren",
+      "findings": [
+        "PERF-06"
+      ],
+      "depends_on": [
+        "CP-008"
+      ],
+      "acceptance": [
+        "Unveränderte Titel bei wiederkehrenden Cast-Ereignissen nicht neu abfragen oder schreiben.",
+        "Namenswechsel, Titelwechsel, Recycling und Ein-/Ausblenden synchron und korrekt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-010",
+      "package_id": "nameplates",
+      "title": "Gezielter CVar-Cache und relevante Änderungsereignisse",
+      "findings": [
+        "PERF-12"
+      ],
+      "depends_on": [
+        "CP-008"
+      ],
+      "acceptance": [
+        "Unverwandte CVAR_UPDATE-Ereignisse verursachen keine vollständige Titelprüfung.",
+        "Aktuelle unterstützte Anzeigeeinstellungen und manuelle Änderungen korrekt berücksichtigen."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-011",
+      "package_id": "nameplates-display",
+      "title": "Renderkosten der automatisch aktivierten Nameplates bewerten",
+      "findings": [
+        "PERF-08"
+      ],
+      "depends_on": [
+        "CP-009",
+        "CP-010"
+      ],
+      "acceptance": [
+        "Client-A/B mit gleichen Anzeigeoptionen und separat mit variierten Optionen messen.",
+        "Bestätigte Untertitel-Ausblendung und sichtbare Filterabdeckung nicht ohne Nutzerfreigabe verschlechtern; keine Reichweitenerhöhung."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-012",
+      "package_id": "background",
+      "title": "Fallback-Nachprüfung adaptiv und budgetiert ausführen",
+      "findings": [
+        "PERF-09"
+      ],
+      "depends_on": [
+        "CP-007",
+        "CP-008"
+      ],
+      "acceptance": [
+        "Nur Fallback darf verzögert laufen; kein absichtlicher Aufschub sichtbarkeitskritischer Ereignisse.",
+        "1 ms Zielbudget inklusive Queue-Verwaltung messen; keine verlorenen Wurzeln oder unendliche Starvation."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-013",
+      "package_id": "background",
+      "title": "Temporäre Tabellen, Speicher und GC-Druck reduzieren",
+      "findings": [
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-006",
+        "CP-007",
+        "CP-009",
+        "CP-012"
+      ],
+      "acceptance": [
+        "Messbare Allokations-/Aufrufreduktion in reproduzierbaren Workloads.",
+        "Keine dauerhafte Referenz auf nicht mehr relevante Frames; Schutzprüfungen unverändert."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-014",
+      "package_id": "verification",
+      "title": "Vergleichbare CPU-/Speicher- und Abdeckungsdiagnostik",
+      "findings": [],
+      "depends_on": [
+        "CP-004",
+        "CP-007",
+        "CP-009",
+        "CP-010",
+        "CP-012",
+        "CP-013"
+      ],
+      "acceptance": [
+        "Automatisierte Lastfälle mit Ereignis- und API-Aufrufzahlen, Cache-/Scan-/Speicher-Metriken pro Modul; Lua 5.1 und 5.4.",
+        "Vorher/nachher gegen 0.7.0 dokumentieren, keine simulierten FPS als Spielmessung ausgeben."
+      ],
+      "paths": [
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-015",
+      "package_id": "release",
+      "title": "Client-Abnahme und Release 0.8.0",
+      "findings": [],
+      "depends_on": [
+        "CP-011",
+        "CP-014"
+      ],
+      "acceptance": [
+        "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
+        "Ingame A/B an identischem Ort, Stadt/Raid/Kampf; Framezeiten/FPS und Abdeckung testen, Renderergrenzen offen dokumentieren.",
+        "Keine Veröffentlichung als garantiert null ungefilterte Frames ohne belegbare Client-Evidence."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Camelot.toc",
+        "README.md",
+        "CHANGELOG.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    }
+  ],
+  "progress": {
+    "implemented": 3,
+    "verified": 0,
+    "total": 15,
+    "ci": "pending",
+    "client": "not_run",
+    "regression_cases": 107
+  },
+  "limitations": [
+    "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
+    "Current work is static and simulated; client FPS and actual frame output not measured."
+  ],
+  "findings": [
+    {
+      "id": "PERF-01",
+      "title": "Redundant Show/subtree scans",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-005"
+      ]
+    },
+    {
+      "id": "PERF-02",
+      "title": "Unbounded synchronous subtree scans",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-007"
+      ]
+    },
+    {
+      "id": "PERF-03",
+      "title": "Full nameplate enumeration on selected events",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-008"
+      ]
+    },
+    {
+      "id": "PERF-04",
+      "title": "Repeated safety/parent traversal",
+      "risk": "high",
+      "checkpoints": [
+        "CP-006"
+      ]
+    },
+    {
+      "id": "PERF-05",
+      "title": "Global hook processes dynamic numeric texts",
+      "risk": "high",
+      "checkpoints": [
+        "CP-003"
+      ]
+    },
+    {
+      "id": "PERF-06",
+      "title": "Title work repeated during casting",
+      "risk": "high",
+      "checkpoints": [
+        "CP-009"
+      ]
+    },
+    {
+      "id": "PERF-07",
+      "title": "Whole cache reset under capacity pressure",
+      "risk": "high",
+      "checkpoints": [
+        "CP-002"
+      ]
+    },
+    {
+      "id": "PERF-08",
+      "title": "Additional nameplates increase rendering work",
+      "risk": "high",
+      "checkpoints": [
+        "CP-011"
+      ]
+    },
+    {
+      "id": "PERF-09",
+      "title": "Periodic five-second fallback scan",
+      "risk": "medium_high",
+      "checkpoints": [
+        "CP-012"
+      ]
+    },
+    {
+      "id": "PERF-10",
+      "title": "Complex custom Lua patterns",
+      "risk": "medium_high",
+      "checkpoints": [
+        "CP-004"
+      ]
+    },
+    {
+      "id": "PERF-11",
+      "title": "Temporary allocation/GC pressure",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-013"
+      ]
+    },
+    {
+      "id": "PERF-12",
+      "title": "Repeated CVar reads",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-010"
+      ]
+    },
+    {
+      "id": "PERF-13",
+      "title": "Overlapping visibility hooks across modules",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-005"
+      ]
+    }
+  ]
+}

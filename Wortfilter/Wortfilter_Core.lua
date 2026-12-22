@@ -1,4 +1,4 @@
--- Wortfilter 0.7.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -12,13 +12,46 @@ local ignoredFontStrings = setmetatable({}, { __mode = "k" })
 local originalSetText
 local internalWrite = false
 local initialized = false
-local compiledRules
+local compiledRules, numericFastPath
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
+local cacheHead, cacheTail
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0}
 local function invalidateRules()
-    compiledRules = nil
+    compiledRules, numericFastPath = nil, false
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
+    cacheHead, cacheTail = nil, nil
+end
+
+-- PERF-07 / CP-002: O(1) LRU operations. Keep useful hot entries when
+-- new texts arrive; evict only as much as the entry/payload budget requires.
+local function unlinkCache(node)
+    if node.prev then node.prev.next=node.next else cacheHead=node.next end
+    if node.next then node.next.prev=node.prev else cacheTail=node.prev end
+    node.prev,node.next=nil,nil
+end
+local function touchCache(node)
+    if node==cacheHead then return end
+    unlinkCache(node)
+    node.next=cacheHead
+    if cacheHead then cacheHead.prev=node else cacheTail=node end
+    cacheHead=node
+end
+local function rememberResult(input,output)
+    local bytes=#input+#output
+    if bytes>4096 then return end
+    while cacheTail and (cacheEntries>=CACHE_MAX_ENTRIES or cacheBytes+bytes>CACHE_MAX_BYTES) do
+        local old=cacheTail
+        unlinkCache(old)
+        resultCache[old.key]=nil
+        cacheEntries,cacheBytes=cacheEntries-1,cacheBytes-old.bytes
+        performance.evictions=performance.evictions+1
+    end
+    local node={key=input,value=output,bytes=bytes,next=cacheHead}
+    if cacheHead then cacheHead.prev=node else cacheTail=node end
+    cacheHead=node
+    resultCache[input]=node
+    cacheEntries,cacheBytes=cacheEntries+1,cacheBytes+bytes
 end
 
 local function safeString(value)
@@ -121,37 +154,60 @@ function WF.ValidateRule(rule)
     return true
 end
 
+-- PERF-05 / CP-003: prove that every active rule needs an ASCII letter.
+-- Unknown Lua patterns are NEVER assumed irrelevant. A literal requires
+-- every byte; a simple initial letter or two-letter class is mandatory
+-- unless it has an optional/repeating quantifier. This proof is deliberately
+-- conservative and does not change the sequential substitution semantics.
+local function requiresAsciiLetter(rule)
+    local pattern=rule.pattern
+    if rule.usePattern==false then return pattern:find("[A-Za-z]")~=nil end
+    local last
+    if pattern:match("^[A-Za-z]") then last=1
+    elseif pattern:match("^%[[A-Za-z][A-Za-z]%]") then last=4
+    else return false end
+    local suffix=pattern:sub(last+1,last+1)
+    return suffix~="?" and suffix~="*" and suffix~="-" and suffix~="+"
+end
+local function compileRules()
+    compiledRules={}
+    numericFastPath=true
+    for _,rule in ipairs(WF.GetRules()) do
+        if rule.enabled~=false and safeString(rule.pattern) and rule.pattern~="" and safeString(rule.replacement) then
+            compiledRules[#compiledRules+1]={
+                pattern=rule.usePattern==false and escapedLiteral(rule.pattern) or rule.pattern,
+                replacement=rule.replacement,
+            }
+            if not requiresAsciiLetter(rule) then numericFastPath=false end
+        end
+    end
+end
+
 -- Returns the translated output; rules are applied sequentially in list order.
 function WF.Replace(text, ignoreMasterSwitch)
     if not safeString(text) or (not ignoreMasterSwitch and not WF.IsEnabled()) then return text end
-    local cached = resultCache[text]
-    if cached ~= nil then performance.hits = performance.hits + 1; return cached end
-    performance.misses = performance.misses + 1
-    if not compiledRules then
-        compiledRules = {}
-        for _, rule in ipairs(WF.GetRules()) do
-            if rule.enabled ~= false and safeString(rule.pattern) and rule.pattern ~= "" and safeString(rule.replacement) then
-                compiledRules[#compiledRules+1] = {
-                    pattern=rule.usePattern == false and escapedLiteral(rule.pattern) or rule.pattern,
-                    replacement=rule.replacement,
-                }
-            end
-        end
+    if not compiledRules then compileRules() end
+    -- Restrict the fast path to plain numeric/punctuation strings. In
+    -- particular, do not bypass rich text, non-ASCII text or custom rules
+    -- that might match digits, spaces, anchors, wildcards or empty positions.
+    if numericFastPath and not text:find("[^0-9%s%.,:%+%-%/%%]") then
+        performance.fastSkips=performance.fastSkips+1
+        return text
     end
-    local input = text
-    for _, rule in ipairs(compiledRules) do
-        performance.patternCalls = performance.patternCalls + 1
-        local ok, replaced = pcall(string.gsub, text, rule.pattern, rule.replacement)
-        if ok then text = replaced end
+    local cached=resultCache[text]
+    if cached then
+        performance.hits=performance.hits+1
+        touchCache(cached)
+        return cached.value
     end
-    local bytes = #input + #text
-    if bytes <= 4096 then
-        if cacheEntries >= CACHE_MAX_ENTRIES or cacheBytes + bytes > CACHE_MAX_BYTES then
-            resultCache, cacheEntries, cacheBytes = {}, 0, 0
-        end
-        resultCache[input] = text
-        cacheEntries, cacheBytes = cacheEntries+1, cacheBytes+bytes
+    performance.misses=performance.misses+1
+    local input=text
+    for _,rule in ipairs(compiledRules) do
+        performance.patternCalls=performance.patternCalls+1
+        local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
+        if ok then text=replaced end
     end
+    rememberResult(input,text)
     return text
 end
 
@@ -658,7 +714,9 @@ local function slash(message)
         WF.TitleCommand(arg)
     elseif command == "perf" then
         echo("Cache: " .. cacheEntries .. "/2048; Treffer: " .. performance.hits
-            .. "; Berechnungen: " .. performance.misses .. "; Musteraufrufe: " .. performance.patternCalls)
+            .. "; Berechnungen: " .. performance.misses .. "; Musteraufrufe: " .. performance.patternCalls
+            .. "; LRU-Verdrängungen: " .. performance.evictions .. "; Schnellpfad: " .. performance.fastSkips
+            .. "; Textbytes: " .. cacheBytes)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. #jobs .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))

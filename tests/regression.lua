@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.0")
+  assertEqual(c.wf.VERSION,"0.7.1")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1453,6 +1453,78 @@ case("Immediate visible scan preserves protected and forbidden UI safety",functi
   _G.InCombatLockdown=function() return false end
   assert(c.wf.FilterVisibleNow(root)>0)
   assertEqual(label:GetText(),"ott")
+end)
+
+case("LRU retains frequently used texts while evicting cold entries at capacity",function()
+  local c=setup()
+  assertEqual(c.wf.Replace("Gott HOT"),"ott HOT")
+  for i=1,3000 do
+    assertEqual(c.wf.Replace("Gott cold "..i),"ott cold "..i)
+    assertEqual(c.wf.Replace("Gott HOT"),"ott HOT")
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Cache: 2048/2048")
+  assertContains(s,"Treffer: 3000")
+  assertContains(s,"Berechnungen: 3001")
+  assertContains(s,"LRU-Verdrängungen: 953")
+end)
+case("LRU enforces byte budget without clearing the hot entry",function()
+  local c=setup()
+  local hot="Gott HOT"
+  assertEqual(c.wf.Replace(hot),"ott HOT")
+  for i=1,400 do
+    local input="Gott "..i..string.rep("x",1000)
+    assertEqual(c.wf.Replace(input),"ott "..i..string.rep("x",1000))
+    assertEqual(c.wf.Replace(hot),"ott HOT")
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  local bytes=tonumber(s:match("Textbytes: (%d+)"))
+  assert(bytes and bytes<=524288)
+  assertContains(s,"Treffer: 400")
+  assertContains(s,"Berechnungen: 401")
+end)
+case("Numeric timer and combat text fast path does not consume rule evaluations or cache slots",function()
+  local c=setup()
+  for i=1,1000 do
+    local number=tostring(i)..":01 / 50%"
+    assertEqual(c.wf.Replace(number),number)
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Cache: 0/2048")
+  assertContains(s,"Musteraufrufe: 0")
+  assertContains(s,"Schnellpfad: 1000")
+  assertEqual(c.wf.Replace("Gott 123"),"ott 123")
+end)
+case("Numeric fast path falls back for custom numeric wildcard and optional letter rules",function()
+  local c=setup()
+  assertEqual(c.wf.Replace("123"),"123")
+  assert(c.wf.AddRule({pattern="%d+",replacement="NUM",usePattern=true}))
+  assertEqual(c.wf.Replace("123"),"NUM")
+  assert(c.wf.DeleteRule(19))
+  assert(c.wf.AddRule({pattern="[Aa]?1",replacement="X",usePattern=true}))
+  assertEqual(c.wf.Replace("123"),"X23")
+  assert(c.wf.DeleteRule(19))
+  assert(c.wf.AddRule({pattern="123",replacement="Gott",usePattern=false}))
+  assertEqual(c.wf.Replace("123"),"Gott")
+  assert(c.wf.MoveRule(19,-1))
+  assertEqual(c.wf.Replace("123"),"Gott")
+  assert(c.wf.DeleteRule(18))
+  assertEqual(c.wf.Replace("123"),"123")
+end)
+case("Numeric fast path respects literal rules and sequential replacements without changing text hooks",function()
+  local c=setup()
+  assert(c.wf.AddRule({pattern="20",replacement="Seele",usePattern=false}))
+  assert(c.wf.AddRule({pattern="Seele",replacement="Test",usePattern=false}))
+  local label=UIParent:CreateFontString()
+  label:SetText("20")
+  assertEqual(label:GetText(),"Test")
+  c.wf.SetEnabled(false)
+  assertEqual(label:GetText(),"20")
+  c.wf.SetEnabled(true)
+  assertEqual(label:GetText(),"Test")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
