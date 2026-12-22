@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.3")
+  assertEqual(c.wf.VERSION,"0.7.4")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1737,6 +1737,117 @@ case("List-only nameplate title fallback retains synchronous discovery and inval
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assert(plate.regions[1]:IsShown())
   assertEqual(plate.regions[1]:GetText(),"<Debet>")
+end)
+
+case("Background round robin processes a small detached root before a large tree finishes",function()
+  local c=setup()
+  local large=c.create("Frame",nil,UIParent)
+  local sentinel=large:CreateFontString(); sentinel.value="Gott"
+  for i=1,400 do local fs=large:CreateFontString(); fs.value="Gott" end
+  local small=c.create("Frame",nil,nil)
+  local name=small:CreateFontString(); name.value="Seele"
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  c.wf.QueueScanFrame(large); c.wf.QueueScanFrame(small)
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Scan-Starts: 0")
+  table.remove(callbacks,1)()
+  assertEqual(name.value,"Meele"); assertEqual(sentinel.value,"Gott")
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(sentinel.value,"ott")
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Scan-Starts: 2")
+end)
+case("Background combat workload is bounded and visibility hooks remain synchronous",function()
+  local c=setup()
+  local root=c.create("Frame",nil,UIParent)
+  local labels={}
+  for i=1,100 do labels[i]=root:CreateFontString(); labels[i].value="Gott" end
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  _G.InCombatLockdown=function() return true end
+  c.wf.QueueScanFrame(root)
+  table.remove(callbacks,1)()
+  local changed=0
+  for _,label in ipairs(labels) do if label.value=="ott" then changed=changed+1 end end
+  assertEqual(changed,15)
+  local immediate=c.create("Frame",nil,nil)
+  local label=immediate:CreateFontString(); label.value="Seele"
+  immediate:Show()
+  assertEqual(label.value,"Meele")
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Kampfabschnitte: 1")
+  assertContains(c.messages[#c.messages-1],"max. Schritte: 16")
+  _G.InCombatLockdown=function() return false end
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  for _,fs in ipairs(labels) do assertEqual(fs.value,"ott") end
+end)
+case("Background time accounting includes overflow and makes progress with a one-step clock budget",function()
+  local c=setup()
+  local roots,callbacks={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local time=0
+  _G.debugprofilestop=function() time=time+1; return time end
+  for i=1,300 do
+    local root=c.create("Frame",nil,nil)
+    root.name=root:CreateFontString(); root.name.value="Gott"
+    roots[i]=root
+    c.wf.QueueScanFrame(root)
+  end
+  local slices=0
+  while #callbacks>0 do
+    table.remove(callbacks,1)()
+    slices=slices+1
+    assert(slices<2000,"queue starvation")
+  end
+  for _,root in ipairs(roots) do assertEqual(root.name.value,"ott") end
+  c.slash("perf")
+  local s=c.messages[#c.messages-1]
+  assertContains(s,"max. Schritte: 1")
+  assertContains(s,"Nachgezogen: 44")
+  assertContains(s,"Queue-Peak: 256")
+  local over=tonumber(s:match("Budgetüberschreitungen: (%d+)"))
+  assert(over and over>0)
+end)
+case("Closed pending background roots are cancelled before allocating traversal state",function()
+  local c=setup()
+  local root=c.create("Frame",nil,nil)
+  root.IsVisible=function(self) return self:IsShown() end
+  root:Show()
+  local label=root:CreateFontString(); label.value="Gott"
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  c.wf.QueueScanFrame(root)
+  root:Hide()
+  table.remove(callbacks,1)()
+  assertEqual(label.value,"Gott"); assertEqual(#callbacks,0)
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Scan-Starts: 0")
+  assertContains(c.messages[#c.messages-1],"Abgebrochen: 1")
+  root:Show()
+  assertEqual(label.value,"ott")
+end)
+case("Weak overflow does not keep otherwise unreachable queued roots alive",function()
+  local c=setup()
+  local callbacks,roots={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  for i=1,256 do
+    local root=c.create("Frame",nil,nil)
+    roots[i]=root
+    c.wf.QueueScanFrame(root)
+  end
+  local weak=setmetatable({}, {__mode="v"})
+  do
+    -- An unattached plain mock object is not retained by setup's frames list.
+    local root={GetObjectType=function() return "Frame" end}
+    weak[1]=root
+    c.wf.QueueScanFrame(root)
+  end
+  collectgarbage("collect"); collectgarbage("collect")
+  assertEqual(weak[1],nil)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"Nachgezogen: 0")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

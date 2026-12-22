@@ -197,14 +197,14 @@ local function hideAll()
     for plate in pairs(overlays) do hide(plate) end
 end
 
+local function hasCast(fn,unit)
+    if type(fn)~="function" then return false end
+    local value=fn(unit)
+    return not ordinary(value) or value~=nil
+end
 local function isCasting(unit)
-    for _, fn in ipairs({UnitCastingInfo or false, UnitChannelInfo or false}) do
-        if type(fn) == "function" then
-            local value = fn(unit)
-            if not ordinary(value) or value ~= nil then return true end
-        end
-    end
-    return false
+    -- No temporary table for each title/cast check.
+    return hasCast(UnitCastingInfo,unit) or hasCast(UnitChannelInfo,unit)
 end
 
 local function draw(plate, unit, text)

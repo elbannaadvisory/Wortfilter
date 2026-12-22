@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.3 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.3 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.4 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.4 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -125,6 +125,8 @@ Version 0.7.2 (CP-005/006/007) zentralisiert die OnShow-Registrierung, hält je 
 
 Version 0.7.3 (CP-008/009/010) nutzt einen gemeinsamen schwach referenzierten Unit-/Nameplate-Index; erfolgreiche leere Lookups lösen keinen Vollscan aus. Recycelte oder entfernte Bindungen werden invalidiert. Cast-Start blendet nur den bestehenden eigenen Titel aus; Cast-Ende verwendet den vorhandenen Index und Titelcache. Der Modus der Namensplaketten wird zwischen relevanten CVar-Ereignissen gespeichert, explizite Vollprüfungen lesen ihn erneut. Eindeutig unbeteiligte CVar-Ereignisse werden ignoriert. Alte Listen-APIs behalten ihre synchrone Rückfallstrategie. Anzeigeoptionen, Reichweite, persönliche Regeln und bestätigte native Untertitel-Ausblendung werden nicht geändert. Die Diagnosen zählen Index-Treffer, API-Abfragen, Titelvollscans und ignorierte CVars.
 
+Version 0.7.4 (CP-012/013) verwendet eine O(1)-FIFO mit Round-Robin-Service für Hintergrundwurzeln und schwach referenziertem, geordnetem Überlauf. Scan-Stacks und schwache Besuchsmengen werden erst beim tatsächlichen Start erzeugt, geschlossene Wurzeln abgebrochen. Aufwendige Teilbäume können kleine unabhängige Wurzeln nicht bis zu ihrem Ende blockieren. Im Kampf gelten für Fallback-Abschnitte 16 Arbeitsschritte / 0,5 ms Zielbudget, sonst 64 / 1 ms; Promotion und Queue-Verwaltung sind in der Messung enthalten. Einzelne API-Aufrufe sind nicht präemptiv und können das Budget überschreiten. Die fünfsekündliche Fallback-Nachprüfung bleibt bestehen, die synchrone Filterung ist von diesen Budgets unabhängig. /wf perf zählt unter anderem Scan-Starts, Queue-Peak, Überlaufpromotionen, abgebrochene Scans und Budgetüberschreitungen. Die Mock-Tests messen Arbeits-/API-Aufrufzahlen, nicht reale FPS oder Byte-Allokationskosten.
+
 ## Renderzeit-Ziel ab 0.7.0
 
 Ziel: keine ungefilterten Originaltexte in sichtbaren, unterstützten UI-Pfaden. Chatfilter transformieren vor der Weitergabe. Zugängliche Textsetter werden synchron nach dem ursprünglichen Setter korrigiert; Show/SetShown und unterstützte OnShow-Handler, Namens-/Quest-/UI-Ereignisse, aktive Castbars und rekonstruierte Titel laufen ohne Timerverzögerung. Einmaliger Startscan und Regeländerungen prüfen erreichbare sichtbare Teilbäume unmittelbar. Cache und gezielte Unit-Verarbeitung bleiben aktiv. Nur die zusätzliche Erkennung sonst unbemerkter nativer Änderungen nutzt die begrenzte Hintergrundqueue.
@@ -139,7 +141,7 @@ Alle erreichbaren tatsächlich angezeigten Texte sollen dieselben aktiven Regeln
 
 - Spielwelt: nur vom Client gelieferte zugängliche Nameplates, keine Welt-/Einheiten-Suche und keine künstliche Erhöhung der Nameplate-Reichweite. Die natürliche Sichtgrenze variiert nach Client und Einstellungen (ungefähr 40–45 Yards ist kein garantierter Wert).
 - Namensereignisse verarbeiten nach Möglichkeit nur die betroffene Plakette; Cast-Ereignisse fremder Einheiten lösen keine globalen Fähigkeitenscans aus. Sichtbare Quests, Inventar, Chat und Tooltips bleiben entfernungsunabhängig filterbar.
-- Einmaliger synchroner Startscan (ab 0.7.0), zusätzliche sichtbare Hintergrund-Teilbäume in einer deduplizierten Queue (bis 256 aktive Wurzeln; zusätzliche Wurzeln schwach referenziert); bis 64 Arbeitselemente pro Abschnitt mit Zielbudget 1 ms, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
+- Einmaliger synchroner Startscan (ab 0.7.0), zusätzliche sichtbare Hintergrund-Teilbäume in einer deduplizierten Queue (bis 256 aktive Wurzeln; zusätzliche Wurzeln schwach referenziert); bis 64 Arbeitselemente / 1 ms außerhalb des Kampfes, bis 16 / 0,5 ms im Kampf als Zielbudget, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
 - Ergebnis-LRU-Cache ab 0.7.1 (maximal 2048 Einträge und 512 KiB Textnutzlast, zusätzlicher Lua-Tabellen-Overhead); vorbereitete Suchmuster, Invalidierung bei Regeländerungen, kein erneutes Ersetzen unveränderter Texte.
 - Titel-Cache je aktiver Plakette/Unit/GUID, Invalidierung bei Namenswechsel, Recycling, Gildenänderung oder Weltwechsel; positive TTL 30 Sekunden, negative TTL 2 Sekunden bei verfügbaren Client-Zeitdaten. Unveränderte Titel werden nicht neu verankert oder geschrieben.
 - Bestehende Namensplaketten-Einstellungen aus 0.5.3 bleiben erhalten, damit die im Client bestätigte Untertitel-Ausblendung nicht absichtlich zurückgenommen wird. Die Einstellungen selbst können weiterhin Renderkosten verursachen.
@@ -174,7 +176,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 119 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 124 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

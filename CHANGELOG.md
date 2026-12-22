@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4 – Adaptive Hintergrundverarbeitung und Speicher (CP-012, CP-013)
+
+- Faire O(1)-FIFO/Round-Robin-Verarbeitung, schwacher geordneter Überlauf, lazy Scan-Stacks und schwache Besuchsmengen; geschlossene Wurzeln vor weiterer Arbeit abbrechen.
+- Im Kampf kleineres Hintergrundbudget (16 Schritte / 0,5 ms Ziel), sonst 64 / 1 ms; Überlaufverwaltung in derselben Messung. Keine Verzögerung synchroner Filterwege.
+- Temporäre Tabellen bei Cast-Prüfung entfernt; fünf neue Last-/Lebenszyklustests, zusätzliche lokale Diagnosezähler. Reale CPU-/Speicher- und FPS-Messung bleibt offen.
+
 ## 0.7.3 – Nameplate-, Titel- und CVar-Optimierung (CP-008, CP-009, CP-010)
 
 - Gemeinsamer schwacher bidirektionaler Nameplate-Index; gezielte Ereignisse, aktuelle Schutzprüfung, Recycling-/Entfernungsinvalidierung und Liste nur bei fehlender/fehlerhafter Lookup-API.

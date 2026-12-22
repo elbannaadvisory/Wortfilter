@@ -1,4 +1,4 @@
--- Wortfilter 0.7.3 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.4 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -18,7 +18,7 @@ local compiledRules, numericFastPath
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath = nil, false
@@ -496,11 +496,62 @@ function WF.FilterVisibleNow(root)
     return WF.FilterVisibleRootsNow({root})
 end
 
-local jobs, jobRoots, pumpScheduled = {}, {}, false
+-- CP-012/013: only fallback work is queued. Use O(1) FIFO operations and
+-- round-robin traversal so a large UI tree cannot starve independent roots.
+-- Pending overflow uses weak values and preserves arrival order. Active
+-- scans allocate traversal state lazily, and visited objects are weak keys.
+local QUEUE_LIMIT=256
+local jobs,jobRoots={},{}
+local first,last,jobCount=1,0,0
+local overflow=setmetatable({}, {__mode="v"})
 local overflowRoots=setmetatable({}, {__mode="k"})
+local overflowFirst,overflowLast=1,0
+local pumpScheduled=false
 local reconciliationStarted=false
+local function resetQueue()
+    jobs,jobRoots={},{}
+    first,last,jobCount=1,0,0
+    overflow=setmetatable({}, {__mode="v"})
+    overflowRoots=setmetatable({}, {__mode="k"})
+    overflowFirst,overflowLast=1,0
+end
+local function pushJob(job)
+    last=last+1
+    jobs[last]=job
+    jobCount=jobCount+1
+    if jobCount>performance.backgroundPeak then performance.backgroundPeak=jobCount end
+end
+local function popJob()
+    local job=jobs[first]
+    jobs[first]=nil
+    first=first+1
+    jobCount=jobCount-1
+    if jobCount==0 then first,last=1,0 end
+    return job
+end
+local function admit(root)
+    jobRoots[root]=true
+    pushJob({root=root})
+    performance.scans=performance.scans+1
+end
+local function hasOverflow()
+    return overflowFirst<=overflowLast
+end
+local function promoteOne()
+    local root=overflow[overflowFirst]
+    overflow[overflowFirst]=nil
+    overflowFirst=overflowFirst+1
+    if overflowFirst>overflowLast then overflowFirst,overflowLast=1,0 end
+    if root then
+        overflowRoots[root]=nil
+        if not jobRoots[root] and accessible(root) and visible(root) then
+            admit(root)
+            performance.backgroundPromoted=performance.backgroundPromoted+1
+        end
+    end
+end
 local function reconcileVisible()
-    if not WF.IsEnabled() or not originalSetText or #jobs>0 or pumpScheduled then return end
+    if not WF.IsEnabled() or not originalSetText or jobCount>0 or hasOverflow() or pumpScheduled then return end
     performance.reconciliations=performance.reconciliations+1
     WF.QueueScanFrame(UIParent)
     if type(WF.RefreshDisplaySurfaces)=="function" then pcall(WF.RefreshDisplaySurfaces,"all",true) end
@@ -512,45 +563,81 @@ local function startReconciliation()
     if not ok then reconciliationStarted=false end
 end
 local function clock()
-    if type(debugprofilestop) == "function" then return debugprofilestop() end
+    if type(debugprofilestop)=="function" then return debugprofilestop() end
 end
+local function inCombat()
+    if type(InCombatLockdown)~="function" then return false end
+    local ok,value=pcall(InCombatLockdown)
+    return not ok or value==true
+end
+local function advanceJob(job)
+    -- Root visibility is checked once per slice, while scanStep and writes
+    -- still independently check the actual object's current protection.
+    if job.checkedSlice~=performance.slices then
+        job.checkedSlice=performance.slices
+        if not accessible(job.root) or not visible(job.root) then
+            performance.backgroundCancelled=performance.backgroundCancelled+1
+            return false
+        end
+    end
+    if not job.stack then
+        job.stack={job.root}
+        job.seen=setmetatable({}, {__mode="k"})
+        job.processed=0
+        job.visibleOnly=true
+        performance.backgroundJobsCreated=performance.backgroundJobsCreated+1
+    end
+    return scanStep(job)
+end
+local preferPromotion=false
 local function pump()
     pumpScheduled=false
-    if not WF.IsEnabled() then
-        jobs,jobRoots={},{}
-        overflowRoots=setmetatable({}, {__mode="k"})
-        return
-    end
+    if not WF.IsEnabled() then resetQueue(); return end
     local start=clock()
-    local steps=0
+    local combat=inCombat()
+    local limit,budget=64,1
+    if combat then
+        limit,budget=16,0.5
+        performance.backgroundCombatSlices=performance.backgroundCombatSlices+1
+    end
+    local work=0
     performance.slices=performance.slices+1
-    while #jobs>0 and steps<64 do
-        local job=jobs[1]
-        local ok, more=pcall(scanStep,job)
-        steps=steps+1
-        if not ok or not more then
-            jobRoots[job.root]=nil
-            table.remove(jobs,1)
+    -- One unit of work is a scan step or overflow promotion. Persist the
+    -- alternation across slices so even a one-step time budget is fair.
+    while work<limit and (jobCount>0 or hasOverflow()) do
+        if hasOverflow() and jobCount<QUEUE_LIMIT and (preferPromotion or jobCount==0) then
+            promoteOne()
+            preferPromotion=false
+        elseif jobCount>0 then
+            local job=popJob()
+            local ok,more=pcall(advanceJob,job)
+            if ok and more then pushJob(job)
+            else
+                jobRoots[job.root]=nil
+                if not ok then performance.backgroundErrors=performance.backgroundErrors+1 end
+            end
+            preferPromotion=true
+        else
+            promoteOne()
+            preferPromotion=false
         end
+        work=work+1
         local now=clock()
-        if start and now and now-start>=1 then break end
+        if start and now and now-start>=budget then break end
     end
+    performance.backgroundWork=performance.backgroundWork+work
+    performance.backgroundMaxWork=math.max(performance.backgroundMaxWork,work)
+    local pending=jobCount>0 or hasOverflow()
+    -- Include all queue administration in the recorded slice. Scheduling
+    -- the next host callback is outside this timing (and may be synchronous
+    -- in a mock client). Individual API calls cannot be preempted.
     local finish=clock()
-    if start and finish then performance.maxSliceMs=math.max(performance.maxSliceMs,finish-start) end
-    -- Preserve unique overflow roots without holding invisible/dead UI
-    -- objects alive. Transfer at most 64 per slice and keep main queue bounded.
-    local promoted=0
-    for root in pairs(overflowRoots) do
-        if #jobs>=256 or promoted>=64 then break end
-        overflowRoots[root]=nil
-        if not jobRoots[root] and accessible(root) and visible(root) then
-            jobRoots[root]=true
-            jobs[#jobs+1]=newScan(root,true)
-            performance.scans=performance.scans+1
-        end
-        promoted=promoted+1
+    if start and finish then
+        local elapsed=finish-start
+        performance.maxSliceMs=math.max(performance.maxSliceMs,elapsed)
+        if elapsed>budget then performance.backgroundOverBudget=performance.backgroundOverBudget+1 end
     end
-    if #jobs>0 or next(overflowRoots)~=nil then
+    if pending then
         pumpScheduled=true
         C_Timer.After(0,pump)
     end
@@ -558,7 +645,6 @@ end
 
 function WF.QueueScanFrame(root,priority)
     if not originalSetText or not WF.IsEnabled() or not root or not accessible(root) or not visible(root) then return 0 end
-    -- Clients without the timer API retain the synchronous compatibility path.
     if not C_Timer or type(C_Timer.After)~="function" then
         performance.scans=performance.scans+1
         local job=newScan(root,true)
@@ -566,18 +652,16 @@ function WF.QueueScanFrame(root,priority)
         return job.processed
     end
     if jobRoots[root] or overflowRoots[root] then return 0 end
-    if #jobs>=256 then
+    if jobCount>=QUEUE_LIMIT or hasOverflow() then
         performance.overflow=performance.overflow+1
+        overflowLast=overflowLast+1
+        overflow[overflowLast]=root
         overflowRoots[root]=true
-        return 0
+    else
+        admit(root)
     end
-    jobRoots[root]=true
-    local job=newScan(root,true)
-    -- Newly shown content takes precedence over broad background discovery.
-    -- Keep the currently progressing root to avoid repeatedly restarting it.
-    if priority and #jobs>1 then table.insert(jobs,2,job)
-    else jobs[#jobs+1]=job end
-    performance.scans=performance.scans+1
+    -- The legacy priority argument remains accepted. All fallback roots
+    -- share fair FIFO service; visibility-critical callers never queue.
     if not pumpScheduled then
         pumpScheduled=true
         C_Timer.After(0,pump)
@@ -843,8 +927,17 @@ local function slash(message)
             .. "; LRU-Verdrängungen: " .. performance.evictions .. "; Schnellpfad: " .. performance.fastSkips
             .. "; Textbytes: " .. cacheBytes)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
-            .. "; Warteschlange: " .. #jobs .. "; Abschnitte: " .. performance.slices
-            .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))
+            .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
+            .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)
+            .. "; Kampfabschnitte: " .. performance.backgroundCombatSlices
+            .. "; Arbeitsschritte: " .. performance.backgroundWork
+            .. "; max. Schritte: " .. performance.backgroundMaxWork
+            .. "; Scan-Starts: " .. performance.backgroundJobsCreated
+            .. "; Nachgezogen: " .. performance.backgroundPromoted
+            .. "; Queue-Peak: " .. performance.backgroundPeak
+            .. "; Budgetüberschreitungen: " .. performance.backgroundOverBudget
+            .. "; Abgebrochen: " .. performance.backgroundCancelled
+            .. "; Scanfehler: " .. performance.backgroundErrors)
         echo("Einblendungen: " .. performance.showEvents .. "; Nachprüfungen: " .. performance.reconciliations
             .. "; Queue-Überlauf: " .. performance.overflow .. "; Sofortprüfungen: " .. performance.immediate
             .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs)

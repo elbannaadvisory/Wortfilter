@@ -11,9 +11,9 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.3",
+  "current_version": "0.7.4",
   "target_version": "0.8.0",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "requirements": {
     "visibility": "All accessible displayed text, no fixed distance or content exclusion",
     "timing": "Synchronous for supported visibility-critical paths; no intentional timer delay; fallback is not a pre-render guarantee",
@@ -323,10 +323,15 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "457f90eb6d0c9f95dc1f3e5f97ece0b214c4ac41",
+        "runs": [
+          51192591721,
+          51192604174
+        ]
       },
       "implementation_note": "Shared weak bidirectional mapping with lifecycle invalidation, current access checks and known-nil vs unavailable lookup distinction. Fresh lookup on add in both modules is deliberate to avoid stale recycled bindings; repeated events reuse the mapping."
     },
@@ -348,10 +353,15 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "457f90eb6d0c9f95dc1f3e5f97ece0b214c4ac41",
+        "runs": [
+          51192591721,
+          51192604174
+        ]
       },
       "implementation_note": "Cast start hides own label via overlay index, without tooltip/CVar/lookup; stop uses existing cache and current safety checks. TTL or actual name changes still allow title reread."
     },
@@ -373,10 +383,15 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "457f90eb6d0c9f95dc1f3e5f97ece0b214c4ac41",
+        "runs": [
+          51192591721,
+          51192604174
+        ]
       },
       "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments."
     },
@@ -424,11 +439,12 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target."
     },
     {
       "id": "CP-013",
@@ -452,11 +468,12 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "O(1) FIFO instead of table.remove shifts; lazy traversal allocation, weak visited sets, cancel hidden roots, weak ordered overflow; no per-call cast function table. Synthetic tests verify work counts and weak overflow collection; actual allocation bytes and client CPU remain for CP-014."
     },
     {
       "id": "CP-014",
@@ -512,12 +529,12 @@
     }
   ],
   "progress": {
-    "implemented": 9,
-    "verified": 6,
+    "implemented": 11,
+    "verified": 9,
     "total": 15,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 119
+    "regression_cases": 124
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
