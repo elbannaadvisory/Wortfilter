@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.6.0")
+  assertEqual(c.wf.VERSION,"0.6.1")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1195,8 +1195,8 @@ case("Repeated text uses one cached rule evaluation and invalidates on user chan
   local c=setup()
   for i=1,1000 do assertEqual(c.wf.Replace("God Soul"),"od Moul") end
   c.slash("perf")
-  assertContains(c.messages[#c.messages-1],"Treffer: 999")
-  assertContains(c.messages[#c.messages-1],"Musteraufrufe: 18")
+  assertContains(c.messages[#c.messages-2],"Treffer: 999")
+  assertContains(c.messages[#c.messages-2],"Musteraufrufe: 18")
   assert(c.wf.UpdateRule(18,{pattern="[Ss][Oo][Uu][Ll]",replacement="Eigen",usePattern=true}))
   assertEqual(c.wf.Replace("God Soul"),"od Eigen")
   c.wf.SetEnabled(false)
@@ -1206,7 +1206,7 @@ case("Text cache remains bounded under 3000 different inputs",function()
   local c=setup()
   for i=1,3000 do assertEqual(c.wf.Replace("Gott "..i),"ott "..i) end
   c.slash("perf")
-  local entries=tonumber(c.messages[#c.messages-1]:match("Cache: (%d+)"))
+  local entries=tonumber(c.messages[#c.messages-2]:match("Cache: (%d+)"))
   assert(entries and entries<=2048)
 end)
 case("Visible nameplate update targets one plate instead of enumerating all units",function()
@@ -1262,6 +1262,95 @@ case("Title cache avoids repeated tooltip queries and invalidates on unit lifecy
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assertEqual(reads,3)
   assert(plate.regions[1]:IsShown())
+end)
+
+case("Newly shown arbitrary windows and FontStrings are filtered without named-frame registration",function()
+  local c=setup()
+  local frame=c.create("Frame",nil,UIParent)
+  frame.IsVisible=function(self) return self:IsShown() end
+  local label=frame:CreateFontString()
+  label.value="Gott"
+  frame:Show()
+  assertEqual(label:GetText(),"ott")
+  local direct=frame:CreateFontString()
+  direct.value="Seele"
+  direct:Show()
+  assertEqual(direct:GetText(),"Meele")
+end)
+case("Visibility reconciliation catches native writes and does not enqueue overlapping work",function()
+  local c=setup()
+  local callbacks,tickers={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end,
+    NewTicker=function(interval,cb) assertEqual(interval,5); tickers[#tickers+1]=cb; return {} end}
+  c.emit("PLAYER_ENTERING_WORLD")
+  c.emit("PLAYER_ENTERING_WORLD")
+  assertEqual(#tickers,1)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  local label=UIParent:CreateFontString()
+  label.value="Heilig"
+  tickers[1]()
+  local count=#callbacks
+  tickers[1]()
+  assertEqual(#callbacks,count)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(label:GetText(),"Teilig")
+  c.wf.SetEnabled(false)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  tickers[1]()
+  assertEqual(#callbacks,0)
+end)
+case("Deferred visible scans complete beyond the synchronous 20000-object cap",function()
+  local c=setup()
+  local root=c.create("Frame",nil,UIParent)
+  local child=c.create("Frame",nil,root)
+  local first=child:CreateFontString()
+  first.value="Gott"
+  -- LIFO traversal visits the first child last. Use realistic small child
+  -- groups to avoid exceeding Lua 5.1's multiple-return stack limit.
+  local last
+  for i=1,210 do
+    local branch=c.create("Frame",nil,root)
+    for j=1,100 do
+      last=branch:CreateFontString()
+      last.value="Gott"
+    end
+  end
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  c.wf.QueueScanFrame(root)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(first:GetText(),"ott")
+  assertEqual(last:GetText(),"ott")
+end)
+case("Visible nameplates are processed independent of distance estimates",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  plate.name=plate:CreateFontString()
+  plate.name.value="Gotteswächter"
+  _G.C_NamePlate={GetNamePlates=function() return {plate} end}
+  -- No distance API is necessary, and no attempt is made to change range.
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces("plates",true)
+  assertEqual(plate.name:GetText(),"otteswächter")
+end)
+
+case("Queue overflow keeps all visible detached roots eligible for later slices",function()
+  local c=setup()
+  local roots={}
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  for i=1,300 do
+    local root=c.create("Frame",nil,nil)
+    root.name=root:CreateFontString()
+    root.name.value="Gott"
+    roots[i]=root
+    c.wf.QueueScanFrame(root)
+  end
+  assertEqual(#callbacks,1)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  for _,root in ipairs(roots) do assertEqual(root.name:GetText(),"ott") end
+  c.slash("perf")
+  assertContains(c.messages[#c.messages],"Queue-Überlauf: 44")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

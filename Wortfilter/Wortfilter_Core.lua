@@ -1,4 +1,4 @@
--- Wortfilter 0.6.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.6.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -15,7 +15,7 @@ local initialized = false
 local compiledRules
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0}
+local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0}
 local function invalidateRules()
     compiledRules = nil
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
@@ -212,18 +212,54 @@ local function visible(object)
     return ok and result == true
 end
 
+-- Show/SetShown post-hooks discover previously hidden windows and regions,
+-- including those not listed in the named Blizzard frame groups. One hook
+-- per shared method table; never modify a protected frame's script/attributes.
+local visibilityMethods=setmetatable({}, {__mode="k"})
+local visibilitySeen=setmetatable({}, {__mode="k"})
+local function registerVisibilityHooks(object)
+    if visibilitySeen[object] or type(hooksecurefunc)~="function" then return end
+    visibilitySeen[object]=true
+    local ok,methods=pcall(function()
+        local meta=getmetatable(object)
+        if type(meta)=="table" and type(meta.__index)=="table" then return meta.__index end
+    end)
+    if not ok or not methods or visibilityMethods[methods] then return end
+    visibilityMethods[methods]=true
+    local function onShown(shown)
+        if not WF.IsEnabled() or ignoredFontStrings[shown] then return end
+        -- The overlay itself and editor labels are excluded as before.
+        if not visible(shown) then return end
+        performance.showEvents=performance.showEvents+1
+        WF.QueueScanFrame(shown,true)
+    end
+    if type(methods.Show)=="function" then pcall(hooksecurefunc,methods,"Show",onShown) end
+    if type(methods.SetShown)=="function" then
+        pcall(hooksecurefunc,methods,"SetShown",function(shown,isShown)
+            if isShown==true then onShown(shown) end
+        end)
+    end
+end
+
 local function newScan(root, visibleOnly)
     return {root=root, stack={root}, seen={}, processed=0, visibleOnly=visibleOnly}
 end
 
 local function scanStep(job)
-    if #job.stack == 0 or job.processed >= FONTSTRING_SCAN_LIMIT then return false end
+    -- Only explicit synchronous scans retain the total-object safety cap.
+    -- Deferred scans have a per-slice budget and finish the whole reachable
+    -- visible tree rather than dropping the tail at 20,000 objects.
+    if #job.stack == 0 or (not job.visibleOnly and job.processed >= FONTSTRING_SCAN_LIMIT) then return false end
     local frame = job.stack[#job.stack]
     job.stack[#job.stack] = nil
     job.processed = job.processed+1
     performance.objects = performance.objects+1
-    if not job.seen[frame] and accessible(frame) and (not job.visibleOnly or visible(frame)) then
+    if not job.seen[frame] and accessible(frame) then
         job.seen[frame] = true
+        registerVisibilityHooks(frame)
+        if job.visibleOnly and not visible(frame) then
+            return #job.stack>0
+        end
         local okType, objectType = pcall(function()
             if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
         end)
@@ -240,7 +276,7 @@ local function scanStep(job)
             end
         end
     end
-    return #job.stack > 0 and job.processed < FONTSTRING_SCAN_LIMIT
+    return #job.stack > 0 and (job.visibleOnly or job.processed < FONTSTRING_SCAN_LIMIT)
 end
 
 function WF.ScanFrame(root)
@@ -253,12 +289,30 @@ function WF.ScanFrame(root)
 end
 
 local jobs, jobRoots, pumpScheduled = {}, {}, false
+local overflowRoots=setmetatable({}, {__mode="k"})
+local reconciliationStarted=false
+local function reconcileVisible()
+    if not WF.IsEnabled() or not originalSetText or #jobs>0 or pumpScheduled then return end
+    performance.reconciliations=performance.reconciliations+1
+    WF.QueueScanFrame(UIParent)
+    if type(WF.RefreshDisplaySurfaces)=="function" then pcall(WF.RefreshDisplaySurfaces,"all",true) end
+end
+local function startReconciliation()
+    if reconciliationStarted or not C_Timer or type(C_Timer.NewTicker)~="function" then return end
+    reconciliationStarted=true
+    local ok=pcall(C_Timer.NewTicker,5,reconcileVisible)
+    if not ok then reconciliationStarted=false end
+end
 local function clock()
     if type(debugprofilestop) == "function" then return debugprofilestop() end
 end
 local function pump()
     pumpScheduled=false
-    if not WF.IsEnabled() then jobs,jobRoots={},{}; return end
+    if not WF.IsEnabled() then
+        jobs,jobRoots={},{}
+        overflowRoots=setmetatable({}, {__mode="k"})
+        return
+    end
     local start=clock()
     local steps=0
     performance.slices=performance.slices+1
@@ -275,13 +329,26 @@ local function pump()
     end
     local finish=clock()
     if start and finish then performance.maxSliceMs=math.max(performance.maxSliceMs,finish-start) end
-    if #jobs>0 then
+    -- Preserve unique overflow roots without holding invisible/dead UI
+    -- objects alive. Transfer at most 64 per slice and keep main queue bounded.
+    local promoted=0
+    for root in pairs(overflowRoots) do
+        if #jobs>=256 or promoted>=64 then break end
+        overflowRoots[root]=nil
+        if not jobRoots[root] and accessible(root) and visible(root) then
+            jobRoots[root]=true
+            jobs[#jobs+1]=newScan(root,true)
+            performance.scans=performance.scans+1
+        end
+        promoted=promoted+1
+    end
+    if #jobs>0 or next(overflowRoots)~=nil then
         pumpScheduled=true
         C_Timer.After(0,pump)
     end
 end
 
-function WF.QueueScanFrame(root)
+function WF.QueueScanFrame(root,priority)
     if not originalSetText or not WF.IsEnabled() or not root or not accessible(root) or not visible(root) then return 0 end
     -- Clients without the timer API retain the synchronous compatibility path.
     if not C_Timer or type(C_Timer.After)~="function" then
@@ -290,9 +357,18 @@ function WF.QueueScanFrame(root)
         while scanStep(job) do end
         return job.processed
     end
-    if jobRoots[root] or #jobs>=256 then return 0 end
+    if jobRoots[root] or overflowRoots[root] then return 0 end
+    if #jobs>=256 then
+        performance.overflow=performance.overflow+1
+        overflowRoots[root]=true
+        return 0
+    end
     jobRoots[root]=true
-    jobs[#jobs+1]=newScan(root,true)
+    local job=newScan(root,true)
+    -- Newly shown content takes precedence over broad background discovery.
+    -- Keep the currently progressing root to avoid repeatedly restarting it.
+    if priority and #jobs>1 then table.insert(jobs,2,job)
+    else jobs[#jobs+1]=job end
     performance.scans=performance.scans+1
     if not pumpScheduled then
         pumpScheduled=true
@@ -441,6 +517,8 @@ local function installFontHooks()
         echo("Globaler FontString-Hook konnte nicht installiert werden.")
         return
     end
+    registerVisibilityHooks(UIParent)
+    registerVisibilityHooks(sample)
     if type(methods.SetFormattedText) == "function" then
         pcall(hooksecurefunc, methods, "SetFormattedText", function(self)
             if not internalWrite and not ignoredFontStrings[self] then
@@ -557,6 +635,8 @@ local function slash(message)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. #jobs .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))
+        echo("Einblendungen: " .. performance.showEvents .. "; Nachprüfungen: " .. performance.reconciliations
+            .. "; Queue-Überlauf: " .. performance.overflow)
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then
@@ -584,5 +664,6 @@ eventFrame:SetScript("OnEvent", function(_, event, name)
             local function startup() WF.QueueScanFrame(UIParent) end
             if C_Timer and C_Timer.After then C_Timer.After(1,startup) else startup() end
         end
+        startReconciliation()
     end
 end)

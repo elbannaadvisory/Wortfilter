@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 – Sichtbarkeit statt Entfernung
+
+- Zusätzliche sichere Show/SetShown-Posthooks für erreichbare UI-Methodentabellen; neu eingeblendete Oberflächen gezielt einplanen.
+- Alle fünf Sekunden bei freier Queue eine begrenzte sichtbare Nachprüfung; große Hintergrundscans nicht mehr nach 20.000 Objekten abschneiden. Bei Queue-Überlauf schwach referenzierte Wurzeln nachziehen.
+- Keine feste Entfernungsgrenze und keine Reichweitenerhöhung; alle erreichbaren sichtbaren Namensplaketten berücksichtigen. Keine Änderungen an Standardregeln, Titelmodul oder SavedVariables.
+- Fünf zusätzliche Regressionstests und Diagnosezähler. Reale Abdeckung/FPS weiterhin im Client zu prüfen.
+
 ## 0.6.0 – Sichtbereich und Performance
 
 - Begrenzter Textcache und vorbereitete Muster; Regeländerungen invalidieren Cache, persönliche Regeln unverändert.
