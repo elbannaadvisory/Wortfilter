@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 – Drei zusätzliche Standardregeln
+
+- `[Hh]eilig` → `Teilig`, `[Ss]egen` → `Wegen`, `[Gg]ebet` → `Debet` exakt gemäß Anwender-Screenshot.
+- Sechs aktive Standardregeln bei Erstinstallation oder bewusstem Zurücksetzen; gespeicherte Listen bleiben unangetastet.
+- Vorschau und Statusmeldung aktualisiert; Smoke- und Regressionstests angepasst, zwei neue Fälle hinzugefügt.
+
 ## 0.3.2 – Persönliche Regeln bei Versionsupdates schützen
 
 - Vorhandene SavedVariables bleiben unabhängig von AddOn-Version und Standardregeln maßgeblich. Gültige bestehende Regelobjekte und ihre Reihenfolge werden nicht neu aufgebaut.
