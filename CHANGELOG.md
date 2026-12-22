@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 – Fix für fehlende Namensmodus-Einstellung
+
+- Reproduzierter Fehler aus realer 0.5.2-Diagnose: unbekannte `nameplateShowOnlyNames`-CVar verursachte vor jeder Plakettenabfrage einen Abbruch. Fehlende CVar blockiert nicht länger.
+- Modernen und älteren CVar-Zugriff sowie numerische/boolesche Rückgaben unterstützen; verfügbare Daueranzeige und freundliche NPC-Plaketten automatisch einrichten.
+- Diagnose zählt tatsächlich gelieferte Plaketten, zugängliche Frames, Unit-Tokens und Titel unabhängig vom Darstellungsmodus; API-Fehler unterscheidbar.
+- Vier Regressionstests; persönliche Daten und 18 Standardregeln unverändert. Native Renderergrenzen bleiben bestehen.
+
 ## 0.5.2 – Automatischer Start aller Standardfunktionen
 
 - Fehlende Standardregeln werden bei älteren nichtleeren Listen einmalig ergänzt; neue Identitäten werden bei späteren Updates automatisch hinzugefügt. Bestehende Regeln, Reihenfolge, Schalter und katalogisierte Löschungen bleiben erhalten.

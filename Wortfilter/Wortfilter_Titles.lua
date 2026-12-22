@@ -7,7 +7,10 @@ local retired = {}
 local queued = false
 local displayConfigured = false
 local configuring = false
-local lastStats = {plates=0, titles=0, shown=0}
+local function newStats()
+    return {plates=0, accessible=0, tokens=0, titles=0, shown=0, errors=0, state="noch nicht geprüft"}
+end
+local lastStats = newStats()
 
 local function ordinary(value)
     if type(issecretvalue) == "function" and issecretvalue(value) then return false end
@@ -39,12 +42,32 @@ local function allowed(frame)
 end
 
 local function getCVar(name)
-    local getter = C_CVar and C_CVar.GetCVar or GetCVar
-    if type(getter) ~= "function" then return nil end
-    local ok, value = pcall(getter, name)
-    if not ok then return nil end
-    local safe, valid = pcall(readable, value)
-    if safe and valid then return value end
+    -- Modern and legacy accessors may expose different supported options.
+    for _, getter in ipairs({C_CVar and C_CVar.GetCVar or false, GetCVar or false}) do
+        if type(getter) == "function" then
+            local ok, value = pcall(getter, name)
+            if ok then
+                local safe, normalized = pcall(function()
+                    if not ordinary(value) then return nil end
+                    if type(value) == "boolean" then return value and "1" or "0" end
+                    if type(value) == "number" then return tostring(value) end
+                    if readable(value) then return value end
+                end)
+                if safe and normalized ~= nil then return normalized end
+            end
+        end
+    end
+end
+
+local function setCVar(name, value)
+    if getCVar(name) == nil then return false end
+    for _, setter in ipairs({C_CVar and C_CVar.SetCVar or false, SetCVar or false}) do
+        if type(setter) == "function" then
+            local ok = pcall(setter,name,value)
+            if ok and getCVar(name) == value then return true end
+        end
+    end
+    return false
 end
 
 local function enabled()
@@ -61,16 +84,14 @@ local function configureDisplay()
     end
     configuring = true
     displayConfigured = true
-    local setter = C_CVar and C_CVar.SetCVar or SetCVar
-    if type(setter) == "function" then
-        for _, option in ipairs({
-            {"nameplateShowEnemies","1"}, {"nameplateShowFriends","1"},
-            {"nameplateShowOnlyNames","0"},
-        }) do
-            local current = getCVar(option[1])
-            if current ~= nil and current ~= option[2] then
-                pcall(setter,option[1],option[2])
-            end
+    for _, option in ipairs({
+        {"nameplateShowEnemies","1"}, {"nameplateShowFriends","1"},
+        {"nameplateShowAll","1"}, {"nameplateShowFriendlyNPCs","1"},
+        {"nameplateShowOnlyNames","0"},
+    }) do
+        local current = getCVar(option[1])
+        if current ~= nil and current ~= option[2] then
+            setCVar(option[1],option[2])
         end
     end
     configuring = false
@@ -212,45 +233,53 @@ local function draw(plate, unit, text)
     return true
 end
 
-local function render(plate)
-    if not allowed(plate) then return 0,0 end
+local function render(plate, drawAllowed)
+    if not allowed(plate) then return end
+    lastStats.accessible = lastStats.accessible + 1
     local unit = getUnit(plate)
-    if not token(unit) or retired[unit] then return 0,0 end
+    if not token(unit) or retired[unit] then return end
+    lastStats.tokens = lastStats.tokens + 1
     local title = WF.ReadUnitTitle(unit)
-    if not title then return 0,0 end
-    if isCasting(unit) then return 1,0 end
+    if not title then return end
+    lastStats.titles = lastStats.titles + 1
+    if not drawAllowed or isCasting(unit) then return end
     local filtered = WF.Replace(title)
-    if not readable(filtered) then return 1,0 end
-    if draw(plate,unit,filtered) then return 1,1 end
-    return 1,0
+    if not readable(filtered) then return end
+    if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 end
 end
 
 function WF.RefreshTitleOverlays()
     if configuring then return 0 end
     configureDisplay()
     hideAll()
-    lastStats = {plates=0,titles=0,shown=0}
-    -- If the client rejects the normal bar mode, do not draw a duplicate
-    -- over a potentially native name-only subtitle.
-    if not enabled() or getCVar("nameplateShowOnlyNames") ~= "0" then return 0 end
-    if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then return 0 end
+    lastStats = newStats()
+    if not enabled() then lastStats.state="deaktiviert"; return 0 end
+    -- Missing/removed CVar is not evidence that native names-only mode is active.
+    -- Only a confirmed value of 1 blocks drawing; even then enumerate/read
+    -- plates for meaningful diagnostics.
+    local drawAllowed = getCVar("nameplateShowOnlyNames") ~= "1"
+    if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then
+        lastStats.state="Nameplate-API fehlt"; return 0
+    end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
-    if not ok then return 0 end
+    if not ok then lastStats.state="Nameplate-Abfrage fehlgeschlagen"; return 0 end
     local safe, count = pcall(function()
-        if not ordinary(plates) or type(plates) ~= "table" then return 0 end
+        if not ordinary(plates) or type(plates) ~= "table" then
+            lastStats.state="Nameplate-Daten nicht zugänglich"; return 0
+        end
+        lastStats.state = drawAllowed and "geprüft" or "Nur-Namen-Modus aktiv"
         for _, plate in ipairs(plates) do
-            local passed, titles, shown = pcall(render,plate)
-            if passed then
-                lastStats.plates = lastStats.plates + 1
-                lastStats.titles = lastStats.titles + titles
-                lastStats.shown = lastStats.shown + shown
+            lastStats.plates = lastStats.plates + 1
+            if not pcall(render,plate,drawAllowed) then
+                lastStats.errors = lastStats.errors + 1
             end
         end
         return lastStats.shown
     end)
     if safe then return count end
     hideAll()
-    lastStats = {plates=0,titles=0,shown=0}
+    lastStats.state="Nameplate-Verarbeitung fehlgeschlagen"
+    lastStats.shown=0
     return 0
 end
 
@@ -280,24 +309,12 @@ function WF.TitleCommand(arg)
         if arg == "on" then displayConfigured = false end
     elseif arg == "bars" then
         -- Optional explicit retry of the same supported display settings.
-        if getCVar("nameplateShowOnlyNames") == nil then
-            WF.Echo("Namensplaketten-Modus ist in diesem Client nicht verfügbar.")
-            return
-        end
-        if type(InCombatLockdown) == "function" and InCombatLockdown() then
-            WF.Echo("Namensplaketten können erst außerhalb des Kampfes eingerichtet werden.")
-            WortfilterDB.titleOverlays = true
-            displayConfigured = false
-            return
-        end
-        local setter = C_CVar and C_CVar.SetCVar or SetCVar
-        if type(setter) ~= "function" or not pcall(setter,"nameplateShowOnlyNames","0")
-            or getCVar("nameplateShowOnlyNames") ~= "0" then
-            WF.Echo("Lebensbalken konnten nicht aktiviert werden.")
-            return
-        end
         WortfilterDB.titleOverlays = true
         displayConfigured = false
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then
+            WF.Echo("Namensplaketten werden nach dem Kampf eingerichtet.")
+            return
+        end
     elseif arg ~= "" and arg ~= "status" then
         WF.Echo("/wf titles on | off | bars | status")
         return
@@ -307,6 +324,12 @@ function WF.TitleCommand(arg)
         .. "; Nur-Namen-Modus: " .. (getCVar("nameplateShowOnlyNames") or "unbekannt")
         .. "; Plaketten: " .. lastStats.plates .. "; Titel gefunden: " .. lastStats.titles
         .. "; dargestellt: " .. lastStats.shown)
+    WF.Echo("Status: " .. lastStats.state .. "; zugänglich: " .. lastStats.accessible
+        .. "; Unit-Tokens: " .. lastStats.tokens .. "; Fehler: " .. lastStats.errors
+        .. "; Gegner: " .. (getCVar("nameplateShowEnemies") or "unbekannt")
+        .. "; Freunde: " .. (getCVar("nameplateShowFriends") or "unbekannt")
+        .. "; immer: " .. (getCVar("nameplateShowAll") or "unbekannt")
+        .. "; Tooltip-API: " .. (type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetUnit) == "function" and "ja" or "nein"))
 end
 
 if type(CreateFrame) == "function" then

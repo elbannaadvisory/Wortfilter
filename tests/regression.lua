@@ -558,7 +558,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.5.2")
+  assertEqual(c.wf.VERSION,"0.5.3")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -979,7 +979,7 @@ case("WF.TitleCommand supports diagnostics and optional retry after manual mode 
   assertEqual(c.wf.RefreshTitleOverlays(),0)
   assertEqual(writes(),0)
   c.slash("titles status")
-  assertContains(c.messages[#c.messages],"dargestellt: 0")
+  assertContains(c.messages[#c.messages-1],"dargestellt: 0")
   c.slash("titles bars")
   assertEqual(writes(),1)
   assert(plate.regions[1]:IsShown())
@@ -1111,6 +1111,54 @@ case("Automatic title display respects explicitly disabled filter or title switc
   c.wf.SetEnabled(true)
   assertEqual(writes(),1)
   assert(plate.regions[1]:IsShown())
+end)
+
+case("Missing name-only CVar no longer blocks real plate and subtitle processing",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateShowOnlyNames=nil
+  options.nameplateShowAll="0"
+  options.nameplateShowFriendlyNPCs="0"
+  watcher.scripts.OnEvent(watcher,"PLAYER_ENTERING_WORLD")
+  assertEqual(writes(),2)
+  assertEqual(options.nameplateShowAll,"1")
+  assertEqual(options.nameplateShowFriendlyNPCs,"1")
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+  assert(plate.regions[1]:IsShown())
+  c.slash("titles status")
+  assertContains(c.messages[#c.messages-1],"Plaketten: 1")
+  assertContains(c.messages[#c.messages-1],"Titel gefunden: 1")
+  assertContains(c.messages[#c.messages],"Unit-Tokens: 1")
+end)
+case("Confirmed names-only mode still counts plates and titles without drawing duplicates",function()
+  local c,plate,_,setMode=titleFixture()
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  setMode("1")
+  c.slash("titles status")
+  assertContains(c.messages[#c.messages-1],"Plaketten: 1")
+  assertContains(c.messages[#c.messages-1],"Titel gefunden: 1")
+  assertContains(c.messages[#c.messages-1],"dargestellt: 0")
+  assert(not plate.regions[1]:IsShown())
+end)
+case("Legacy CVar fallback accepts numeric and boolean settings when modern accessor fails",function()
+  local c,plate,_,_,_,options=titleFixture()
+  local legacy={nameplateShowOnlyNames=0,nameplateShowEnemies=false,nameplateShowFriends=true}
+  C_CVar.GetCVar=function() error("unsupported") end
+  C_CVar.SetCVar=function() error("unsupported") end
+  _G.GetCVar=function(name) return legacy[name] end
+  _G.SetCVar=function(name,value) legacy[name]=tonumber(value) end
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  assertEqual(legacy.nameplateShowEnemies,1)
+  assert(plate.regions[1]:IsShown())
+end)
+case("Title diagnostics distinguish a missing API from an empty plate list",function()
+  local c=setup()
+  dofile("Wortfilter/Wortfilter_Titles.lua")
+  c.slash("titles status")
+  assertContains(c.messages[#c.messages],"Nameplate-API fehlt")
+  _G.C_NamePlate={GetNamePlates=function() return {} end}
+  c.slash("titles status")
+  assertContains(c.messages[#c.messages-1],"Plaketten: 0")
+  assertContains(c.messages[#c.messages],"Status: geprüft")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
