@@ -1,4 +1,4 @@
--- Wortfilter 0.6.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -15,7 +15,7 @@ local initialized = false
 local compiledRules
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0}
+local performance = {hits=0, misses=0, patternCalls=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0}
 local function invalidateRules()
     compiledRules = nil
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
@@ -217,6 +217,12 @@ end
 -- per shared method table; never modify a protected frame's script/attributes.
 local visibilityMethods=setmetatable({}, {__mode="k"})
 local visibilitySeen=setmetatable({}, {__mode="k"})
+local function onShown(shown)
+    if not WF.IsEnabled() or ignoredFontStrings[shown] or not visible(shown) then return end
+    performance.showEvents=performance.showEvents+1
+    -- Do not enqueue a visibility-critical change for a later frame.
+    WF.FilterVisibleNow(shown)
+end
 local function registerVisibilityHooks(object)
     if visibilitySeen[object] or type(hooksecurefunc)~="function" then return end
     visibilitySeen[object]=true
@@ -224,18 +230,25 @@ local function registerVisibilityHooks(object)
         local meta=getmetatable(object)
         if type(meta)=="table" and type(meta.__index)=="table" then return meta.__index end
     end)
-    if not ok or not methods or visibilityMethods[methods] then return end
+    if not ok then return end
+    -- OnShow also catches an inherited visibility transition or a native
+    -- show path, where the normal Lua Show method may not be called.
+    pcall(function()
+        if accessible(object) and type(object.HookScript)=="function"
+            and (type(object.HasScript)~="function" or object:HasScript("OnShow")) then
+            object:HookScript("OnShow",onShown)
+        end
+    end)
+    if not methods or visibilityMethods[methods] then return end
     visibilityMethods[methods]=true
-    local function onShown(shown)
-        if not WF.IsEnabled() or ignoredFontStrings[shown] then return end
-        -- The overlay itself and editor labels are excluded as before.
-        if not visible(shown) then return end
-        performance.showEvents=performance.showEvents+1
-        WF.QueueScanFrame(shown,true)
-    end
     if type(methods.Show)=="function" then pcall(hooksecurefunc,methods,"Show",onShown) end
     if type(methods.SetShown)=="function" then
         pcall(hooksecurefunc,methods,"SetShown",function(shown,isShown)
+            if safeString(isShown) then return end
+            if type(issecretvalue)=="function" then
+                local readable,secret=pcall(issecretvalue,isShown)
+                if not readable or secret then return end
+            end
             if isShown==true then onShown(shown) end
         end)
     end
@@ -286,6 +299,20 @@ function WF.ScanFrame(root)
     local job=newScan(root,false)
     while scanStep(job) do end
     return job.processed
+end
+
+local immediateRoots=setmetatable({}, {__mode="k"})
+function WF.FilterVisibleNow(root)
+    if not originalSetText or not WF.IsEnabled() or not root
+        or not accessible(root) or not visible(root) or immediateRoots[root] then return 0 end
+    immediateRoots[root]=true
+    performance.immediate=performance.immediate+1
+    local start=type(debugprofilestop)=="function" and debugprofilestop() or nil
+    local job=newScan(root,true)
+    local ok=pcall(function() while scanStep(job) do end end)
+    immediateRoots[root]=nil
+    if start then performance.maxImmediateMs=math.max(performance.maxImmediateMs,debugprofilestop()-start) end
+    return ok and job.processed or 0
 end
 
 local jobs, jobRoots, pumpScheduled = {}, {}, false
@@ -400,8 +427,8 @@ function WF.Reapply()
     -- Only explicit user edits reprocess known text immediately.
     -- The discovery of other visible regions uses the bounded queue.
     if WF.IsEnabled() then
-        WF.QueueScanFrame(UIParent)
-        if type(WF.RefreshDisplaySurfaces)=="function" then pcall(WF.RefreshDisplaySurfaces,"all",true) end
+        WF.FilterVisibleNow(UIParent)
+        if type(WF.RefreshDisplaySurfaces)=="function" then pcall(WF.RefreshDisplaySurfaces,"all",false,true) end
     end
     if type(WF.RefreshTitleOverlays)=="function" then pcall(WF.RefreshTitleOverlays) end
 end
@@ -636,7 +663,8 @@ local function slash(message)
             .. "; Warteschlange: " .. #jobs .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))
         echo("Einblendungen: " .. performance.showEvents .. "; Nachprüfungen: " .. performance.reconciliations
-            .. "; Queue-Überlauf: " .. performance.overflow)
+            .. "; Queue-Überlauf: " .. performance.overflow .. "; Sofortprüfungen: " .. performance.immediate
+            .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs))
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then
@@ -661,8 +689,7 @@ eventFrame:SetScript("OnEvent", function(_, event, name)
         if not initialized then initialize() end
         if not initialScan then
             initialScan=true
-            local function startup() WF.QueueScanFrame(UIParent) end
-            if C_Timer and C_Timer.After then C_Timer.After(1,startup) else startup() end
+            WF.FilterVisibleNow(UIParent)
         end
         startReconciliation()
     end

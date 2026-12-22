@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 – Sichtbarkeitskritische Sofortfilterung
+
+- Sichtbare Teilbäume synchron bei Show/SetShown und verfügbaren OnShow-Handlern filtern; kein Timer in diesen Pfaden.
+- Namensplaketten, Namensupdates, Quest-/UI-Ereignisse, aktive Castbars und rekonstruierte Titel im selben Ereignis verarbeiten; Startscan und Regeländerungen unmittelbar.
+- Begrenzte Nachprüfung nur als Fallback, Cache und natürliche Sichtgrenze beibehalten; keine Garantie für native Rendererpfade oder geschützte Daten.
+- Sechs zusätzliche Regressionstests mit absichtlich nicht ausgeführten Timern; neue Sofortprüfungszähler. Persönliche Regeln und Anzeigeoptionen unverändert.
+
 ## 0.6.1 – Sichtbarkeit statt Entfernung
 
 - Zusätzliche sichere Show/SetShown-Posthooks für erreichbare UI-Methodentabellen; neu eingeblendete Oberflächen gezielt einplanen.

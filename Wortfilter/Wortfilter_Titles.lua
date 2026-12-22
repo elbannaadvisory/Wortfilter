@@ -323,7 +323,7 @@ local function lookup(unit)
 end
 
 local function schedule(unit, invalidate)
-    if not enabled() then return end
+    if configuring or not enabled() then return end
     if unit then
         pendingUnits[unit]=pendingUnits[unit] or invalidate or false
     else
@@ -353,7 +353,8 @@ local function schedule(unit, invalidate)
         end
         if full then WF.RefreshTitleOverlays() end
     end
-    if C_Timer and type(C_Timer.After)=="function" and pcall(C_Timer.After,0.05,run) then return end
+    -- Render the affected reachable title in this event, not on a later
+    -- timer. The native renderer is still outside this addon's control.
     run()
 end
 

@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.6.1. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.6.1 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.0. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.0 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -115,6 +115,12 @@ Der native 3D-Text ist nicht über eine dokumentierte Schreib-API erreichbar. Da
 - Native 3D-Untertitel können trotzdem erscheinen, wenn der Client sie auch bei aktiven Lebensbalken rendert. Das Modul kann native Texte nicht ausblenden oder ersetzen und benötigt zugängliche Nameplates; verbotene Frames und geschützte Werte werden übersprungen.
 - Kein Eingriff in Spielspeicher, Clientdateien, Serverdaten oder geschützte Spielaktionen. Keine Abhängigkeit von Drittanbieter-AddOns. Echter Spieltest erforderlich.
 
+## Renderzeit-Ziel ab 0.7.0
+
+Ziel: keine ungefilterten Originaltexte in sichtbaren, unterstützten UI-Pfaden. Chatfilter transformieren vor der Weitergabe. Zugängliche Textsetter werden synchron nach dem ursprünglichen Setter korrigiert; Show/SetShown und unterstützte OnShow-Handler, Namens-/Quest-/UI-Ereignisse, aktive Castbars und rekonstruierte Titel laufen ohne Timerverzögerung. Einmaliger Startscan und Regeländerungen prüfen erreichbare sichtbare Teilbäume unmittelbar. Cache und gezielte Unit-Verarbeitung bleiben aktiv. Nur die zusätzliche Erkennung sonst unbemerkter nativer Änderungen nutzt die begrenzte Hintergrundqueue.
+
+Das ist ausdrücklich kein universeller Pre-Render-Hook: `hooksecurefunc` ist ein Post-Hook, Ereignisse können nach einer nativen Änderung eintreffen, andere AddOns können anschließend schreiben, und der native Renderer sowie geschützte Inhalte sind nicht vollständig erreichbar. Eine Null-Frame-/Null-Millisekunden-Garantie für sämtliche Spielinhalte ist mit der normalen AddOn-API nicht belegbar. Keine Manipulation der Clientdateien, des Speichers, der Renderpipeline oder sicherheitsrelevanter Funktionen. Die bisherige, vom Anwender beobachtete Untertitel-Ausblendung und die Anzeige-CVars bleiben unverändert. Sichtbarkeitskritische Prüfungen dürfen das 1-ms-Hintergrundbudget überschreiten; kurze Ruckler sind deshalb möglich. Simulierte Tests belegen synchrone Verarbeitung ohne ausgeführte Timer, nicht den tatsächlichen GPU-Bildaufbau.
+
 ## Sichtbarkeitsvertrag ab 0.6.1
 
 Alle erreichbaren tatsächlich angezeigten Texte sollen dieselben aktiven Regeln verwenden, unabhängig von Einheitenentfernung, Sprache oder Fensterart. Keine feste Yard-Grenze. Text-Hooks bleiben sofortig; für neu eingeblendete Fenster und FontStrings werden unterstützte Show-/SetShown-Methoden zusätzlich beobachtet. Sichtbare, nativ aktualisierte UI-Texte werden bei freier Scan-Queue alle fünf Sekunden nachgeprüft, sofern die Timer-API verfügbar ist. Hintergrundscans laufen weiterhin in Abschnitten und brechen nicht nach 20.000 Objekten ab. Bei großen Ereignisbursts werden überschüssige sichtbare Wurzeln schwach referenziert und in späteren Abschnitten nachgezogen, statt verworfen. Dies ist eine Abdeckungserweiterung, kein Beweis lückenloser Filterung im realen Client. Direkt gerenderte 3D-Texte, geschützte oder nicht zugängliche Texte, Texturen und Chat-Absenderidentitäten bleiben technische Grenzen; automatische Nachprüfungen können kurzzeitig sichtbare Originaltexte nicht ausschließen.
@@ -123,7 +129,7 @@ Alle erreichbaren tatsächlich angezeigten Texte sollen dieselben aktiven Regeln
 
 - Spielwelt: nur vom Client gelieferte zugängliche Nameplates, keine Welt-/Einheiten-Suche und keine künstliche Erhöhung der Nameplate-Reichweite. Die natürliche Sichtgrenze variiert nach Client und Einstellungen (ungefähr 40–45 Yards ist kein garantierter Wert).
 - Namensereignisse verarbeiten nach Möglichkeit nur die betroffene Plakette; Cast-Ereignisse fremder Einheiten lösen keine globalen Fähigkeitenscans aus. Sichtbare Quests, Inventar, Chat und Tooltips bleiben entfernungsunabhängig filterbar.
-- Einmaliger automatischer Startscan, sichtbare Teilbäume in einer deduplizierten Queue (bis 256 aktive Wurzeln; zusätzliche Wurzeln schwach referenziert); bis 64 Arbeitselemente pro Abschnitt mit Zielbudget 1 ms, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
+- Einmaliger synchroner Startscan (ab 0.7.0), zusätzliche sichtbare Hintergrund-Teilbäume in einer deduplizierten Queue (bis 256 aktive Wurzeln; zusätzliche Wurzeln schwach referenziert); bis 64 Arbeitselemente pro Abschnitt mit Zielbudget 1 ms, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
 - Ergebnis-Cache (maximal 2048 Einträge und 512 KiB Textnutzlast, zusätzlicher Lua-Tabellen-Overhead); vorbereitete Suchmuster, Invalidierung bei Regeländerungen, kein erneutes Ersetzen unveränderter Texte.
 - Titel-Cache je aktiver Plakette/Unit/GUID, Invalidierung bei Namenswechsel, Recycling, Gildenänderung oder Weltwechsel; positive TTL 30 Sekunden, negative TTL 2 Sekunden bei verfügbaren Client-Zeitdaten. Unveränderte Titel werden nicht neu verankert oder geschrieben.
 - Bestehende Namensplaketten-Einstellungen aus 0.5.3 bleiben erhalten, damit die im Client bestätigte Untertitel-Ausblendung nicht absichtlich zurückgenommen wird. Die Einstellungen selbst können weiterhin Renderkosten verursachen.
@@ -158,7 +164,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 96 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 102 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

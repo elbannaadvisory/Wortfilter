@@ -300,7 +300,7 @@ end)
 case("ADDON_LOADED + PLAYER_ENTERING_WORLD initialize exactly once",function()
   local c=setup({skipLoad=true, delayedScan=true}); assertEqual(WortfilterDB,nil)
   c.emit("ADDON_LOADED","unrelated"); assertEqual(WortfilterDB,nil)
-  c.emit("PLAYER_ENTERING_WORLD"); assert(type(WortfilterDB)=="table"); assertEqual(c.calls.timer,0)
+  c.emit("PLAYER_ENTERING_WORLD"); assert(type(WortfilterDB)=="table"); assertEqual(c.calls.timer,nil)
   local orig=WortfilterDB; c.emit("ADDON_LOADED","Wortfilter"); assertEqual(WortfilterDB,orig)
 end)
 case("Missing FontString hook leaves chat filter usable",function()
@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.6.1")
+  assertEqual(c.wf.VERSION,"0.7.0")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1351,6 +1351,108 @@ case("Queue overflow keeps all visible detached roots eligible for later slices"
   for _,root in ipairs(roots) do assertEqual(root.name:GetText(),"ott") end
   c.slash("perf")
   assertContains(c.messages[#c.messages],"Queue-Überlauf: 44")
+end)
+
+case("WF.FilterVisibleNow finishes a visible subtree before returning without using a timer",function()
+  local c=setup()
+  local frame=c.create("Frame",nil,UIParent)
+  local labels={}
+  for i=1,130 do labels[i]=frame:CreateFontString(); labels[i].value="Gott" end
+  local hidden=c.create("Frame",nil,frame)
+  hidden.IsVisible=function() return false end
+  local hiddenLabel=hidden:CreateFontString(); hiddenLabel.value="Gott"
+  local callbacks=0
+  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  assert(c.wf.FilterVisibleNow(frame)>130)
+  assertEqual(callbacks,0)
+  for _,label in ipairs(labels) do assertEqual(label:GetText(),"ott") end
+  assertEqual(hiddenLabel:GetText(),"Gott")
+end)
+case("Visibility hooks and text writes complete without executing pending timers",function()
+  local c=setup()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local frame=c.create("Frame",nil,UIParent)
+  frame.IsVisible=function(self) return self:IsShown() end
+  local label=frame:CreateFontString()
+  label.value="Gott"
+  c.wf.QueueScanFrame(UIParent)
+  frame:Show()
+  assertEqual(label:GetText(),"ott")
+  label:SetText("Seele")
+  assertEqual(label:GetText(),"Meele")
+  local direct=frame:CreateFontString()
+  direct.value="Gebet"
+  direct:Show()
+  assertEqual(direct:GetText(),"Debet")
+  assertEqual(#callbacks,1)
+end)
+case("Native name hooks and new nameplates filter in the event even with an outstanding timer",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  plate.name=plate:CreateFontString(); plate.name.value="Gott"
+  local target=c.create("Frame","TargetFrame",nil)
+  target.name=target:CreateFontString()
+  _G.UnitFrame_UpdateName=function(frame) frame.name.value="Heilig" end
+  _G.C_NamePlate={GetNamePlates=function() error("unexpected all-plate scan") end,
+    GetNamePlateForUnit=function() return plate end}
+  local callbacks=0
+  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  UnitFrame_UpdateName(target)
+  assertEqual(target.name:GetText(),"Teilig")
+  for _,watcher in ipairs(c.frames) do
+    if watcher.registered and watcher.registered.NAME_PLATE_UNIT_ADDED then
+      watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+    end
+  end
+  assertEqual(plate.name:GetText(),"ott")
+  assertEqual(callbacks,0)
+end)
+case("Quest and castbar events filter the active surface without deferred timers",function()
+  local c=setup()
+  local quest=c.create("Frame","GossipFrame",nil)
+  local cast=c.create("Frame","CastingBarFrame",nil)
+  local q=quest:CreateFontString(); q.value="Heilig"
+  local a=cast:CreateFontString(); a.value="Gebet"
+  local callbacks=0
+  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  for _,watcher in ipairs(c.frames) do
+    if watcher.registered and watcher.registered.GOSSIP_SHOW then watcher.scripts.OnEvent(watcher,"GOSSIP_SHOW") end
+    if watcher.registered and watcher.registered.UNIT_SPELLCAST_START then watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","player") end
+  end
+  assertEqual(q:GetText(),"Teilig")
+  assertEqual(a:GetText(),"Debet")
+  assertEqual(callbacks,0)
+end)
+case("Reconstructed titles update synchronously on add and recycle with deferred timer API available",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks=0
+  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+  assert(plate.regions[1]:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not plate.regions[1]:IsShown())
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(plate.regions[1]:GetText(),"<Debet>")
+  assert(plate.regions[1]:IsShown())
+  assertEqual(callbacks,0)
+end)
+case("Immediate visible scan preserves protected and forbidden UI safety",function()
+  local c=setup()
+  local root=c.create("Frame",nil,UIParent)
+  root.IsProtected=function() return true end
+  local label=root:CreateFontString(); label.value="Gott"
+  _G.InCombatLockdown=function() return true end
+  assertEqual(c.wf.FilterVisibleNow(root),0)
+  assertEqual(label:GetText(),"Gott")
+  _G.InCombatLockdown=function() return false end
+  assert(c.wf.FilterVisibleNow(root)>0)
+  assertEqual(label:GetText(),"ott")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

@@ -3,8 +3,6 @@
 local WF = Wortfilter
 local hookedFrames = setmetatable({}, { __mode = "k" })
 local hookedMethods = setmetatable({}, { __mode = "k" })
-local pending = {}
-local scheduled = false
 
 local GROUPS = {
     units = {
@@ -77,19 +75,19 @@ local function safeObject(object)
     return ok and allowed == true
 end
 
-local function scan(object)
+local function scan(object, visibleOnly)
     if not safeObject(object) then return 0 end
-    local ok, count = pcall(WF.ScanFrame, object)
+    local ok, count = pcall(visibleOnly and WF.FilterVisibleNow or WF.ScanFrame, object)
     return ok and type(count) == "number" and count or 0
 end
 
-local function scanNames(frame, deferred, fieldsOnly)
+local function scanNames(frame, deferred, fieldsOnly, visibleOnly)
     if not safeObject(frame) then return 0 end
     local count, seen = 0, {}
     local function visit(region)
         if safeObject(region) and not seen[region] then
             seen[region]=true
-            if deferred then count=count+WF.QueueScanFrame(region) else count=count+scan(region) end
+            if deferred then count=count+WF.QueueScanFrame(region) else count=count+scan(region,visibleOnly) end
         end
     end
     if not fieldsOnly then visit(frame) end
@@ -100,14 +98,14 @@ local function scanNames(frame, deferred, fieldsOnly)
     return count
 end
 
-local function scanPlate(plate,deferred)
+local function scanPlate(plate,deferred,visibleOnly)
     if not safeObject(plate) then return 0 end
     local ok,unitFrame=pcall(function() return plate.UnitFrame end)
-    local count=scanNames(plate,deferred)
+    local count=scanNames(plate,deferred,false,visibleOnly)
     -- Outer traversal already includes the normal child tree. Explicit
     -- fields on the inner frame may be outside that tree.
     if ok and safeObject(unitFrame) and unitFrame~=plate then
-        count=count+scanNames(unitFrame,deferred,true)
+        count=count+scanNames(unitFrame,deferred,true,visibleOnly)
     end
     return count
 end
@@ -116,27 +114,32 @@ local function scanUnitPlate(unit)
     if type(unit)~="string" or not unit:match("^nameplate%d+$") then return false end
     if type(C_NamePlate)~="table" or type(C_NamePlate.GetNamePlateForUnit)~="function" then return false end
     local ok,plate=pcall(C_NamePlate.GetNamePlateForUnit,unit)
-    if ok and safeObject(plate) then scanPlate(plate,true); return true end
+    if ok then
+        if safeObject(plate) then scanPlate(plate,false,true) end
+        -- If the client knows this token but offers no accessible plate,
+        -- do not rescan all other units for a distant/forbidden unit.
+        return true
+    end
     return false
 end
 
 -- C_NamePlate only returns ordinary accessible plates; never ask for forbidden ones.
-local function scanPlates(deferred)
+local function scanPlates(deferred,visibleOnly)
     if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then return 0 end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
     if not ok or type(plates) ~= "table" then return 0 end
     local count = 0
     for _, plate in ipairs(plates) do
-        count=count+scanPlate(plate,deferred)
+        count=count+scanPlate(plate,deferred,visibleOnly)
     end
     return count
 end
 
 -- Also used by /wf scan and live rule changes, including frames outside UIParent.
-function WF.RefreshDisplaySurfaces(group,deferred)
+function WF.RefreshDisplaySurfaces(group,deferred,visibleOnly)
     local count, seen = 0, {}
     if group == nil or group == "all" or group == "plates" then
-        count = count + scanPlates(deferred)
+        count = count + scanPlates(deferred,visibleOnly)
     end
     for category, names in pairs(GROUPS) do
         if group == nil or group == "all" or group == category then
@@ -144,9 +147,9 @@ function WF.RefreshDisplaySurfaces(group,deferred)
                 local frame = _G[name]
                 if safeObject(frame) and not seen[frame] then
                     seen[frame] = true
-                    if category=="units" then count=count+scanNames(frame,deferred)
+                    if category=="units" then count=count+scanNames(frame,deferred,false,visibleOnly)
                     elseif deferred then count=count+WF.QueueScanFrame(frame)
-                    else count=count+scan(frame) end
+                    else count=count+scan(frame,visibleOnly) end
                 end
             end
         end
@@ -160,7 +163,7 @@ local function hookMethod(owner, key)
     if not installed then installed = {}; hookedMethods[owner] = installed end
     if installed[key] == owner[key] then return end
     local ok = pcall(hooksecurefunc, owner, key, function(frame)
-        if WF.IsEnabled() then scanNames(frame,true,true) end
+        if WF.IsEnabled() then scanNames(frame,false,true,true) end
     end)
     if ok then installed[key] = owner[key] end
 end
@@ -180,7 +183,7 @@ function WF.RegisterDisplayHooks()
             if safeObject(frame) and not hookedFrames[frame] then
                 local ok = pcall(function()
                     if type(frame.HookScript) ~= "function" then return false end
-                    frame:HookScript("OnShow", function(shown) if WF.IsEnabled() then scanNames(shown,true) end end)
+                    frame:HookScript("OnShow", function(shown) if WF.IsEnabled() then scanNames(shown,false,false,true) end end)
                     return true
                 end)
                 if ok and type(frame.HookScript) == "function" then hookedFrames[frame] = true end
@@ -189,23 +192,19 @@ function WF.RegisterDisplayHooks()
     end
 end
 
-local function flush()
-    scheduled = false
-    local groups = pending
-    pending = {}
-    if not WF.IsEnabled() then return end
-    if groups.all then WF.RefreshDisplaySurfaces("all",true); return end
-    for group in pairs(groups) do WF.RefreshDisplaySurfaces(group,true) end
+local function request(group)
+    if WF.IsEnabled() then WF.RefreshDisplaySurfaces(group,false,true) end
 end
 
-local function request(group)
-    pending[group] = true
-    if scheduled then return end
-    scheduled = true
-    if C_Timer and type(C_Timer.After) == "function" then
-        if pcall(C_Timer.After, 0.05, flush) then return end
-    end
-    flush()
+local unitFrames={
+    player={"PlayerFrame"}, target={"TargetFrame","TargetFrameToT"},
+    focus={"FocusFrame","FocusFrameToT"}, pet={"PetFrame"},
+}
+local function scanKnownUnit(unit)
+    local names=unitFrames[unit]
+    if not names then return false end
+    for _,name in ipairs(names) do scanNames(_G[name],false,false,true) end
+    return true
 end
 
 if type(CreateFrame) == "function" then
@@ -223,6 +222,9 @@ if type(CreateFrame) == "function" then
             if not scanUnitPlate(unit) then request("plates") end
             return
         end
+        if event=="PLAYER_TARGET_CHANGED" then scanKnownUnit("target"); return end
+        if event=="PLAYER_FOCUS_CHANGED" then scanKnownUnit("focus"); return end
+        if event=="UNIT_NAME_UPDATE" and type(unit)=="string" and scanKnownUnit(unit) then return end
         request(group)
     end)
 end

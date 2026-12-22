@@ -51,7 +51,7 @@ local function attachOnShow(frame)
     if not frame or hookedFrames[frame] then return end
     if type(frame.HookScript) ~= "function" then return end
     local ok = pcall(frame.HookScript, frame, "OnShow", function(shown)
-        if WF.IsEnabled() then WF.QueueScanFrame(shown) end
+        if WF.IsEnabled() then WF.FilterVisibleNow(shown) end
     end)
     if ok then hookedFrames[frame] = true end
 end
@@ -93,28 +93,16 @@ function WF.RegisterAbilityHooks()
     hookKnownFrames()
 end
 
-local pending, scheduled = {}, false
-local function queue(frame)
-    if frame then WF.QueueScanFrame(frame) end
-end
-local function flush()
-    scheduled=false
-    local work=pending; pending={}
+local function filterAbilityNow(frame)
     if not WF.IsEnabled() then return end
-    if work.all then
-        for _,name in ipairs(TOOLTIP_NAMES) do queue(_G[name]) end
-        for _,name in ipairs(ABILITY_FRAME_NAMES) do queue(_G[name]) end
-    else
-        for frame in pairs(work) do queue(frame) end
+    if frame then WF.FilterVisibleNow(frame); return end
+    local seen={}
+    for _,names in ipairs({TOOLTIP_NAMES,ABILITY_FRAME_NAMES}) do
+        for _,name in ipairs(names) do
+            local root=_G[name]
+            if root and not seen[root] then seen[root]=true; WF.FilterVisibleNow(root) end
+        end
     end
-end
-local function scheduleScan(frame)
-    if not WF.IsEnabled() then return end
-    pending[frame or "all"]=true
-    if scheduled then return end
-    scheduled=true
-    if C_Timer and type(C_Timer.After)=="function" and pcall(C_Timer.After,0.05,flush) then return end
-    flush()
 end
 
 if type(CreateFrame) == "function" then
@@ -134,17 +122,17 @@ if type(CreateFrame) == "function" then
         end
         if event=="UNIT_SPELLCAST_START" or event=="UNIT_SPELLCAST_CHANNEL_START" then
             if unit=="player" or unit==nil then
-                if CastingBarFrame then scheduleScan(CastingBarFrame) end
-                if PlayerCastingBarFrame then scheduleScan(PlayerCastingBarFrame) end
+                if CastingBarFrame then filterAbilityNow(CastingBarFrame) end
+                if PlayerCastingBarFrame then filterAbilityNow(PlayerCastingBarFrame) end
             elseif unit=="pet" then
-                if PetCastingBarFrame then scheduleScan(PetCastingBarFrame) end
+                if PetCastingBarFrame then filterAbilityNow(PetCastingBarFrame) end
             elseif unit=="target" then
-                if TargetFrameSpellBar then scheduleScan(TargetFrameSpellBar) end
+                if TargetFrameSpellBar then filterAbilityNow(TargetFrameSpellBar) end
             elseif unit=="focus" then
-                if FocusFrameSpellBar then scheduleScan(FocusFrameSpellBar) end
+                if FocusFrameSpellBar then filterAbilityNow(FocusFrameSpellBar) end
             end
             -- Nearby casts are handled by their text hooks; no global rescan.
-        elseif event~="ADDON_LOADED" then scheduleScan() end
+        elseif event~="ADDON_LOADED" then filterAbilityNow() end
     end)
 end
 WF.RegisterAbilityHooks()
