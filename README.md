@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.1 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.1 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.2 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.2 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -121,6 +121,8 @@ Die maschinenlesbare [WoW-Filter-next-steps.json](WoW-Filter-next-steps.json) en
 
 Version 0.7.1 implementiert CP-002 (LRU) und CP-003 (konservative Schnellprüfung): häufig benötigte Texte bleiben bei Kapazitätsdruck im Cache, und rein numerische Texte können ohne Lua-Ersetzungen durchgereicht werden, wenn jede aktive Regel nachweislich einen ASCII-Buchstaben erfordert. Unbekannte oder numerisch relevante persönliche Muster deaktivieren diesen Schnellpfad automatisch. Keine Änderung der Filterreihenfolge, gespeicherten Regeln oder synchronen Anzeigewege.
 
+Version 0.7.2 (CP-005/006/007) zentralisiert die OnShow-Registrierung, hält je FontString den letzten erfolgreichen Regelstand und verarbeitet überlappende sichtbare Wurzeln in einem gemeinsamen synchronen Durchlauf. Abgesetzte Namens-/Untertitelfelder werden explizit mit aufgenommen. Ein späterer separater Callback wird nicht anhand eines Zeitstempels übersprungen; der abschließende Show-Posthook bleibt absichtlich erhalten, da nach OnShow native/weitere AddOn-Schreibvorgänge erfolgen können. Schutzstatus wird bei erforderlichen Schreibvorgängen aktuell geprüft. /wf perf enthält Zähler für unveränderte Regionen, redundante Wurzeln und OnShow-Registrierungen.
+
 ## Renderzeit-Ziel ab 0.7.0
 
 Ziel: keine ungefilterten Originaltexte in sichtbaren, unterstützten UI-Pfaden. Chatfilter transformieren vor der Weitergabe. Zugängliche Textsetter werden synchron nach dem ursprünglichen Setter korrigiert; Show/SetShown und unterstützte OnShow-Handler, Namens-/Quest-/UI-Ereignisse, aktive Castbars und rekonstruierte Titel laufen ohne Timerverzögerung. Einmaliger Startscan und Regeländerungen prüfen erreichbare sichtbare Teilbäume unmittelbar. Cache und gezielte Unit-Verarbeitung bleiben aktiv. Nur die zusätzliche Erkennung sonst unbemerkter nativer Änderungen nutzt die begrenzte Hintergrundqueue.
@@ -170,7 +172,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 107 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 112 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.1",
+  "current_version": "0.7.2",
   "target_version": "0.8.0",
   "updated": "2026-12-22",
   "requirements": {
@@ -113,10 +113,15 @@
         "scripts/check_next_steps.py",
         ".github/workflows/smoke.yml"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
       }
     },
     {
@@ -137,10 +142,15 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
       }
     },
     {
@@ -161,10 +171,15 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
       }
     },
     {
@@ -214,11 +229,12 @@
         "Wortfilter/Wortfilter_Surfaces.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "One shared OnShow handler per object; Show/SetShown posthooks retained as a distinct final check, because later writes within the original call cannot be proven absent."
     },
     {
       "id": "CP-006",
@@ -238,11 +254,12 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Per-region revision and successful rendered output, no persistent protection-approval cache. Re-evaluate native changes; failed writes are not marked successful."
     },
     {
       "id": "CP-007",
@@ -264,11 +281,12 @@
         "Wortfilter/Wortfilter_Surfaces.lua",
         "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured."
     },
     {
       "id": "CP-008",
@@ -475,12 +493,12 @@
     }
   ],
   "progress": {
-    "implemented": 3,
-    "verified": 0,
+    "implemented": 6,
+    "verified": 3,
     "total": 15,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 107
+    "regression_cases": 112
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",

@@ -2,7 +2,6 @@
 -- Never override C_Spell, spell IDs, action buttons' secure attributes or casting APIs.
 local WF = Wortfilter
 local registeredTooltipTypes = {}
-local hookedFrames = setmetatable({}, { __mode = "k" })
 
 local TOOLTIP_TYPES = {
     "Spell", "UnitAura", "Aura", "Item", "Action", "Unit", "Object",
@@ -48,12 +47,7 @@ function WF.RefreshAbilityText(frame)
 end
 
 local function attachOnShow(frame)
-    if not frame or hookedFrames[frame] then return end
-    if type(frame.HookScript) ~= "function" then return end
-    local ok = pcall(frame.HookScript, frame, "OnShow", function(shown)
-        if WF.IsEnabled() then WF.FilterVisibleNow(shown) end
-    end)
-    if ok then hookedFrames[frame] = true end
+    if frame then WF.RegisterVisibilityRoot(frame) end
 end
 
 local function hookKnownFrames()
@@ -96,13 +90,14 @@ end
 local function filterAbilityNow(frame)
     if not WF.IsEnabled() then return end
     if frame then WF.FilterVisibleNow(frame); return end
-    local seen={}
+    local roots={}
     for _,names in ipairs({TOOLTIP_NAMES,ABILITY_FRAME_NAMES}) do
         for _,name in ipairs(names) do
             local root=_G[name]
-            if root and not seen[root] then seen[root]=true; WF.FilterVisibleNow(root) end
+            if root then roots[#roots+1]=root end
         end
     end
+    WF.FilterVisibleRootsNow(roots)
 end
 
 if type(CreateFrame) == "function" then

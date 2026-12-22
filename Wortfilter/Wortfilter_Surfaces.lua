@@ -1,7 +1,6 @@
 -- Additional local text surfaces. Only scan actual, accessible display widgets.
 -- No global UnitName/GetUnitName overrides, CVar changes, secure attributes or polling.
 local WF = Wortfilter
-local hookedFrames = setmetatable({}, { __mode = "k" })
 local hookedMethods = setmetatable({}, { __mode = "k" })
 
 local GROUPS = {
@@ -81,7 +80,26 @@ local function scan(object, visibleOnly)
     return ok and type(count) == "number" and count or 0
 end
 
+local function collectNameFields(frame,roots)
+    if not safeObject(frame) then return end
+    for _,key in ipairs(NAME_FIELDS) do
+        local ok,region=pcall(function() return frame[key] end)
+        if ok and safeObject(region) then roots[#roots+1]=region end
+    end
+end
+
+local function collectNames(frame,roots,fieldsOnly)
+    if not safeObject(frame) then return end
+    if not fieldsOnly then roots[#roots+1]=frame end
+    collectNameFields(frame,roots)
+end
+
 local function scanNames(frame, deferred, fieldsOnly, visibleOnly)
+    if visibleOnly and not deferred then
+        local roots={}
+        collectNames(frame,roots,fieldsOnly)
+        return WF.FilterVisibleRootsNow(roots)
+    end
     if not safeObject(frame) then return 0 end
     local count, seen = 0, {}
     local function visit(region)
@@ -98,8 +116,20 @@ local function scanNames(frame, deferred, fieldsOnly, visibleOnly)
     return count
 end
 
+local function collectPlate(plate,roots)
+    if not safeObject(plate) then return end
+    collectNames(plate,roots,false)
+    local ok,unitFrame=pcall(function() return plate.UnitFrame end)
+    if ok and unitFrame~=plate then collectNames(unitFrame,roots,false) end
+end
+
 local function scanPlate(plate,deferred,visibleOnly)
     if not safeObject(plate) then return 0 end
+    if visibleOnly and not deferred then
+        local roots={}
+        collectPlate(plate,roots)
+        return WF.FilterVisibleRootsNow(roots)
+    end
     local ok,unitFrame=pcall(function() return plate.UnitFrame end)
     local count=scanNames(plate,deferred,false,visibleOnly)
     -- Outer traversal already includes the normal child tree. Explicit
@@ -137,6 +167,27 @@ end
 
 -- Also used by /wf scan and live rule changes, including frames outside UIParent.
 function WF.RefreshDisplaySurfaces(group,deferred,visibleOnly)
+    if visibleOnly and not deferred then
+        local roots={}
+        if group==nil or group=="all" or group=="plates" then
+            if type(C_NamePlate)=="table" and type(C_NamePlate.GetNamePlates)=="function" then
+                local ok,plates=pcall(C_NamePlate.GetNamePlates)
+                if ok and type(plates)=="table" then
+                    for _,plate in ipairs(plates) do collectPlate(plate,roots) end
+                end
+            end
+        end
+        for category,names in pairs(GROUPS) do
+            if group==nil or group=="all" or group==category then
+                for _,name in ipairs(names) do
+                    local frame=_G[name]
+                    if category=="units" then collectNames(frame,roots,false)
+                    elseif safeObject(frame) then roots[#roots+1]=frame end
+                end
+            end
+        end
+        return WF.FilterVisibleRootsNow(roots)
+    end
     local count, seen = 0, {}
     if group == nil or group == "all" or group == "plates" then
         count = count + scanPlates(deferred,visibleOnly)
@@ -180,14 +231,7 @@ function WF.RegisterDisplayHooks()
     for _, names in pairs(GROUPS) do
         for _, name in ipairs(names) do
             local frame = _G[name]
-            if safeObject(frame) and not hookedFrames[frame] then
-                local ok = pcall(function()
-                    if type(frame.HookScript) ~= "function" then return false end
-                    frame:HookScript("OnShow", function(shown) if WF.IsEnabled() then scanNames(shown,false,false,true) end end)
-                    return true
-                end)
-                if ok and type(frame.HookScript) == "function" then hookedFrames[frame] = true end
-            end
+            if safeObject(frame) then WF.RegisterVisibilityRoot(frame,collectNameFields) end
         end
     end
 end
@@ -203,7 +247,9 @@ local unitFrames={
 local function scanKnownUnit(unit)
     local names=unitFrames[unit]
     if not names then return false end
-    for _,name in ipairs(names) do scanNames(_G[name],false,false,true) end
+    local roots={}
+    for _,name in ipairs(names) do collectNames(_G[name],roots,false) end
+    WF.FilterVisibleRootsNow(roots)
     return true
 end
 

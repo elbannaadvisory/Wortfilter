@@ -1,4 +1,4 @@
--- Wortfilter 0.7.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.2 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -9,6 +9,8 @@ local MAX_REPLACEMENT_BYTES = 320
 local rawTexts = setmetatable({}, { __mode = "k" })
 local renderedTexts = setmetatable({}, { __mode = "k" })
 local ignoredFontStrings = setmetatable({}, { __mode = "k" })
+local appliedRevision = setmetatable({}, { __mode = "k" })
+local ruleRevision = 0
 local originalSetText
 local internalWrite = false
 local initialized = false
@@ -16,8 +18,9 @@ local compiledRules, numericFastPath
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0}
 local function invalidateRules()
+    ruleRevision=ruleRevision+1
     compiledRules, numericFastPath = nil, false
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
     cacheHead, cacheTail = nil, nil
@@ -85,6 +88,7 @@ end
 local function forgetText(region)
     rawTexts[region] = nil
     renderedTexts[region] = nil
+    appliedRevision[region] = nil
 end
 
 local function echo(message)
@@ -215,47 +219,51 @@ function WF.IgnoreFontString(fontString)
     if fontString then ignoredFontStrings[fontString] = true end
 end
 
+-- CP-006: reuse a region's own successful result, independently of LRU
+-- eviction. An actual native write can change the value at any time.
+local function applyText(fontString, original, current)
+    local translated
+    if appliedRevision[fontString]==ruleRevision and rawTexts[fontString]==original then
+        translated=renderedTexts[fontString]
+        if translated~=nil then performance.unchanged=performance.unchanged+1 end
+    end
+    if translated==nil then translated=WF.Replace(original) end
+    rawTexts[fontString]=original
+    -- Do not mark an unsuccessful or disallowed write as filtered.
+    renderedTexts[fontString],appliedRevision[fontString]=current,nil
+    if translated==current then
+        renderedTexts[fontString],appliedRevision[fontString]=translated,ruleRevision
+        return
+    end
+    if not originalSetText or not accessible(fontString) then return end
+    internalWrite=true
+    local ok=pcall(originalSetText,fontString,translated)
+    internalWrite=false
+    if ok then renderedTexts[fontString],appliedRevision[fontString]=translated,ruleRevision end
+end
+
 local function catchSetText(fontString, original)
     if internalWrite or ignoredFontStrings[fontString] then return end
     if not safeString(original) then forgetText(fontString); return end
     if not WF.IsEnabled() then
-        -- Keep only current, safe originals for subsequent user re-enabling.
-        rawTexts[fontString], renderedTexts[fontString] = original, original
+        rawTexts[fontString],renderedTexts[fontString]=original,original
+        appliedRevision[fontString]=ruleRevision
         return
     end
-    local translated = WF.Replace(original)
-    -- Most writes do not match. Avoid walking protected-frame ancestry unless
-    -- an actual write is needed; never write a forbidden/protected region.
-    rawTexts[fontString], renderedTexts[fontString] = original, original
-    if translated == original or not originalSetText then return end
-    if not accessible(fontString) then forgetText(fontString); return end
-    internalWrite = true
-    local ok = pcall(originalSetText, fontString, translated)
-    internalWrite = false
-    if ok then renderedTexts[fontString] = translated end
+    applyText(fontString,original,original)
 end
 
-local function inspectFontString(fontString)
-    if ignoredFontStrings[fontString] or not accessible(fontString) then return end
-    local ok, current = pcall(fontString.GetText, fontString)
-    if not ok or not safeString(current) then
-        forgetText(fontString)
+local function inspectFontString(fontString, checked)
+    if ignoredFontStrings[fontString] or (not checked and not accessible(fontString)) then return end
+    local ok,current=pcall(fontString.GetText,fontString)
+    if not ok or not safeString(current) then forgetText(fontString); return end
+    local previous=rawTexts[fontString]
+    if appliedRevision[fontString]==ruleRevision and current==renderedTexts[fontString] then
+        performance.unchanged=performance.unchanged+1
         return
     end
-    -- Compare with the last actual rendering, not with the current rule set.
-    -- Recycled nameplates and tooltips can be updated by native code.
-    local previous = rawTexts[fontString]
-    if previous == nil or (current ~= previous and current ~= renderedTexts[fontString]) then
-        rawTexts[fontString] = current
-    end
-    local translated = WF.Replace(rawTexts[fontString])
-    renderedTexts[fontString] = current
-    if current ~= translated and originalSetText then
-        internalWrite = true
-        local written = pcall(originalSetText, fontString, translated)
-        internalWrite = false
-        if written then renderedTexts[fontString] = translated end
-    end
+    if previous==nil or (current~=previous and current~=renderedTexts[fontString]) then previous=current end
+    applyText(fontString,previous,current)
 end
 
 -- Visible-only traversal is used automatically. Explicit manual scans can
@@ -273,34 +281,45 @@ end
 -- per shared method table; never modify a protected frame's script/attributes.
 local visibilityMethods=setmetatable({}, {__mode="k"})
 local visibilitySeen=setmetatable({}, {__mode="k"})
+local visibilityScript=setmetatable({}, {__mode="k"})
+local visibilityExtras=setmetatable({}, {__mode="k"})
 local function onShown(shown)
     if not WF.IsEnabled() or ignoredFontStrings[shown] or not visible(shown) then return end
     performance.showEvents=performance.showEvents+1
-    -- Do not enqueue a visibility-critical change for a later frame.
-    WF.FilterVisibleNow(shown)
+    local roots={shown}
+    local extras=visibilityExtras[shown]
+    if extras then pcall(extras,shown,roots) end
+    WF.FilterVisibleRootsNow(roots)
 end
-local function registerVisibilityHooks(object)
-    if visibilitySeen[object] or type(hooksecurefunc)~="function" then return end
+
+-- CP-005: one OnShow handler per frame across all modules. Shared
+-- Show/SetShown posthooks remain a final check because native/third-party
+-- code can write after OnShow but before returning to the caller.
+local function registerVisibilityHooks(object, checked)
+    if type(hooksecurefunc)~="function" then return end
+    if not checked and not accessible(object) then return end
+    if not visibilityScript[object] and type(object.HookScript)=="function" then
+        local ok,installed=pcall(function()
+            if type(object.HasScript)=="function" and not object:HasScript("OnShow") then return false end
+            object:HookScript("OnShow",onShown)
+            return true
+        end)
+        if ok and installed then
+            visibilityScript[object]=true
+            performance.visibilityHooks=performance.visibilityHooks+1
+        end
+    end
+    if visibilitySeen[object] then return end
     visibilitySeen[object]=true
     local ok,methods=pcall(function()
         local meta=getmetatable(object)
         if type(meta)=="table" and type(meta.__index)=="table" then return meta.__index end
     end)
-    if not ok then return end
-    -- OnShow also catches an inherited visibility transition or a native
-    -- show path, where the normal Lua Show method may not be called.
-    pcall(function()
-        if accessible(object) and type(object.HookScript)=="function"
-            and (type(object.HasScript)~="function" or object:HasScript("OnShow")) then
-            object:HookScript("OnShow",onShown)
-        end
-    end)
-    if not methods or visibilityMethods[methods] then return end
+    if not ok or not methods or visibilityMethods[methods] then return end
     visibilityMethods[methods]=true
     if type(methods.Show)=="function" then pcall(hooksecurefunc,methods,"Show",onShown) end
     if type(methods.SetShown)=="function" then
         pcall(hooksecurefunc,methods,"SetShown",function(shown,isShown)
-            if safeString(isShown) then return end
             if type(issecretvalue)=="function" then
                 local readable,secret=pcall(issecretvalue,isShown)
                 if not readable or secret then return end
@@ -310,8 +329,22 @@ local function registerVisibilityHooks(object)
     end
 end
 
+function WF.RegisterVisibilityRoot(object, extras)
+    if not object or not accessible(object) then return end
+    if type(extras)=="function" then visibilityExtras[object]=extras end
+    registerVisibilityHooks(object,true)
+end
+
 local function newScan(root, visibleOnly)
     return {root=root, stack={root}, seen={}, processed=0, visibleOnly=visibleOnly}
+end
+
+local function appendChildren(stack,ok,...)
+    if not ok then return end
+    for i=1,select("#",...) do
+        local child=select(i,...)
+        if child~=nil then stack[#stack+1]=child end
+    end
 end
 
 local function scanStep(job)
@@ -321,11 +354,15 @@ local function scanStep(job)
     if #job.stack == 0 or (not job.visibleOnly and job.processed >= FONTSTRING_SCAN_LIMIT) then return false end
     local frame = job.stack[#job.stack]
     job.stack[#job.stack] = nil
-    job.processed = job.processed+1
-    performance.objects = performance.objects+1
-    if not job.seen[frame] and accessible(frame) then
-        job.seen[frame] = true
-        registerVisibilityHooks(frame)
+    if job.seen[frame] then
+        performance.duplicateRoots=performance.duplicateRoots+1
+        return #job.stack>0 and (job.visibleOnly or job.processed<FONTSTRING_SCAN_LIMIT)
+    end
+    job.seen[frame]=true
+    job.processed=job.processed+1
+    performance.objects=performance.objects+1
+    if accessible(frame) then
+        registerVisibilityHooks(frame,true)
         if job.visibleOnly and not visible(frame) then
             return #job.stack>0
         end
@@ -333,16 +370,10 @@ local function scanStep(job)
             if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
         end)
         if okType and objectType == "FontString" then
-            pcall(inspectFontString,frame)
+            pcall(inspectFontString,frame,true)
         else
-            for _, method in ipairs({"GetChildren","GetRegions"}) do
-                if type(frame[method]) == "function" then
-                    local result = {pcall(frame[method],frame)}
-                    if table.remove(result,1) then
-                        for _, child in ipairs(result) do job.stack[#job.stack+1]=child end
-                    end
-                end
-            end
+            if type(frame.GetChildren)=="function" then appendChildren(job.stack,pcall(frame.GetChildren,frame)) end
+            if type(frame.GetRegions)=="function" then appendChildren(job.stack,pcall(frame.GetRegions,frame)) end
         end
     end
     return #job.stack > 0 and (job.visibleOnly or job.processed < FONTSTRING_SCAN_LIMIT)
@@ -358,17 +389,33 @@ function WF.ScanFrame(root)
 end
 
 local immediateRoots=setmetatable({}, {__mode="k"})
-function WF.FilterVisibleNow(root)
-    if not originalSetText or not WF.IsEnabled() or not root
-        or not accessible(root) or not visible(root) or immediateRoots[root] then return 0 end
-    immediateRoots[root]=true
+-- CP-007: multiple explicit roots share one visited set, including detached
+-- name/subtitle regions and overlapping trees. Only this call is deduplicated.
+function WF.FilterVisibleRootsNow(roots)
+    if not originalSetText or not WF.IsEnabled() or type(roots)~="table" then return 0 end
+    local job={stack={},seen={},processed=0,visibleOnly=true}
+    local active={}
+    for i=#roots,1,-1 do
+        local root=roots[i]
+        if root and not immediateRoots[root] and accessible(root) and visible(root) then
+            immediateRoots[root]=true
+            active[#active+1]=root
+            job.stack[#job.stack+1]=root
+        else
+            performance.duplicateRoots=performance.duplicateRoots+1
+        end
+    end
+    if #job.stack==0 then return 0 end
     performance.immediate=performance.immediate+1
     local start=type(debugprofilestop)=="function" and debugprofilestop() or nil
-    local job=newScan(root,true)
     local ok=pcall(function() while scanStep(job) do end end)
-    immediateRoots[root]=nil
+    for _,root in ipairs(active) do immediateRoots[root]=nil end
     if start then performance.maxImmediateMs=math.max(performance.maxImmediateMs,debugprofilestop()-start) end
     return ok and job.processed or 0
+end
+
+function WF.FilterVisibleNow(root)
+    return WF.FilterVisibleRootsNow({root})
 end
 
 local jobs, jobRoots, pumpScheduled = {}, {}, false
@@ -722,7 +769,9 @@ local function slash(message)
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs))
         echo("Einblendungen: " .. performance.showEvents .. "; Nachprüfungen: " .. performance.reconciliations
             .. "; Queue-Überlauf: " .. performance.overflow .. "; Sofortprüfungen: " .. performance.immediate
-            .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs))
+            .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs)
+            .. "; Unverändert: " .. performance.unchanged .. "; Duplikate: " .. performance.duplicateRoots
+            .. "; OnShow-Hooks: " .. performance.visibilityHooks)
     elseif command == "scan" then
         echo("UI-Textobjekte überprüft: " .. tostring(WF.ScanFonts()))
     elseif command == "" or command == "ui" then

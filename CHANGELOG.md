@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 – Zentrale synchrone Anzeigeverarbeitung (CP-005, CP-006, CP-007)
+
+- Ein zentraler OnShow-Handler je Frame; Ability- und Surface-Module registrieren gemeinsam, einschließlich externer Namensfelder.
+- Objektbezogener Regelstand und zuletzt erfolgreich berechnetes Ergebnis; unveränderte Texte vermeiden erneute Regelberechnung, auch nach LRU-Verdrängung.
+- Mehrere sichtbare Wurzeln in einem gemeinsamen synchronen Durchlauf; doppelte Nachfahren nur einmal besuchen. Keine zeitbasierte Deduplizierung unabhängiger Aktualisierungen.
+- Aktuelle Schutzprüfung vor notwendigen Schreibzugriffen; keine Timer für Sichtbarkeitsereignisse. Fünf zusätzliche Regressionstests.
+
 ## 0.7.1 – Performance-Grundlagen (CP-001, CP-002, CP-003)
 
 - Maschinenlesbare Next-Steps-Roadmap mit allen 13 Architektur-Befunden und CP-Abhängigkeiten; CI-Strukturprüfung.

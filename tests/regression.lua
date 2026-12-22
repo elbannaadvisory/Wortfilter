@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.1")
+  assertEqual(c.wf.VERSION,"0.7.2")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1525,6 +1525,108 @@ case("Numeric fast path respects literal rules and sequential replacements witho
   assertEqual(label:GetText(),"20")
   c.wf.SetEnabled(true)
   assertEqual(label:GetText(),"Test")
+end)
+
+case("WF.RegisterVisibilityRoot centralizes OnShow registration across abilities surfaces and discovery",function()
+  local c=setup()
+  local tip=c.create("Frame","GameTooltip",nil)
+  local installed=0
+  tip.HookScript=function(self,event,callback)
+    assertEqual(event,"OnShow"); installed=installed+1; self.scripts[event]=callback
+  end
+  local label=tip:CreateFontString()
+  label.value="Gott"
+  local detached=c.create("Frame",nil,nil):CreateFontString()
+  detached.value="Seele"; tip.subtitleText=detached
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RegisterAbilityHooks(); c.wf.RegisterDisplayHooks()
+  assertEqual(installed,1)
+  tip.scripts.OnShow(tip)
+  assertEqual(label:GetText(),"ott")
+  assertEqual(detached:GetText(),"Meele")
+  -- A native write after a prior callback must not be hidden by time dedup.
+  label.value="Gebet"
+  tip:Show()
+  assertEqual(label:GetText(),"Debet")
+end)
+case("WF.FilterVisibleRootsNow visits overlapping trees and detached fields once per transaction",function()
+  local c=setup()
+  local outer=c.create("Frame",nil,UIParent)
+  local inner=c.create("Frame",nil,outer)
+  local label=inner:CreateFontString()
+  label.value="Gott"
+  local detached=c.create("Frame",nil,nil):CreateFontString()
+  detached.value="Seele"
+  local reads=0
+  local getter=label.GetText
+  label.GetText=function(self) reads=reads+1; return getter(self) end
+  local callbacks=0
+  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  assertEqual(c.wf.FilterVisibleRootsNow({outer,inner,label,detached,outer}),4)
+  assertEqual(reads,1)
+  assertEqual(label.value,"ott"); assertEqual(detached.value,"Meele")
+  label.value="Heilig"
+  c.wf.FilterVisibleRootsNow({outer,inner})
+  assertEqual(label.value,"Teilig"); assertEqual(reads,2)
+  assertEqual(callbacks,0)
+end)
+case("Region revision avoids repeated rule evaluation even after LRU eviction and handles native recycling",function()
+  local c=setup()
+  local label=UIParent:CreateFontString()
+  label:SetText("Gott stable")
+  for i=1,3000 do c.wf.Replace("Gott cold "..i) end
+  c.slash("perf")
+  local before=tonumber(c.messages[#c.messages-2]:match("Musteraufrufe: (%d+)"))
+  for i=1,1000 do
+    label:SetText("Gott stable")
+    c.wf.FilterVisibleNow(label)
+  end
+  c.slash("perf")
+  local after=tonumber(c.messages[#c.messages-2]:match("Musteraufrufe: (%d+)"))
+  assertEqual(after,before)
+  label.value="Gebet"
+  c.wf.FilterVisibleNow(label)
+  assertEqual(label:GetText(),"Debet")
+  assert(c.wf.UpdateRule(6,{pattern="[Gg]ebet",replacement="Eigen",usePattern=true}))
+  assertEqual(label:GetText(),"Eigen")
+  c.wf.SetEnabled(false); assertEqual(label:GetText(),"Gebet")
+  c.wf.SetEnabled(true); assertEqual(label:GetText(),"Eigen")
+end)
+case("Region revision never caches a failed protected write as filtered",function()
+  local c=setup()
+  local root=c.create("Frame",nil,UIParent)
+  local label=root:CreateFontString()
+  root.IsProtected=function() return true end
+  _G.InCombatLockdown=function() return true end
+  label:SetText("Gott")
+  assertEqual(label:GetText(),"Gott")
+  _G.InCombatLockdown=function() return false end
+  c.wf.FilterVisibleNow(root)
+  assertEqual(label:GetText(),"ott")
+  _G.InCombatLockdown=function() return true end
+  label:SetText("Gott")
+  assertEqual(label:GetText(),"Gott")
+  _G.InCombatLockdown=function() return false end
+  c.wf.FilterVisibleNow(root)
+  assertEqual(label:GetText(),"ott")
+end)
+case("Shared nameplate traversal filters nested and detached subtitle fields only once",function()
+  local c=setup()
+  local p=c.create("Frame",nil,nil)
+  local u=c.create("Frame",nil,p); p.UnitFrame=u
+  local label=u:CreateFontString(); u.name=label; p.name=label
+  label.value="Gott"
+  local detached=c.create("Frame",nil,nil):CreateFontString()
+  detached.value="Heilig"; u.subtitleText=detached
+  local reads=0
+  local getter=label.GetText
+  label.GetText=function(self) reads=reads+1; return getter(self) end
+  _G.C_NamePlate={GetNamePlates=function() return {p,p} end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces("plates",false,true)
+  assertEqual(reads,1)
+  assertEqual(label.value,"ott"); assertEqual(detached.value,"Teilig")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
