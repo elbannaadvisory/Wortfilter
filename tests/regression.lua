@@ -541,7 +541,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.4.0")
+  assertEqual(c.wf.VERSION,"0.4.1")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,3)
@@ -761,6 +761,62 @@ case("Tooltip processor includes unit object quest and achievement types when av
     callbacks[i](tip)
     assertEqual(line:GetText(),"ott")
   end
+end)
+
+case("Nameplate outer subtitle sibling is filtered and restored without touching brackets",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  local unit=c.create("Frame",nil,plate)
+  plate.UnitFrame=unit
+  unit.name=unit:CreateFontString()
+  unit.name.value="Wächter"
+  local subtitle=plate:CreateFontString()
+  subtitle.value="<Heiliger Wächter>"
+  _G.C_NamePlate={GetNamePlates=function() return {plate} end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces("plates")
+  assertEqual(unit.name:GetText(),"Wächter")
+  assertEqual(subtitle:GetText(),"<Teiliger Wächter>")
+  c.wf.SetEnabled(false)
+  assertEqual(subtitle:GetText(),"<Heiliger Wächter>")
+end)
+case("Nameplate explicit subtitle field and late UNIT_NAME_UPDATE are scanned",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  local unit=c.create("Frame",nil,plate)
+  plate.UnitFrame=unit
+  local subtitle=unit:CreateFontString()
+  -- Model an exposed FontString not returned by the normal region walk.
+  unit.regions={}
+  unit.subtitleText=subtitle
+  subtitle.value="<Gebetsmeister>"
+  _G.C_NamePlate={GetNamePlates=function() return {plate} end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces("plates")
+  assertEqual(subtitle:GetText(),"<Debetsmeister>")
+  subtitle.value="<Diener Gottes>"
+  for _,frame in ipairs(c.frames) do
+    if frame.registered and frame.registered.NAME_PLATE_UNIT_ADDED then
+      frame.scripts.OnEvent(frame,"UNIT_NAME_UPDATE","nameplate1")
+    end
+  end
+  assertEqual(subtitle:GetText(),"<Diener ottes>")
+end)
+case("Name and subtitle combined in one region retain brackets and line breaks",function()
+  local c=setup()
+  local plate=c.create("Frame",nil,nil)
+  local unit=c.create("Frame",nil,plate)
+  plate.UnitFrame=unit
+  local name=unit:CreateFontString()
+  unit.name=name
+  name.value="Wächter\n<Segen>"
+  _G.C_NamePlate={GetNamePlates=function() return {plate} end}
+  dofile("Wortfilter/Wortfilter_Surfaces.lua")
+  c.wf.RefreshDisplaySurfaces("plates")
+  assertEqual(name:GetText(),"Wächter\n<Wegen>")
+  name.value="Wächter\n<Gebet>"
+  c.wf.RefreshDisplaySurfaces("plates")
+  assertEqual(name:GetText(),"Wächter\n<Debet>")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

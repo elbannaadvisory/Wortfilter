@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 – Untertitel auf Namensplaketten
+
+- Äußere Nameplate-Frames zusätzlich zu UnitFrame scannen; getrennte zugängliche Titel-/Untertitel-FontStrings berücksichtigen.
+- Nameplates bei UNIT_NAME_UPDATE sowie weiteren Einheitenereignissen erneut prüfen.
+- Optionale Titel-Posthooks nur bei verfügbarer Client-Methode; keine Änderung geschützter oder nativer 3D-Texte.
+- Drei Regressionstests für separate und kombinierte Untertitel, spitze Klammern und Wiederherstellung; persönliche Regeln unverändert.
+
 ## 0.4.0 – Erweiterte Namens- und Textoberflächen
 
 - Neues Display-Modul für zugängliche Nameplates, Einheitenrahmen, NPC-Dialoge, Quests, Händler, Karten und weitere dynamische Anzeigen.

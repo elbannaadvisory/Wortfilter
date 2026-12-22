@@ -60,7 +60,12 @@ local EVENTS = {
     ZONE_CHANGED_INDOORS="social", PLAYER_ENTERING_WORLD="all",
     PLAYER_REGEN_ENABLED="all", ADDON_LOADED="all",
 }
-local NAME_FIELDS = { "name", "Name", "NameText", "nameText", "Title", "TitleText", "titleText" }
+local NAME_FIELDS = {
+    "name", "Name", "NameText", "nameText", "Title", "TitleText", "titleText",
+    "title", "subtitle", "Subtitle", "SubTitle", "SubtitleText", "subtitleText",
+    "subText", "SubText", "subText1", "subText2", "GuildName", "guildName",
+    "GuildText", "guildText", "NpcTitle", "npcTitle", "NPCName", "npcName",
+}
 
 local function safeObject(object)
     local ok, allowed = pcall(function()
@@ -97,10 +102,11 @@ local function scanPlates()
     for _, plate in ipairs(plates) do
         if safeObject(plate) then
             local okUnit, unitFrame = pcall(function() return plate.UnitFrame end)
-            if okUnit and safeObject(unitFrame) then
+            -- A subtitle can be attached directly to the outer nameplate
+            -- rather than to UnitFrame, or be a separate sibling/overlay.
+            count = count + scanNames(plate)
+            if okUnit and safeObject(unitFrame) and unitFrame ~= plate then
                 count = count + scanNames(unitFrame)
-            else
-                count = count + scanNames(plate)
             end
         end
     end
@@ -144,6 +150,10 @@ function WF.RegisterDisplayHooks()
     hookMethod(_G, "UnitFrame_UpdateName")
     hookMethod(_G, "CompactUnitFrame_UpdateName")
     hookMethod(NamePlateUnitFrameMixin, "UpdateName")
+    -- Optional methods are only hooked if the client exposes them.
+    for _, method in ipairs({"UpdateNameText", "UpdateTitle", "UpdateSubtitle", "UpdateGuildName"}) do
+        hookMethod(NamePlateUnitFrameMixin, method)
+    end
     for _, names in pairs(GROUPS) do
         for _, name in ipairs(names) do
             local frame = _G[name]
@@ -187,6 +197,9 @@ if type(CreateFrame) == "function" then
             WF.RegisterDisplayHooks()
         end
         request(group)
+        -- UNIT_NAME_UPDATE also fires for nameplate unit tokens. Target,
+        -- focus and roster changes can refresh the secondary name line.
+        if group == "units" then request("plates") end
     end)
 end
 WF.RegisterDisplayHooks()
