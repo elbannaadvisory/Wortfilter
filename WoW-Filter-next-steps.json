@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.6",
+  "current_version": "0.7.7",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -95,6 +95,13 @@
         "CP-015"
       ],
       "description": "Client acceptance and 0.8.0 packaging"
+    },
+    {
+      "id": "resource-regression",
+      "checkpoints": [
+        "CP-016"
+      ],
+      "description": "Address CPU/heap regressions observed despite successful deterministic call gates"
     }
   ],
   "checkpoints": [
@@ -201,16 +208,22 @@
         "Wortfilter/Wortfilter_Core.lua",
         "tests/regression.lua"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
         "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
         "previous_failed_runs": [
           51194652907,
           51194666492
         ],
-        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed"
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed",
+        "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+        "runs": [
+          51196101981,
+          51196109403
+        ],
+        "evidence": "docs/performance-evidence-0.7.6.json"
       },
       "implementation_note": "Conservative literal/mandatory-byte prechecks, heuristic risk list and pattern error counter; sequential reference-engine tests including malformed legacy and bounded adversarial inputs. No arbitrary rule rejection, no interruption of individual Lua gsub calls. 0.7.6 removes allocation-producing gsub in advisory classifier while preserving classification and existing rules."
     },
@@ -520,16 +533,22 @@
         "scripts/compare_performance.py",
         ".github/workflows/smoke.yml"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
         "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
         "previous_failed_runs": [
           51194652907,
           51194666492
         ],
-        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed"
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed",
+        "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+        "runs": [
+          51196101981,
+          51196109403
+        ],
+        "evidence": "docs/performance-evidence-0.7.6.json"
       },
       "implementation_note": "Same harness and five asserted workloads for baseline/candidate; both Lua versions; JSON artifacts; deterministic call-count gates; observational os.clock and heap deltas, no FPS claims. 0.7.6 retains strict original cache gate, adds 64-hot/6000-cold working-set workload and fallback/cast no-more-gsub gates; both previous benchmark failures recorded."
     },
@@ -540,7 +559,8 @@
       "findings": [],
       "depends_on": [
         "CP-011",
-        "CP-014"
+        "CP-014",
+        "CP-016"
       ],
       "acceptance": [
         "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
@@ -559,17 +579,52 @@
         "ci": "not_run",
         "client": "not_run"
       },
-      "blocker": "Actual WoW client measurements and user acceptance unavailable in this environment.",
+      "blocker": "Actual WoW client measurements, user acceptance and CP-016 resource gate evidence unavailable.",
       "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
+    },
+    {
+      "id": "CP-016",
+      "package_id": "resource-regression",
+      "title": "CPU- und Heap-Regressionen aus echten CI-Mock-Messungen beheben",
+      "findings": [
+        "PERF-07",
+        "PERF-11",
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-004",
+        "CP-013",
+        "CP-014"
+      ],
+      "acceptance": [
+        "Kompakter begrenzter LRU mit wiederverwendeten Slots; keine Änderung der Regeln, Reihenfolge, Filterabdeckung oder synchronen Pfade.",
+        "Beide Lua-Versionen bestehen bestehende deterministische Gates und zusätzliche Median-Tripwires für erhebliche CPU-/retained-Heap-Verschlechterungen; Rohwerte dokumentieren.",
+        "Vorläufige CI-Tripwires sind keine Client-FPS-Freigabe; bei erneutem Fehlschlag nicht abschwächen, sondern Ursachen analysieren."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua",
+        "scripts/compare_performance.py",
+        "docs/performance-evidence-0.7.6.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run",
+        "prior_observation": "docs/performance-evidence-0.7.6.json"
+      },
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI."
     }
   ],
   "progress": {
-    "implemented": 13,
-    "verified": 11,
-    "total": 15,
+    "implemented": 14,
+    "verified": 13,
+    "total": 16,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 129
+    "regression_cases": 131
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -629,7 +684,8 @@
       "title": "Whole cache reset under capacity pressure",
       "risk": "high",
       "checkpoints": [
-        "CP-002"
+        "CP-002",
+        "CP-016"
       ]
     },
     {
@@ -653,7 +709,8 @@
       "title": "Complex custom Lua patterns",
       "risk": "medium_high",
       "checkpoints": [
-        "CP-004"
+        "CP-004",
+        "CP-016"
       ]
     },
     {
@@ -661,7 +718,8 @@
       "title": "Temporary allocation/GC pressure",
       "risk": "medium",
       "checkpoints": [
-        "CP-013"
+        "CP-013",
+        "CP-016"
       ]
     },
     {
@@ -686,13 +744,21 @@
     "status": "blocked",
     "blocking_checkpoints": [
       "CP-011",
-      "CP-015"
+      "CP-015",
+      "CP-016"
     ],
     "pending_ci": [
-      "CP-004",
-      "CP-014"
+      "CP-016"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
-    "client_evidence_template": "docs/client-performance-evidence.template.json"
+    "client_evidence_template": "docs/client-performance-evidence.template.json",
+    "last_successful_ci": {
+      "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+      "runs": [
+        51196101981,
+        51196109403
+      ],
+      "evidence": "docs/performance-evidence-0.7.6.json"
+    }
   }
 }

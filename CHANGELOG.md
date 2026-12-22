@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.7 – CPU-/Heap-Regressionen nach grüner CI bearbeiten (CP-016, CP-004, CP-014, CP-011, CP-015)
+
+- 0.7.6: beide CI-Läufe grün, aber reale Mock-Berichte zeigen erhebliche CPU-/Heap-Mehrkosten in Cache-Workloads. Messdaten dauerhaft gesichert; neuer CP-016 vor Release verpflichtend.
+- Kompakte LRU-Slotarrays statt Knotentabellen; wiederverwendete Slots, unveränderte Kapazitätsgrenzen. Sichere notwendige ASCII-Teilzeichenketten für exakt bekannte Standardmuster auf aktuellem Zwischentext; unbekannte Regeln unverändert.
+- Zwei zusätzliche Regressionstests. Drei gepaarte Benchmarkläufe mit Median und vorläufigen CPU-/Heap-Tripwires, deterministische Gates unverändert. Spielabnahme weiterhin blockiert.
+
 ## 0.7.6 – Performance-Gate nachschärfen und Client-Abnahme vorbereiten (CP-004, CP-014, CP-011, CP-015)
 
 - 0.7.5-Regressionstests erfolgreich; Vergleichsbenchmark scheiterte auf Lua 5.1/5.4 an gleicher globaler gsub-Aufrufzahl beim Cache-Churn. Keine Freigabe auf Basis dieses Laufs.

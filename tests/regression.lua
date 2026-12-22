@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.6")
+  assertEqual(c.wf.VERSION,"0.7.7")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1196,7 +1196,7 @@ case("Repeated text uses one cached rule evaluation and invalidates on user chan
   for i=1,1000 do assertEqual(c.wf.Replace("God Soul"),"od Moul") end
   c.slash("perf")
   assertContains(c.messages[#c.messages-2],"Treffer: 999")
-  assertContains(c.messages[#c.messages-2],"Musteraufrufe: 18")
+  assertContains(c.messages[#c.messages-2],"Musteraufrufe: 2")
   assert(c.wf.UpdateRule(18,{pattern="[Ss][Oo][Uu][Ll]",replacement="Eigen",usePattern=true}))
   assertEqual(c.wf.Replace("God Soul"),"od Eigen")
   c.wf.SetEnabled(false)
@@ -1920,7 +1920,7 @@ case("Pattern classification creates no extra gsub calls for standard rules and 
     assertEqual(c.wf.Replace("123:45"),"123:45")
     assertEqual(calls,0)
     assertEqual(c.wf.Replace("God Soul"),"od Moul")
-    assertEqual(calls,18)
+    assertEqual(calls,2)
   end)
   string.gsub=original
   assert(ok,err)
@@ -1939,6 +1939,48 @@ case("LRU retains a recurring working set during cache pressure and keeps sequen
   c.slash("perf")
   assertContains(c.messages[#c.messages-2],"Treffer: 6000")
   assertContains(c.messages[#c.messages-2],"Berechnungen: 6064")
+end)
+
+case("Exact standard guards preserve reference outputs and sequential changes on diverse text",function()
+  local c=setup()
+  local inputs={"Gott GOD Göttin GÖTTER","God Soul","[gott]","heilig HEILIG Heilig","aZ 123", "Über GÖTTLICH", "Holy holiness Sacred", "Seele Undead", "nothing", "pray BLESSING", "Gott\0Soul", "GÖTTIN", "DIVINITY deity", "Gött", "gött"}
+  local function reference(input)
+    for _,r in ipairs(c.wf.GetRules()) do
+      if r.enabled~=false then
+        local p=r.usePattern==false and (r.pattern:gsub("(%W)","%%%1")) or r.pattern
+        local ok,out=pcall(string.gsub,input,p,r.replacement)
+        if ok then input=out end
+      end
+    end
+    return input
+  end
+  for _,input in ipairs(inputs) do assertEqual(c.wf.Replace(input),reference(input)) end
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Soul",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott"),"Moul")
+  assertEqual(c.wf.Replace("Gott"),reference("Gott"))
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]?ott",replacement="Custom",usePattern=true}))
+  assertEqual(c.wf.Replace("ott"),reference("ott"))
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Literal",usePattern=false}))
+  assertEqual(c.wf.Replace("[Gg]([Oo][Tt][Tt])"),reference("[Gg]([Oo][Tt][Tt])"))
+end)
+case("Compact LRU slots are reused under both count and payload pressure",function()
+  local c=setup()
+  for i=1,5000 do
+    local input="Gott "..i
+    assertEqual(c.wf.Replace(input),"ott "..i)
+  end
+  for i=1,600 do
+    local input="Gott "..i..string.rep("x",1000)
+    assertEqual(c.wf.Replace(input),"ott "..i..string.rep("x",1000))
+  end
+  c.slash("perf")
+  local s=c.messages[#c.messages-2]
+  assertContains(s,"Cache-Slots: 2048")
+  assert(tonumber(s:match("Textbytes: (%d+)"))<=524288)
+  assert(c.wf.UpdateRule(1,{pattern="[Gg]([Oo][Tt][Tt])",replacement="Eigen",usePattern=true}))
+  assertEqual(c.wf.Replace("Gott 1"),"Eigen 1")
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-2],"Cache-Slots: 1")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

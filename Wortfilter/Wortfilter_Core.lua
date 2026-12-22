@@ -1,4 +1,4 @@
--- Wortfilter 0.7.6 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.7 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -17,43 +17,56 @@ local initialized = false
 local compiledRules, numericFastPath, complexRules
 local resultCache, cacheEntries, cacheBytes = {}, 0, 0
 local cacheHead, cacheTail
+local cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
+local cacheSlots=0
 local CACHE_MAX_ENTRIES, CACHE_MAX_BYTES = 2048, 524288
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath, complexRules = nil, false, nil
     resultCache, cacheEntries, cacheBytes = {}, 0, 0
     cacheHead, cacheTail = nil, nil
+    cacheKeys,cacheValues,cacheSizes,cachePrev,cacheNext,cacheFree={},{},{},{},{},{}
+    cacheSlots=0
 end
 
 -- PERF-07 / CP-002: O(1) LRU operations. Keep useful hot entries when
 -- new texts arrive; evict only as much as the entry/payload budget requires.
-local function unlinkCache(node)
-    if node.prev then node.prev.next=node.next else cacheHead=node.next end
-    if node.next then node.next.prev=node.prev else cacheTail=node.prev end
-    node.prev,node.next=nil,nil
+-- CP-016: compact slot arrays; no table allocation per cache miss.
+local function unlinkCache(slot)
+    local prev,nextSlot=cachePrev[slot],cacheNext[slot]
+    if prev then cacheNext[prev]=nextSlot else cacheHead=nextSlot end
+    if nextSlot then cachePrev[nextSlot]=prev else cacheTail=prev end
+    cachePrev[slot],cacheNext[slot]=nil,nil
 end
-local function touchCache(node)
-    if node==cacheHead then return end
-    unlinkCache(node)
-    node.next=cacheHead
-    if cacheHead then cacheHead.prev=node else cacheTail=node end
-    cacheHead=node
+local function linkHead(slot)
+    cacheNext[slot]=cacheHead
+    if cacheHead then cachePrev[cacheHead]=slot else cacheTail=slot end
+    cacheHead=slot
+end
+local function touchCache(slot)
+    if slot==cacheHead then return end
+    unlinkCache(slot)
+    linkHead(slot)
 end
 local function rememberResult(input,output)
     local bytes=#input+#output
     if bytes>4096 then return end
     while cacheTail and (cacheEntries>=CACHE_MAX_ENTRIES or cacheBytes+bytes>CACHE_MAX_BYTES) do
-        local old=cacheTail
-        unlinkCache(old)
-        resultCache[old.key]=nil
-        cacheEntries,cacheBytes=cacheEntries-1,cacheBytes-old.bytes
+        local slot=cacheTail
+        unlinkCache(slot)
+        resultCache[cacheKeys[slot]]=nil
+        cacheEntries,cacheBytes=cacheEntries-1,cacheBytes-cacheSizes[slot]
+        cacheKeys[slot],cacheValues[slot],cacheSizes[slot]=nil,nil,nil
+        cacheFree[#cacheFree+1]=slot
         performance.evictions=performance.evictions+1
     end
-    local node={key=input,value=output,bytes=bytes,next=cacheHead}
-    if cacheHead then cacheHead.prev=node else cacheTail=node end
-    cacheHead=node
-    resultCache[input]=node
+    local slot=cacheFree[#cacheFree]
+    if slot then cacheFree[#cacheFree]=nil
+    else cacheSlots=cacheSlots+1; slot=cacheSlots end
+    cacheKeys[slot],cacheValues[slot],cacheSizes[slot]=input,output,bytes
+    linkHead(slot)
+    resultCache[input]=slot
     cacheEntries,cacheBytes=cacheEntries+1,cacheBytes+bytes
 end
 
@@ -281,8 +294,26 @@ local function patternProfile(rule)
     return true,required
 end
 
+-- Exact known pattern -> a necessary ASCII substring after lowercasing.
+-- No inference from user replacement, rule identity or mutable defaults.
+-- Non-ASCII German variants use only their mandatory ASCII "tt" suffix.
+-- Disable this optional optimization if the Lua locale does not fold ASCII
+-- predictably. The original gsub always decides actual match and replacement.
+local foldedGuards={
+    ["[Gg]([Oo][Tt][Tt])"]="gott",
+    ["[Gg](ö[Tt][Tt])"]="tt", ["[Gg](Ö[Tt][Tt])"]="tt",
+    ["[Hh]eilig"]="heilig", ["[Ss]egen"]="segen", ["[Gg]ebet"]="gebet",
+    ["[Uu][Nn][Tt][Oo][Tt]"]="untot", ["[Ss][Ee][Ee][Ll]"]="seel",
+    ["[Gg]([Oo][Dd])"]="god", ["[Dd]([Ii][Vv][Ii][Nn])"]="divin",
+    ["[Dd]([Ee][Ii][Tt])"]="deit", ["[Hh][Oo][Ll][Yy]"]="holy",
+    ["[Hh][Oo][Ll][Ii][Nn][Ee][Ss][Ss]"]="holiness",
+    ["[Ss][Aa][Cc][Rr][Ee][Dd]"]="sacred", ["[Bb][Ll][Ee][Ss][Ss]"]="bless",
+    ["[Pp][Rr][Aa][Yy]"]="pray", ["[Uu][Nn][Dd][Ee][Aa][Dd]"]="undead",
+    ["[Ss][Oo][Uu][Ll]"]="soul",
+}
 local function compileRules()
     compiledRules={}
+    local asciiFold=string.lower("ABCDEFGHIJKLMNOPQRSTUVWXYZ")=="abcdefghijklmnopqrstuvwxyz"
     complexRules={}
     numericFastPath=true
     for index,rule in ipairs(WF.GetRules()) do
@@ -293,6 +324,7 @@ local function compileRules()
                 pattern=rule.usePattern==false and escapedLiteral(rule.pattern) or rule.pattern,
                 replacement=rule.replacement,
                 guard=guard,
+                folded=asciiFold and rule.usePattern~=false and foldedGuards[rule.pattern] or nil,
             }
             if not requiresAsciiLetter(rule) then numericFastPath=false end
         end
@@ -314,16 +346,27 @@ function WF.Replace(text, ignoreMasterSwitch)
     if cached then
         performance.hits=performance.hits+1
         touchCache(cached)
-        return cached.value
+        return cacheValues[cached]
     end
     performance.misses=performance.misses+1
     local input=text
+    local foldedText,foldedSource
     for _,rule in ipairs(compiledRules) do
         -- Evaluate against the current intermediate output, never the
         -- original input: an earlier rule may introduce this required text.
-        if rule.guard and not text:find(rule.guard,1,true) then
+        local skip=false
+        if rule.folded then
+            if foldedSource~=text then foldedText=string.lower(text); foldedSource=text end
+            if not foldedText:find(rule.folded,1,true) then
+                performance.foldedSkips=performance.foldedSkips+1
+                skip=true
+            end
+        end
+        if not skip and rule.guard and not text:find(rule.guard,1,true) then
             performance.guardSkips=performance.guardSkips+1
-        else
+            skip=true
+        end
+        if not skip then
             performance.patternCalls=performance.patternCalls+1
             local ok,replaced=pcall(string.gsub,text,rule.pattern,rule.replacement)
             if ok then text=replaced
@@ -972,7 +1015,8 @@ local function slash(message)
             .. "; Berechnungen: " .. performance.misses .. "; Musteraufrufe: " .. performance.patternCalls
             .. "; LRU-Verdrängungen: " .. performance.evictions .. "; Schnellpfad: " .. performance.fastSkips
             .. "; Textbytes: " .. cacheBytes .. "; Muster-Vorprüfungen: " .. performance.guardSkips
-            .. "; Musterfehler: " .. performance.patternErrors)
+            .. "; Musterfehler: " .. performance.patternErrors
+            .. "; Standard-Vorprüfungen: " .. performance.foldedSkips .. "; Cache-Slots: " .. cacheSlots)
         echo("Scans: " .. performance.scans .. "; Objekte: " .. performance.objects
             .. "; Warteschlange: " .. jobCount .. "; Abschnitte: " .. performance.slices
             .. "; max. Abschnitt (ms): " .. string.format("%.2f",performance.maxSliceMs)
