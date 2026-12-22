@@ -1,4 +1,4 @@
--- Wortfilter 0.5.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.5.2 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -287,8 +287,46 @@ function WF.MoveRule(index, direction)
     return true
 end
 
+-- Record which standard identities have been offered. A later update
+-- adds only new identities, so deleting a rule is not undone on reload.
+local function standardKey(rule)
+    return (rule.usePattern == false and "literal:" or "pattern:") .. rule.pattern
+end
+
+local function markCurrentDefaults()
+    if type(WortfilterDB.standardCatalog) ~= "table" then WortfilterDB.standardCatalog = {} end
+    for _, rule in ipairs(WF.DEFAULT_RULES) do
+        WortfilterDB.standardCatalog[standardKey(rule)] = true
+    end
+end
+
+local function mergeDefaults(explicit)
+    local rules = WF.GetRules()
+    if type(WortfilterDB.standardCatalog) ~= "table" then WortfilterDB.standardCatalog = {} end
+    local catalog = WortfilterDB.standardCatalog
+    local present, additions = {}, {}
+    for _, rule in ipairs(rules) do present[standardKey(rule)] = true end
+    for _, standard in ipairs(WF.DEFAULT_RULES) do
+        local key = standardKey(standard)
+        if present[key] then
+            catalog[key] = true
+        elseif explicit or not catalog[key] then
+            additions[#additions + 1] = standard
+            present[key] = true
+        end
+    end
+    -- Atomic at capacity. Unadded identities remain eligible for a later update.
+    if #rules + #additions > MAX_RULES then return nil end
+    for _, rule in ipairs(duplicateRules(additions)) do
+        rules[#rules + 1] = rule
+        catalog[standardKey(rule)] = true
+    end
+    return #additions
+end
+
 function WF.RestoreDefaults()
     WortfilterDB.rules = duplicateRules(WF.DEFAULT_RULES)
+    markCurrentDefaults()
     WF.Reapply()
 end
 
@@ -367,11 +405,12 @@ local function initialize()
     if initialized then return end
     initialized = true
     if type(WortfilterDB) ~= "table" then WortfilterDB = {} end
-    -- SavedVariables are authoritative. A change to WF.VERSION or
-    -- DEFAULT_RULES is never a reason to reset, merge or reorder user rules.
-    -- In particular, an intentionally empty rules table is valid.
+    -- Preserve existing objects, ordering, replacements and switches.
+    -- A legacy nonempty list receives missing defaults once. An intentionally
+    -- empty legacy list remains empty; future new identities may be added.
     if type(WortfilterDB.rules) ~= "table" then
         WortfilterDB.rules = duplicateRules(WF.DEFAULT_RULES)
+        markCurrentDefaults()
     else
         -- Preserve the existing list and rule records without rebuilding them.
         -- Retain the legacy recovery behavior for structurally malformed entries.
@@ -385,37 +424,27 @@ local function initialize()
         end
     end
     if type(WortfilterDB.enabled) ~= "boolean" then WortfilterDB.enabled = true end
+    if #WortfilterDB.rules == 0 then
+        markCurrentDefaults()
+    else
+        local count = mergeDefaults(false)
+        if count == nil then
+            echo("Standardregeln konnten wegen der Regelgrenze nicht vollständig ergänzt werden. Eigene Regeln unverändert.")
+        end
+    end
     installFontHooks()
     installChatFilters()
 end
 
--- Opt-in addition of missing standard rules, never an automatic migration.
--- Exact pattern and mode identify an existing rule even if it is disabled
--- or has a custom replacement. No partial additions at the rule limit.
 local function addMissingDefaults()
-    local rules = WF.GetRules()
-    local additions = {}
-    for _, standard in ipairs(WF.DEFAULT_RULES) do
-        local found = false
-        for _, rule in ipairs(rules) do
-            if rule.pattern == standard.pattern
-                and (rule.usePattern ~= false) == (standard.usePattern ~= false) then
-                found = true
-                break
-            end
-        end
-        if not found then additions[#additions + 1] = standard end
-    end
-    if #rules + #additions > MAX_RULES then
+    local count = mergeDefaults(true)
+    if count == nil then
         echo("Nicht genug freie Plätze für alle fehlenden Standardregeln. Keine Änderungen.")
         return
     end
-    for _, rule in ipairs(duplicateRules(additions)) do
-        rules[#rules + 1] = rule
-    end
     WF.Reapply()
     if WF.RefreshUI then WF.RefreshUI() end
-    echo(tostring(#additions) .. " fehlende Standardregeln ergänzt. Eigene Regeln unverändert.")
+    echo(tostring(count) .. " fehlende Standardregeln ergänzt. Eigene Regeln unverändert.")
 end
 
 local function slash(message)

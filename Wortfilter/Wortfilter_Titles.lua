@@ -5,6 +5,8 @@ local overlays = setmetatable({}, {__mode="k"})
 local units = {}
 local retired = {}
 local queued = false
+local displayConfigured = false
+local configuring = false
 local lastStats = {plates=0, titles=0, shown=0}
 
 local function ordinary(value)
@@ -47,6 +49,31 @@ end
 
 local function enabled()
     return type(WortfilterDB) == "table" and WortfilterDB.titleOverlays ~= false and WF.IsEnabled()
+end
+
+-- Only documented display options, outside combat. Attempt once per
+-- loaded session; do not fight manual CVar changes or other addons.
+local function configureDisplay()
+    if displayConfigured or configuring or not enabled() then return end
+    if type(InCombatLockdown) == "function" then
+        local ok, locked = pcall(InCombatLockdown)
+        if not ok or locked then return end
+    end
+    configuring = true
+    displayConfigured = true
+    local setter = C_CVar and C_CVar.SetCVar or SetCVar
+    if type(setter) == "function" then
+        for _, option in ipairs({
+            {"nameplateShowEnemies","1"}, {"nameplateShowFriends","1"},
+            {"nameplateShowOnlyNames","0"},
+        }) do
+            local current = getCVar(option[1])
+            if current ~= nil and current ~= option[2] then
+                pcall(setter,option[1],option[2])
+            end
+        end
+    end
+    configuring = false
 end
 
 local function cleanTitle(value)
@@ -199,10 +226,12 @@ local function render(plate)
 end
 
 function WF.RefreshTitleOverlays()
+    if configuring then return 0 end
+    configureDisplay()
     hideAll()
     lastStats = {plates=0,titles=0,shown=0}
-    -- In names-only mode the native subtitle may still be visible; do not
-    -- draw a duplicate. Explicit /wf titles bars enables the normal bars.
+    -- If the client rejects the normal bar mode, do not draw a duplicate
+    -- over a potentially native name-only subtitle.
     if not enabled() or getCVar("nameplateShowOnlyNames") ~= "0" then return 0 end
     if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then return 0 end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
@@ -248,10 +277,17 @@ function WF.TitleCommand(arg)
     if type(WortfilterDB) ~= "table" then return end
     if arg == "on" or arg == "off" then
         WortfilterDB.titleOverlays = arg == "on"
+        if arg == "on" then displayConfigured = false end
     elseif arg == "bars" then
-        -- A deliberate user action, not an automatic change at login.
+        -- Optional explicit retry of the same supported display settings.
         if getCVar("nameplateShowOnlyNames") == nil then
             WF.Echo("Namensplaketten-Modus ist in diesem Client nicht verfügbar.")
+            return
+        end
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then
+            WF.Echo("Namensplaketten können erst außerhalb des Kampfes eingerichtet werden.")
+            WortfilterDB.titleOverlays = true
+            displayConfigured = false
             return
         end
         local setter = C_CVar and C_CVar.SetCVar or SetCVar
@@ -261,6 +297,7 @@ function WF.TitleCommand(arg)
             return
         end
         WortfilterDB.titleOverlays = true
+        displayConfigured = false
     elseif arg ~= "" and arg ~= "status" then
         WF.Echo("/wf titles on | off | bars | status")
         return

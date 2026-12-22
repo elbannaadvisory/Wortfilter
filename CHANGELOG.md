@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 – Automatischer Start aller Standardfunktionen
+
+- Fehlende Standardregeln werden bei älteren nichtleeren Listen einmalig ergänzt; neue Identitäten werden bei späteren Updates automatisch hinzugefügt. Bestehende Regeln, Reihenfolge, Schalter und katalogisierte Löschungen bleiben erhalten.
+- Unterstützte Client-Optionen für freundliche/feindliche Nameplates und Lebensbalken automatisch einmal pro aktivem Start außerhalb des Kampfes einrichten; kein erzwungenes Umschalten bei CVAR_UPDATE.
+- Titelanzeige aktiv ab Start, sofern nicht ausdrücklich deaktiviert; keine Chatbefehle zur normalen Nutzung erforderlich. Native Renderergrenzen bleiben bestehen.
+- Vier zusätzliche Regressionstests; bestehende Tests an die automatische Migration angepasst.
+
 ## 0.5.1 – Englische Standardregeln
 
 - Zehn neue englische Regeln für God, Divine/Divinity, Deity, Holy/Holiness, Sacred, Bless, Pray, Undead und Soul; alle Schreibvarianten und Teilwörter.

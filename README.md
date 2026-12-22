@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.5.1. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.1 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.5.2. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.2 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -19,7 +19,7 @@ Der zu installierende Ordner ist: Wortfilter/ (mit den Dateien Wortfilter_Camelo
 - Nur den AddOn-Ordner `Interface/AddOns/Wortfilter/` aktualisieren; Ordnername und AddOn-Identität bleiben unverändert.
 - Den Ordner `WTF` und insbesondere `WTF/Account/<Account>/SavedVariables/Wortfilter.lua` nicht löschen oder ersetzen. Bei Bedarf vor dem Update bei geschlossenem WoW eine Kopie dieser Datei (und ggf. `.bak`) außerhalb des Spielordners anlegen.
 - Das installierbare ZIP enthält ausschließlich die Programmdateien unter `Wortfilter/`, niemals SavedVariables.
-- Vorhandene Regeln in `WortfilterDB` sind maßgeblich; Updates ändern keine Suchmuster, Ersetzungen, Reihenfolge oder Aktivierung und fügen keine neuen Standardregeln hinzu. Auch eine bewusst leere Liste bleibt leer.
+- Ab 0.5.2 werden bei vorhandenen nichtleeren Altlisten fehlende Standardregeln automatisch einmalig ergänzt; danach werden nur neue Standardidentitäten ergänzt. Bestehende Suchmuster, Ersetzungen, Reihenfolge und Aktivierung bleiben erhalten. Bewusst gelöschte bekannte Standards kehren beim nächsten Start nicht zurück. Leere Listen bleiben leer. Bei der Regelgrenze werden keine Teiländerungen vorgenommen. Bei älteren Listen ohne Katalog ist nicht erkennbar, welche fehlenden Standards früher bewusst gelöscht wurden.
 - Nur die ausdrückliche Aktion „Standard“ bzw. `/wf reset` ersetzt die eigenen Regeln durch die Standardliste. Verlorene oder extern gelöschte SavedVariables können nicht durch ein AddOn-Update wiederhergestellt werden.
 
 ## Einstellungen im Spiel
@@ -64,9 +64,9 @@ Die Reihenfolge der Regeln ist relevant. Muster können maximal 160 Byte und Ers
 
 Die zehn englischen Muster erfassen alle ASCII-Groß-/Kleinschreibungen und Teilwörter, unabhängig von der Client-Sprache. Drei Ersetzungen entfernen nur den ersten Buchstaben und erhalten die verbleibende Schreibweise; die übrigen nutzen feste Ersetzungstexte analog zu den deutschen Regeln. Teilwortsuche kann auch unbeabsichtigte Treffer erzeugen (z. B. spray → sDray). Einzelne Regeln lassen sich deaktivieren. Die deutsche Liste bleibt unverändert. Insgesamt 18 Standardregeln.
 
-Die beiden neuen Muster ab 0.4.2 erfassen sämtliche ASCII-Groß-/Kleinschreibungen; die Ersetzung selbst ist fest als Untüt bzw. Meel geschrieben. Bestehende Listen bleiben erhalten.
+Die beiden neuen Muster ab 0.4.2 erfassen sämtliche ASCII-Groß-/Kleinschreibungen; die Ersetzung selbst ist fest als Untüt bzw. Meel geschrieben. Bestehende Regeln bleiben erhalten; ab 0.5.2 werden fehlende Standards gemäß der Update-Migration ergänzt.
 
-Die drei neuen Regeln gelten exakt wie eingegeben für große oder kleine Anfangsbuchstaben, nicht für vollständig großgeschriebene Wörter. Bestehende persönliche Listen werden nicht automatisch ergänzt oder überschrieben.
+Die drei neuen Regeln gelten exakt wie eingegeben für große oder kleine Anfangsbuchstaben, nicht für vollständig großgeschriebene Wörter. Bestehende persönliche Regeln werden nicht überschrieben; ab 0.5.2 werden fehlende Standards gemäß der Update-Migration ergänzt.
 
 Einige weitere Beispiele:
 - Textmodus: König → Kaiser.
@@ -102,13 +102,13 @@ Einige weitere Beispiele:
 | Native 3D-Namen ohne Nameplate, Texturen, Charakterauswahl vor AddOn-Ladung | Keine zugänglichen Textregionen | Nicht direkt filterbar |
 | Geschützte/verborgene Textwerte, verbotene Frames | Bewusst übersprungen; geschützte Frame-Ancestry in Kampf nicht verändert | Mock-Tests, echte Client-Grenzen offen |
 
-Nameplates müssen im Spiel sichtbar/aktiviert sein. Wortfilter ändert keine Anzeige-CVars automatisch. Namen ohne Nameplate werden vom 3D-Renderer gezeichnet und sind nicht direkt beschreibbar. Auch zugängliche Nameplates sind abhängig von Client, Zone und Kampfschutz. Bei blockierten Aktionen oder UI-Problemen AddOn deaktivieren und /reload verwenden. /wf scan erfasst zusätzlich erreichbare Nameplates und bekannte Oberflächen außerhalb von UIParent. Vorhandene persönliche Regeln bleiben unverändert.
+Ab 0.5.2 richtet Wortfilter verfügbare Anzeige-CVars beim ersten aktiven Start außerhalb des Kampfes automatisch ein (freundliche und feindliche Namensplaketten an, Nur-Namen-Modus aus). Die Optionen können dauerhaft im Client gespeichert werden. Es gibt keine erzwungene Wiederholung bei manuellen Änderungen während derselben Sitzung. Namen ohne Nameplate werden vom 3D-Renderer gezeichnet und sind nicht direkt beschreibbar. Auch zugängliche Nameplates sind abhängig von Client, Zone und Kampfschutz. Bei blockierten Aktionen oder UI-Problemen AddOn deaktivieren und /reload verwenden. /wf scan erfasst zusätzlich erreichbare Nameplates und bekannte Oberflächen außerhalb von UIParent. Vorhandene persönliche Regeln bleiben unverändert.
 
 ## Rekonstruierte NPC-/Monster-Untertitel ab 0.5.0
 
 Der native 3D-Text ist nicht über eine dokumentierte Schreib-API erreichbar. Das neue, eigenständig entwickelte Modul liest NPC-Titel aus `C_TooltipInfo.GetUnit` und Gildennamen aus `GetGuildInfo` für verfügbare Nameplate-Unit-Tokens aus. Es zeichnet eine eigene, gefilterte Titelzeile unter zugänglichen Namensplaketten mit Lebensbalken. Explizit geklammerte Titel werden übernommen; unklare Tooltip-Zeilen werden nicht geraten. Die Darstellung verwendet die vorhandenen persönlichen Regeln und wird bei /wf off verborgen.
 
-- `/wf titles bars`: setzt auf ausdrücklichen Wunsch die vorhandene Client-Option `nameplateShowOnlyNames` auf 0 (Lebensbalken). Gegnerische/freundliche Namensplaketten müssen weiterhin im Spiel aktiviert sein. Die Option lässt sich im WoW-Menü zurückstellen; kein automatischer CVar-Wechsel beim Start.
+- Ab 0.5.2 erfolgt die Einrichtung unterstützter Namensplaketten automatisch. `/wf titles bars` ist nur noch ein optionaler erneuter Versuch; `/wf titles off` deaktiviert die eigene Titelanzeige, setzt aber die Client-CVars nicht zurück. Manuell geänderte Anzeigeoptionen werden beim nächsten aktiven AddOn-Start erneut eingerichtet. Explizit deaktivierte Filter/Titel bleiben deaktiviert.
 - `/wf titles status`: meldet Modus, geprüfte Plaketten, gelesene Titel und gezeichnete Zeilen, ohne ungefilterte Titel auszugeben.
 - `/wf titles off` bzw. `/wf titles on`: eigene Titelzeilen aus-/einschalten. Diese Option ist unabhängig von der Wortliste. 
 - Native 3D-Untertitel können trotzdem erscheinen, wenn der Client sie auch bei aktiven Lebensbalken rendert. Das Modul kann native Texte nicht ausblenden oder ersetzen und benötigt zugängliche Nameplates; verbotene Frames und geschützte Werte werden übersprungen.
@@ -143,7 +143,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 77 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 81 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

@@ -284,13 +284,14 @@ case("ChatFrameUtil preference and no chat API graceful fallback",function()
   local d=setup({noChatAPI=true}); assertEqual(next(d.filters),nil)
 end)
 case("SavedVariables persist custom rules and disabled state",function()
-  local db={enabled=false,rules={{pattern="Welt",replacement="Mars",usePattern=false,enabled=true}}}
+  local db={enabled=false,rules={{pattern="Welt",replacement="Mars",usePattern=false,enabled=true}},standardCatalog={}}
+  for _,rule in ipairs(setup().wf.DEFAULT_RULES) do db.standardCatalog[(rule.usePattern == false and "literal:" or "pattern:")..rule.pattern]=true end
   local c=setup({saved=db}); assert(not c.wf.IsEnabled()); assertEqual(c.wf.Replace("Welt",true),"Mars")
   assertEqual(#c.wf.GetRules(),1)
 end)
 case("SavedVariables initialize missing/malformed data",function()
   local c=setup({saved={rules="bad", enabled="yes"}}); assertEqual(#c.wf.GetRules(),18); assert(c.wf.IsEnabled())
-  local d=setup({saved={rules={{pattern="ok",replacement="done"},{pattern=9,replacement="bad"}}}})
+  local d=setup({saved={rules={{pattern="ok",replacement="done"},{pattern=9,replacement="bad"}},standardCatalog=WortfilterDB.standardCatalog}})
   assertEqual(#d.wf.GetRules(),1)
 end)
 case("ADDON_LOADED + PLAYER_ENTERING_WORLD initialize exactly once",function()
@@ -557,10 +558,10 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.5.1")
+  assertEqual(c.wf.VERSION,"0.5.2")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
-  assertEqual(#rules,3)
+  assertEqual(#rules,4)
   assertEqual(rules[1],first); assertEqual(rules[2],second); assertEqual(rules[3],third)
   assertEqual(first.pattern,"Gott"); assertEqual(first.replacement,"eigen")
   assertEqual(first.enabled,false); assertEqual(first.usePattern,false)
@@ -569,7 +570,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   assertEqual(saved.customMetadata,"keep")
   assertEqual(c.wf.IsEnabled(),false)
   assertEqual(c.wf.Replace("10 Wölfe",true),"10 Füchse")
-  assertEqual(c.wf.Replace("NEUER STANDARD",true),"NEUER STANDARD")
+  assertEqual(c.wf.Replace("NEUER STANDARD",true),"neu")
 end)
 case("Upgrade preserves an intentionally empty rule list and does not restore defaults",function()
   local rules={}
@@ -852,15 +853,16 @@ case("Untot and Seel defaults match every ASCII case permutation and compounds",
   assertEqual(c.wf.Replace("Seele"),"Meele")
   assertEqual(c.wf.Replace("lebendig"),"lebendig")
 end)
-case("Upgrade preserves the old six-rule list until explicit reset",function()
+case("Upgrade automatically adds missing standards to legacy six-rule list",function()
   local c=setup()
   local saved=WortfilterDB
+  saved.standardCatalog=nil -- pre-0.5.2 data has no catalog
   while #saved.rules>6 do table.remove(saved.rules) end
   local original=saved.rules
   local d=setup({saved=saved})
   assertEqual(d.wf.GetRules(),original)
-  assertEqual(#d.wf.GetRules(),6)
-  assertEqual(d.wf.Replace("Untot Seele"),"Untot Seele")
+  assertEqual(#d.wf.GetRules(),18)
+  assertEqual(d.wf.Replace("Untot Seele"),"Untüt Meele")
   d.wf.RestoreDefaults()
   assertEqual(#d.wf.GetRules(),18)
   assertEqual(d.wf.Replace("Untot Seele"),"Untüt Meele")
@@ -906,10 +908,10 @@ local function titleFixture()
   plate.UnitFrame=unit
   plate.unitToken="nameplate1"
   plate:Show()
-  local mode="0"
+  local options={nameplateShowOnlyNames="0",nameplateShowEnemies="1",nameplateShowFriends="1"}
   local cvarWrites=0
-  _G.C_CVar={GetCVar=function(name) assertEqual(name,"nameplateShowOnlyNames"); return mode end,
-    SetCVar=function(name,value) assertEqual(name,"nameplateShowOnlyNames"); mode=value; cvarWrites=cvarWrites+1 end}
+  _G.C_CVar={GetCVar=function(name) return options[name] end,
+    SetCVar=function(name,value) assert(options[name]~=nil); options[name]=value; cvarWrites=cvarWrites+1 end}
   _G.C_NamePlate={GetNamePlates=function(...) assertEqual(select("#",...),0); return {plate} end,
     GetNamePlateForUnit=function(value,...) assertEqual(select("#",...),0); if value==plate.unitToken then return plate end end}
   _G.C_TooltipInfo={GetUnit=function()
@@ -921,7 +923,7 @@ local function titleFixture()
     if frame.registered and frame.registered.NAME_PLATE_UNIT_ADDED then watcher=frame end
   end
   assert(watcher)
-  return c,plate,watcher,function(value) mode=value end,function() return cvarWrites end
+  return c,plate,watcher,function(value) options.nameplateShowOnlyNames=value end,function() return cvarWrites end,options
 end
 case("WF.RefreshTitleOverlays reconstructs an independent title with the saved filter rules",function()
   local c,plate=titleFixture()
@@ -970,8 +972,9 @@ case("Title overlay skips forbidden plates protected combat and opaque tooltip d
   assertEqual(c.wf.RefreshTitleOverlays(),0)
   assertEqual(#plate.regions,0)
 end)
-case("WF.TitleCommand changes bar mode only by explicit request and supports diagnostics",function()
+case("WF.TitleCommand supports diagnostics and optional retry after manual mode change",function()
   local c,plate,_,setMode,writes=titleFixture()
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
   setMode("1")
   assertEqual(c.wf.RefreshTitleOverlays(),0)
   assertEqual(writes(),0)
@@ -1045,6 +1048,69 @@ case("Explicit defaults add is atomic at the rule capacity",function()
   c.slash("defaults add")
   assertEqual(#rules,99)
   assertContains(c.messages[#c.messages],"Keine Änderungen")
+end)
+
+case("Automatic defaults migration preserves legacy rule identity and is idempotent after deletion",function()
+  local c=setup()
+  local saved=WortfilterDB
+  saved.standardCatalog=nil
+  while #saved.rules>8 do table.remove(saved.rules) end
+  local first=saved.rules[1]
+  first.replacement="Eigen"
+  first.enabled=false
+  local d=setup({saved=saved})
+  assertEqual(#d.wf.GetRules(),18)
+  assertEqual(d.wf.GetRules()[1],first)
+  assertEqual(first.enabled,false)
+  assertEqual(first.replacement,"Eigen")
+  assertEqual(d.wf.Replace("God Soul"),"od Moul")
+  assert(d.wf.DeleteRule(18))
+  local e=setup({saved=saved})
+  assertEqual(#e.wf.GetRules(),17)
+  assertEqual(e.wf.Replace("Soul"),"Soul")
+end)
+case("Future standard identities are automatically appended once, existing deleted rules stay deleted",function()
+  local c=setup()
+  local saved=WortfilterDB
+  assert(c.wf.DeleteRule(1))
+  local d=setup({saved=saved,beforeLoad=function()
+    table.insert(Wortfilter.DEFAULT_RULES,{pattern="Extra",replacement="Neu",usePattern=false,enabled=true})
+  end})
+  assertEqual(#d.wf.GetRules(),18)
+  assertEqual(d.wf.GetRules()[18].pattern,"Extra")
+  assertEqual(d.wf.Replace("Gott Extra"),"Gott Neu")
+end)
+case("Title display configures friendly enemy and bar modes automatically outside combat",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateShowOnlyNames="1"
+  options.nameplateShowEnemies="0"
+  options.nameplateShowFriends="0"
+  _G.InCombatLockdown=function() return true end
+  watcher.scripts.OnEvent(watcher,"PLAYER_ENTERING_WORLD")
+  assertEqual(writes(),0)
+  _G.InCombatLockdown=function() return false end
+  watcher.scripts.OnEvent(watcher,"PLAYER_REGEN_ENABLED")
+  assertEqual(writes(),3)
+  assertEqual(options.nameplateShowOnlyNames,"0")
+  assertEqual(options.nameplateShowEnemies,"1")
+  assertEqual(options.nameplateShowFriends,"1")
+  assert(plate.regions[1]:IsShown())
+  watcher.scripts.OnEvent(watcher,"CVAR_UPDATE")
+  assertEqual(writes(),3)
+end)
+case("Automatic title display respects explicitly disabled filter or title switch",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateShowOnlyNames="1"
+  WortfilterDB.titleOverlays=false
+  watcher.scripts.OnEvent(watcher,"PLAYER_ENTERING_WORLD")
+  assertEqual(writes(),0)
+  assertEqual(#plate.regions,0)
+  WortfilterDB.titleOverlays=true
+  c.wf.SetEnabled(false)
+  assertEqual(writes(),0)
+  c.wf.SetEnabled(true)
+  assertEqual(writes(),1)
+  assert(plate.regions[1]:IsShown())
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
