@@ -1,4 +1,4 @@
--- Wortfilter 0.5.0 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.5.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -389,6 +389,35 @@ local function initialize()
     installChatFilters()
 end
 
+-- Opt-in addition of missing standard rules, never an automatic migration.
+-- Exact pattern and mode identify an existing rule even if it is disabled
+-- or has a custom replacement. No partial additions at the rule limit.
+local function addMissingDefaults()
+    local rules = WF.GetRules()
+    local additions = {}
+    for _, standard in ipairs(WF.DEFAULT_RULES) do
+        local found = false
+        for _, rule in ipairs(rules) do
+            if rule.pattern == standard.pattern
+                and (rule.usePattern ~= false) == (standard.usePattern ~= false) then
+                found = true
+                break
+            end
+        end
+        if not found then additions[#additions + 1] = standard end
+    end
+    if #rules + #additions > MAX_RULES then
+        echo("Nicht genug freie Plätze für alle fehlenden Standardregeln. Keine Änderungen.")
+        return
+    end
+    for _, rule in ipairs(duplicateRules(additions)) do
+        rules[#rules + 1] = rule
+    end
+    WF.Reapply()
+    if WF.RefreshUI then WF.RefreshUI() end
+    echo(tostring(#additions) .. " fehlende Standardregeln ergänzt. Eigene Regeln unverändert.")
+end
+
 local function slash(message)
     message = (message or ""):match("^%s*(.-)%s*$")
     local command, arg = message:match("^(%S+)%s*(.-)$")
@@ -406,6 +435,8 @@ local function slash(message)
         WF.RestoreDefaults()
         echo("Standardregeln wiederhergestellt.")
         if WF.RefreshUI then WF.RefreshUI() end
+    elseif command == "defaults" and arg:lower() == "add" then
+        addMissingDefaults()
     elseif command == "titles" and type(WF.TitleCommand) == "function" then
         WF.TitleCommand(arg)
     elseif command == "scan" then
@@ -413,7 +444,7 @@ local function slash(message)
     elseif command == "" or command == "ui" then
         if WF.ToggleUI then WF.ToggleUI() else echo("Oberfläche ist nicht verfügbar.") end
     else
-        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf titles")
+        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf defaults add | /wf titles")
     end
 end
 SLASH_WORTFILTER1 = "/wortfilter"

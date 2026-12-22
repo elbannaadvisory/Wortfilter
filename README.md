@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.5.0. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.0 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.5.1. Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.5.1 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -47,6 +47,23 @@ Die Reihenfolge der Regeln ist relevant. Muster können maximal 160 Byte und Ers
 | [Uu][Nn][Tt][Oo][Tt] | Untüt | UNTOT → Untüt, Untote → Untüte |
 | [Ss][Ee][Ee][Ll] | Meel | SEEL → Meel, Seelenstein → Meelenstein |
 
+### Englische Standardregeln ab 0.5.1
+
+| Suchmuster | Ersetzung | Beispiel |
+| --- | --- | --- |
+| [Gg]([Oo][Dd]) | %1 | God → od; GOD → OD; Goddess → oddess |
+| [Dd]([Ii][Vv][Ii][Nn]) | %1 | Divine → ivine; Divinity → ivinity |
+| [Dd]([Ee][Ii][Tt]) | %1 | Deity → eity; Deities → eities |
+| [Hh][Oo][Ll][Yy] | Toly | Holy → Toly; Unholy → UnToly |
+| [Hh][Oo][Ll][Ii][Nn][Ee][Ss][Ss] | Toliness | Holiness → Toliness |
+| [Ss][Aa][Cc][Rr][Ee][Dd] | Tacred | Sacred → Tacred |
+| [Bb][Ll][Ee][Ss][Ss] | Wless | Blessing → Wlessing |
+| [Pp][Rr][Aa][Yy] | Dray | Prayer → Drayer |
+| [Uu][Nn][Dd][Ee][Aa][Dd] | Undeed | Undead → Undeed |
+| [Ss][Oo][Uu][Ll] | Moul | Soulstone → Moulstone |
+
+Die zehn englischen Muster erfassen alle ASCII-Groß-/Kleinschreibungen und Teilwörter, unabhängig von der Client-Sprache. Drei Ersetzungen entfernen nur den ersten Buchstaben und erhalten die verbleibende Schreibweise; die übrigen nutzen feste Ersetzungstexte analog zu den deutschen Regeln. Teilwortsuche kann auch unbeabsichtigte Treffer erzeugen (z. B. spray → sDray). Einzelne Regeln lassen sich deaktivieren. Die deutsche Liste bleibt unverändert. Insgesamt 18 Standardregeln.
+
 Die beiden neuen Muster ab 0.4.2 erfassen sämtliche ASCII-Groß-/Kleinschreibungen; die Ersetzung selbst ist fest als Untüt bzw. Meel geschrieben. Bestehende Listen bleiben erhalten.
 
 Die drei neuen Regeln gelten exakt wie eingegeben für große oder kleine Anfangsbuchstaben, nicht für vollständig großgeschriebene Wörter. Bestehende persönliche Listen werden nicht automatisch ergänzt oder überschrieben.
@@ -67,6 +84,7 @@ Einige weitere Beispiele:
 | /wf test Gott und Göttin | Text mit den Regeln testen |
 | /wf scan | Bereits angezeigte UI-Texte neu prüfen |
 | /wf reset | Standardregeln wiederherstellen (eigene Regeln gehen verloren) |
+| /wf defaults add | Fehlende Standardregeln ergänzen; vorhandene Regeln nach identischem Muster und Modus bleiben unverändert |
 
 ## Textoberflächen ab 0.4.0
 
@@ -125,7 +143,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 74 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 77 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

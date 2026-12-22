@@ -162,7 +162,7 @@ case("WF.CopyRules copies tables, excludes invalid entries",function()
   src[1].replacement="changed"; assertEqual(clone[1].replacement,"y")
 end)
 case("WF.GetRules returns initialized defaults",function()
-  local c=setup(); assertEqual(#c.wf.GetRules(),8); assert(c.wf.GetRules()==WortfilterDB.rules)
+  local c=setup(); assertEqual(#c.wf.GetRules(),18); assert(c.wf.GetRules()==WortfilterDB.rules)
 end)
 case("WF.GetRules fallback before initialization",function()
   local c=setup({skipLoad=true}); assert(c.wf.GetRules()==c.wf.DEFAULT_RULES)
@@ -214,7 +214,7 @@ end)
 case("WF.AddRule persists and re-filters existing FontStrings",function()
   local c=setup(); local font=UIParent:CreateFontString(); font:SetText("König")
   local ok,index=c.wf.AddRule({pattern="König",replacement="Kaiser",usePattern=false})
-  assert(ok); assertEqual(index,9); assertEqual(font:GetText(),"Kaiser")
+  assert(ok); assertEqual(index,19); assertEqual(font:GetText(),"Kaiser")
 end)
 case("WF.AddRule rejects invalid and max 100 entries",function()
   local c=setup(); assert(not c.wf.AddRule({pattern="[",replacement="y"}))
@@ -228,18 +228,18 @@ case("WF.UpdateRule replaces selected rule and rejects index/errors",function()
   assert(not c.wf.UpdateRule(1,{pattern="[",replacement="x"}))
 end)
 case("WF.DeleteRule removes rule and rejects invalid index",function()
-  local c=setup(); assert(c.wf.DeleteRule(1)); assertEqual(#c.wf.GetRules(),7)
-  assert(not c.wf.DeleteRule(15)); assert(not c.wf.DeleteRule(0))
+  local c=setup(); assert(c.wf.DeleteRule(1)); assertEqual(#c.wf.GetRules(),17)
+  assert(not c.wf.DeleteRule(101)); assert(not c.wf.DeleteRule(0))
 end)
 case("WF.MoveRule reorders sequential replacements",function()
   local c=setup(); assert(c.wf.AddRule({pattern="a",replacement="b",usePattern=false}))
   assert(c.wf.AddRule({pattern="b",replacement="c",usePattern=false}))
-  assert(c.wf.MoveRule(10,-1)); assertEqual(c.wf.Replace("a"),"b")
-  assert(not c.wf.MoveRule(1,-1)); assert(not c.wf.MoveRule(10,1))
+  assert(c.wf.MoveRule(20,-1)); assertEqual(c.wf.Replace("a"),"b")
+  assert(not c.wf.MoveRule(1,-1)); assert(not c.wf.MoveRule(20,1))
 end)
 case("WF.RestoreDefaults deletes custom rules and retains enabled switch",function()
   local c=setup(); assert(c.wf.AddRule({pattern="foo",replacement="bar",usePattern=false}))
-  c.wf.SetEnabled(false); c.wf.RestoreDefaults(); assertEqual(#c.wf.GetRules(),8)
+  c.wf.SetEnabled(false); c.wf.RestoreDefaults(); assertEqual(#c.wf.GetRules(),18)
   assertEqual(c.wf.Replace("foo",true),"foo"); assert(not c.wf.IsEnabled())
 end)
 case("WF.IgnoreFontString bypasses filter and reapply",function()
@@ -289,7 +289,7 @@ case("SavedVariables persist custom rules and disabled state",function()
   assertEqual(#c.wf.GetRules(),1)
 end)
 case("SavedVariables initialize missing/malformed data",function()
-  local c=setup({saved={rules="bad", enabled="yes"}}); assertEqual(#c.wf.GetRules(),8); assert(c.wf.IsEnabled())
+  local c=setup({saved={rules="bad", enabled="yes"}}); assertEqual(#c.wf.GetRules(),18); assert(c.wf.IsEnabled())
   local d=setup({saved={rules={{pattern="ok",replacement="done"},{pattern=9,replacement="bad"}}}})
   assertEqual(#d.wf.GetRules(),1)
 end)
@@ -313,7 +313,7 @@ case("Slash /wf on/off/test/scan/reset command paths",function()
   c.slash("on"); assert(c.wf.IsEnabled())
   c.slash("test Gott"); assertContains(c.messages[#c.messages],"ott")
   c.slash("scan"); assertContains(c.messages[#c.messages],"überprüft")
-  c.slash("reset"); assertEqual(#c.wf.GetRules(),8)
+  c.slash("reset"); assertEqual(#c.wf.GetRules(),18)
   c.slash("nonsense"); assertContains(c.messages[#c.messages],"/wf")
 end)
 case("WF.ToggleUI opens/closes panel and retains state",function()
@@ -352,18 +352,18 @@ end)
 case("Editor toggle, delete, order and restore defaults",function()
   local c=setup(); c.wf.ToggleUI(); c.click("Neu")
   local fields=c.inputs(); fields[1]:SetText("König"); fields[2]:SetText("Kaiser")
-  c.click("Speichern"); assertEqual(#c.wf.GetRules(),9)
-  c.click("Nach oben"); assertEqual(c.wf.GetRules()[8].pattern,"König")
-  c.click("Nach unten"); assertEqual(c.wf.GetRules()[9].pattern,"König")
-  c.click("Löschen"); assertEqual(#c.wf.GetRules(),8)
-  c.click("Neu"); c.click("Löschen"); assertEqual(#c.wf.GetRules(),8)
-  c.click("Standard"); assertEqual(#c.wf.GetRules(),8)
+  c.click("Speichern"); assertEqual(#c.wf.GetRules(),19)
+  c.click("Nach oben"); assertEqual(c.wf.GetRules()[18].pattern,"König")
+  c.click("Nach unten"); assertEqual(c.wf.GetRules()[19].pattern,"König")
+  c.click("Löschen"); assertEqual(#c.wf.GetRules(),18)
+  c.click("Neu"); c.click("Löschen"); assertEqual(#c.wf.GetRules(),18)
+  c.click("Standard"); assertEqual(#c.wf.GetRules(),18)
 end)
 case("Editor invalid pattern shows validation feedback",function()
   local c=setup(); c.wf.ToggleUI(); c.click("Neu")
   local fields=c.inputs(); fields[1]:SetText("["); fields[2]:SetText("test")
   for _,f in ipairs(c.frames) do if f.kind=="CheckButton" and f.Text and (f.Text:GetText() or ""):find("Lua-Pattern",1,true) then f:SetChecked(true) end end
-  c.click("Speichern"); assertEqual(#c.wf.GetRules(),8)
+  c.click("Speichern"); assertEqual(#c.wf.GetRules(),18)
 end)
 
 
@@ -557,7 +557,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.5.0")
+  assertEqual(c.wf.VERSION,"0.5.1")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,3)
@@ -589,15 +589,15 @@ case("Editor rules persist after simulated addon reload with changed defaults",f
   fields[1]:SetText("Paladin"); fields[2]:SetText("Krieger")
   c.click("Speichern")
   c.click("Nach oben")
-  assertEqual(c.wf.GetRules()[8].pattern,"Paladin")
+  assertEqual(c.wf.GetRules()[18].pattern,"Paladin")
   c.wf.SetEnabled(false)
   local saved=WortfilterDB
   local d=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="Paladin",replacement="Nicht übernehmen",usePattern=false}}
   end})
-  assertEqual(#d.wf.GetRules(),9)
-  assertEqual(d.wf.GetRules()[8].pattern,"Paladin")
-  assertEqual(d.wf.GetRules()[8].replacement,"Krieger")
+  assertEqual(#d.wf.GetRules(),19)
+  assertEqual(d.wf.GetRules()[18].pattern,"Paladin")
+  assertEqual(d.wf.GetRules()[18].replacement,"Krieger")
   assertEqual(d.wf.IsEnabled(),false)
   assertEqual(d.wf.Replace("Paladin"),"Paladin")
   d.wf.SetEnabled(true)
@@ -635,7 +635,7 @@ case("Upgrade does not duplicate or overwrite screenshot rules already saved by 
   local original=saved.rules
   local d=setup({saved=saved})
   assertEqual(d.wf.GetRules(),original)
-  assertEqual(#d.wf.GetRules(),8)
+  assertEqual(#d.wf.GetRules(),18)
   assertEqual(d.wf.Replace("Heilig Segen Gebet"),"Eigener Text Segen Debet")
 end)
 
@@ -855,15 +855,14 @@ end)
 case("Upgrade preserves the old six-rule list until explicit reset",function()
   local c=setup()
   local saved=WortfilterDB
-  table.remove(saved.rules,8)
-  table.remove(saved.rules,7)
+  while #saved.rules>6 do table.remove(saved.rules) end
   local original=saved.rules
   local d=setup({saved=saved})
   assertEqual(d.wf.GetRules(),original)
   assertEqual(#d.wf.GetRules(),6)
   assertEqual(d.wf.Replace("Untot Seele"),"Untot Seele")
   d.wf.RestoreDefaults()
-  assertEqual(#d.wf.GetRules(),8)
+  assertEqual(#d.wf.GetRules(),18)
   assertEqual(d.wf.Replace("Untot Seele"),"Untüt Meele")
 end)
 
@@ -987,7 +986,65 @@ case("WF.TitleCommand changes bar mode only by explicit request and supports dia
   c.slash("titles on")
   assert(plate.regions[1]:IsShown())
   assertEqual(writes(),1)
-  assertEqual(#c.wf.GetRules(),8)
+  assertEqual(#c.wf.GetRules(),18)
+end)
+
+case("English defaults match case permutations and inflections alongside German defaults",function()
+  local c=setup()
+  local examples={
+    {"God GOD god Goddess gods","od OD od oddess ods"},
+    {"Divine DIVINE divinity deity DEITIES","ivine IVINE ivinity eity EITIES"},
+    {"Holy HOLY unholy holiness Sacred","Toly Toly unToly Toliness Tacred"},
+    {"Blessing BLESSED prayer PRAYERS","Wlessing WlessED Drayer DrayERS"},
+    {"Undead UNDEAD Soul SOUL soulstone","Undeed Undeed Moul Moul Moulstone"},
+    {"Gott Göttin Heilig Segen Gebet Untot Seele","ott öttin Teilig Wegen Debet Untüt Meele"},
+  }
+  for _,pair in ipairs(examples) do assertEqual(c.wf.Replace(pair[1]),pair[2]) end
+  local roots={{"god","od",true},{"divin","ivin",true},{"deit","eit",true},
+    {"holy","Toly"},{"holiness","Toliness"},{"sacred","Tacred"},{"bless","Wless"},
+    {"pray","Dray"},{"undead","Undeed"},{"soul","Moul"}}
+  for _,entry in ipairs(roots) do
+    local function verify(i,prefix)
+      if i>#entry[1] then
+        assertEqual(c.wf.Replace(prefix),entry[3] and prefix:sub(2) or entry[2])
+        return
+      end
+      local ch=entry[1]:sub(i,i)
+      verify(i+1,prefix..ch:lower())
+      verify(i+1,prefix..ch:upper())
+    end
+    verify(1,"")
+  end
+end)
+case("Explicit defaults add preserves the saved eight rules, custom rules and disabled replacements",function()
+  local c=setup()
+  local old= c.wf.GetRules()
+  while #old>8 do table.remove(old) end
+  old[4].enabled=false
+  old[4].replacement="Eigener Wert"
+  assert(c.wf.AddRule({pattern="Testwort",replacement="Eigen",usePattern=false}))
+  local prior={}
+  for i,r in ipairs(old) do prior[i]=r end
+  local saved=WortfilterDB
+  local d=setup({saved=saved})
+  assertEqual(#d.wf.GetRules(),9)
+  assertEqual(d.wf.Replace("God Soul"),"God Soul")
+  d.slash("defaults add")
+  assertEqual(#old,19)
+  for i,r in ipairs(prior) do assertEqual(old[i],r) end
+  assertEqual(old[4].enabled,false)
+  assertEqual(old[4].replacement,"Eigener Wert")
+  assertEqual(d.wf.Replace("God Soul Testwort"),"od Moul Eigen")
+  d.slash("defaults add")
+  assertEqual(#old,19)
+end)
+case("Explicit defaults add is atomic at the rule capacity",function()
+  local rules={}
+  for i=1,99 do rules[i]={pattern="Test"..i,replacement="X",enabled=true,usePattern=false} end
+  local c=setup({saved={rules=rules,enabled=true}})
+  c.slash("defaults add")
+  assertEqual(#rules,99)
+  assertContains(c.messages[#c.messages],"Keine Änderungen")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

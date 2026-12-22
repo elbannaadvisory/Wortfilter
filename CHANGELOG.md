@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 – Englische Standardregeln
+
+- Zehn neue englische Regeln für God, Divine/Divinity, Deity, Holy/Holiness, Sacred, Bless, Pray, Undead und Soul; alle Schreibvarianten und Teilwörter.
+- 18 Standardregeln insgesamt, deutsche Regeln und vorhandene persönliche Daten unverändert.
+- Explizites `/wf defaults add` ergänzt fehlende Standards anhand Muster/Modus, ohne eigene Regeln zu überschreiben oder umzuschichten; keine Teiländerung bei Kapazitätsgrenze.
+- Drei zusätzliche Regressionstests, zweisprachige Vorschau und Dokumentation.
+
 ## 0.5.0 – Eigene gefilterte Untertitelanzeige
 
 - Eigenständig implementiertes Titelmodul für zugängliche Nameplates: NPC-Titel aus Tooltip-Daten, Gildenname aus GetGuildInfo, gefilterte eigene Textzeile.
