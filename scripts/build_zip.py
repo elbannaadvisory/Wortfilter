@@ -15,6 +15,13 @@ version_match = re.search(r"^## Version:\s*(.+?)\s*$", manifest, re.M)
 if not version_match:
     raise SystemExit("Version is missing from TOC")
 version = version_match.group(1)
+interface_match = re.search(r"^## Interface:[ \t]*([^\r\n]+)", manifest, re.M)
+if not interface_match or not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", interface_match.group(1).strip()):
+    raise SystemExit("Missing or invalid TOC interface list")
+source = (addon / "Wortfilter_Defaults.lua").read_text(encoding="utf-8")
+runtime_version = re.search(r'Wortfilter\.VERSION\s*=\s*"([^"]+)"', source)
+if not runtime_version or runtime_version.group(1) != version:
+    raise SystemExit("Runtime version does not match TOC version")
 entries = [x.strip() for x in manifest.splitlines() if x.strip() and not x.lstrip().startswith("#")]
 if not entries or any(not x.endswith(".lua") for x in entries):
     raise SystemExit("TOC must enumerate the Lua files in load order")

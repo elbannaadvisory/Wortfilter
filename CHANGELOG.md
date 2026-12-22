@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 – Client-Kompatibilität
+
+- Manifest für Interface 16001 und 16002; Versionsangaben synchronisiert.
+- Geschützte bzw. nicht lesbare Textwerte werden nicht verarbeitet oder mit alten Cache-Werten überschrieben.
+- Tooltip-Registrierung wird bei später verfügbarer API erneut versucht, ohne erfolgreiche Registrierungen zu duplizieren.
+- Optionale Fähigkeitsevents dürfen fehlen, ohne das Modul abzubrechen.
+- Vier neue Regressionstests; bestehende Regeln und SavedVariables bleiben unverändert.
+- 0.3.0 wurde vom Anwender im Spiel erfolgreich getestet; 0.3.1 und PTR 1.60.2 benötigen einen erneuten Client-Test.
+
 ## 0.3.0 – Attacken- und Zaubertexte (Feature-Branch)
 
 - Das Regel-Editor-Fenster zeigt als oberste Titelzeile exakt „Jemand könnte sagen “; zusätzlicher UI-Regressionstest.

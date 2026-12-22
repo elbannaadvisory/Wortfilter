@@ -458,6 +458,71 @@ case("Ability rules are editable and reversible with global filter",function()
   c.wf.SetEnabled(true); assertEqual(name:GetText(),"Sternenball")
 end)
 
+case("Protected FontString values are not overwritten on rule changes",function()
+  local c=setup()
+  local fs=UIParent:CreateFontString()
+  fs:SetText("Gott")
+  assertEqual(fs:GetText(),"ott")
+  _G.issecretvalue=function(value) return value=="opaque" end
+  fs:SetText("opaque")
+  c.wf.SetEnabled(false)
+  assertEqual(fs:GetText(),"opaque")
+  c.wf.SetEnabled(true)
+  fs:SetText("Gott")
+  fs.value="opaque"
+  c.wf.SetEnabled(false)
+  assertEqual(fs:GetText(),"opaque")
+end)
+case("Protected value check failure leaves text untouched",function()
+  local c=setup()
+  _G.issecretvalue=function() error("unavailable") end
+  assertEqual(c.wf.Replace("Gott"),"Gott")
+  local fs=UIParent:CreateFontString()
+  fs:SetText("Gott")
+  assertEqual(fs:GetText(),"Gott")
+end)
+case("WF.RegisterAbilityHooks retries late and partially unavailable tooltip APIs",function()
+  local c=setup()
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  local installed={}
+  local rejectAura=true
+  _G.Enum={TooltipDataType={Spell=1,UnitAura=7}}
+  _G.TooltipDataProcessor={AddTooltipPostCall=function(id,callback)
+    if id==7 and rejectAura then error("not ready") end
+    assert(not installed[id],"duplicate callback")
+    installed[id]=callback
+  end}
+  c.wf.RegisterAbilityHooks()
+  assert(type(installed[1])=="function")
+  assertEqual(installed[7],nil)
+  rejectAura=false
+  c.wf.RegisterAbilityHooks()
+  assert(type(installed[7])=="function")
+  local spell=installed[1]
+  c.wf.RegisterAbilityHooks()
+  assertEqual(installed[1],spell)
+end)
+case("Ability module tolerates unavailable optional events",function()
+  local c=setup()
+  local create=_G.CreateFrame
+  _G.CreateFrame=function(...)
+    local frame=create(...)
+    local register=frame.RegisterEvent
+    frame.RegisterEvent=function(self,event)
+      if event=="UNIT_SPELLCAST_CHANNEL_START" then error("unknown event") end
+      return register(self,event)
+    end
+    return frame
+  end
+  dofile("Wortfilter/Wortfilter_Abilities.lua")
+  local watcher
+  for _,f in ipairs(c.frames) do
+    if f.registered and f.registered.SPELLS_CHANGED then watcher=f end
+  end
+  assert(watcher and watcher.scripts.OnEvent)
+  assertEqual(watcher.registered.UNIT_SPELLCAST_CHANNEL_START,nil)
+end)
+
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
 local target=arg and arg[1] or "test-results.xml"
 local function xml(s)

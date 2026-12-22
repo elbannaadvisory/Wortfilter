@@ -1,4 +1,4 @@
--- Wortfilter 0.2.0 | World of Warcraft: Forever (Interface 16001)
+-- Wortfilter 0.3.1 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -13,7 +13,10 @@ local internalWrite = false
 local initialized = false
 
 local function safeString(value)
-    if issecretvalue and issecretvalue(value) then return false end
+    if type(issecretvalue) == "function" then
+        local ok, secret = pcall(issecretvalue, value)
+        if not ok or secret then return false end
+    end
     return type(value) == "string"
 end
 
@@ -115,7 +118,8 @@ local function catchSetText(fontString, original)
     if safeString(original) then
         rawTexts[fontString] = original
         putFontText(fontString, original)
-    elseif original == nil then
+    else
+        -- Never retain an old unprotected value when the region becomes opaque.
         rawTexts[fontString] = nil
     end
 end
@@ -123,7 +127,10 @@ end
 local function inspectFontString(fontString)
     if ignoredFontStrings[fontString] then return end
     local ok, current = pcall(fontString.GetText, fontString)
-    if not ok or not safeString(current) then return end
+    if not ok or not safeString(current) then
+        rawTexts[fontString] = nil
+        return
+    end
     -- Tooltip and spellbook FontStrings are frequently recycled by the client.
     -- When their content changes outside SetText, replace the stored original
     -- rather than resurrecting the previous spell name during a refresh.
@@ -178,10 +185,15 @@ function WF.Reapply()
     if originalSetText then
         for fontString, original in pairs(rawTexts) do
             if safeString(original) and not ignoredFontStrings[fontString] then
-                local text = WF.Replace(original)
-                internalWrite = true
-                pcall(originalSetText, fontString, text)
-                internalWrite = false
+                local okRead, current = pcall(fontString.GetText, fontString)
+                if okRead and safeString(current) then
+                    local text = WF.Replace(original)
+                    internalWrite = true
+                    pcall(originalSetText, fontString, text)
+                    internalWrite = false
+                else
+                    rawTexts[fontString] = nil
+                end
             end
         end
     end
@@ -268,6 +280,8 @@ local function installFontHooks()
                 if okRead and safeString(current) then
                     rawTexts[self] = current
                     putFontText(self, current)
+                else
+                    rawTexts[self] = nil
                 end
             end
         end)
@@ -279,6 +293,8 @@ local function installFontHooks()
                 if okRead and safeString(current) then
                     rawTexts[self] = current
                     putFontText(self, current)
+                else
+                    rawTexts[self] = nil
                 end
             end
         end)

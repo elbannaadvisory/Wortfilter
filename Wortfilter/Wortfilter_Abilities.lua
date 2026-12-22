@@ -1,7 +1,7 @@
 -- Wortfilter: attack/spell/ability display surfaces (client-only).
 -- Never override C_Spell, spell IDs, action buttons' secure attributes or casting APIs.
 local WF = Wortfilter
-local installed = false
+local registeredTooltipTypes = {}
 local hookedFrames = setmetatable({}, { __mode = "k" })
 
 local TOOLTIP_TYPES = { "Spell", "UnitAura", "Aura", "Item", "Action" }
@@ -67,11 +67,14 @@ local function registerTooltipProcessor()
     local count = 0
     for _, kind in ipairs(TOOLTIP_TYPES) do
         local id = dataTypes[kind]
-        if type(id) == "number" then
+        if type(id) == "number" and not registeredTooltipTypes[id] then
             local ok = pcall(processor.AddTooltipPostCall, id, function(tooltip)
                 WF.RefreshAbilityText(tooltip)
             end)
-            if ok then count = count + 1 end
+            if ok then
+                registeredTooltipTypes[id] = true
+                count = count + 1
+            end
         end
     end
     return count > 0
@@ -79,10 +82,8 @@ end
 
 -- Called once at module initialization; safe to re-enter from later events.
 function WF.RegisterAbilityHooks()
-    if not installed then
-        registerTooltipProcessor()
-        installed = true
-    end
+    -- Retry when the processor or individual tooltip types become available later.
+    registerTooltipProcessor()
     -- Frame lookups repeated for spellbook frames created by load-on-demand UI.
     hookKnownFrames()
 end
@@ -97,13 +98,15 @@ end
 
 if type(CreateFrame) == "function" then
     local watcher = CreateFrame("Frame")
-    watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-    watcher:RegisterEvent("ADDON_LOADED")
-    watcher:RegisterEvent("SPELLS_CHANGED")
-    watcher:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
-    watcher:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
-    watcher:RegisterEvent("UNIT_SPELLCAST_START")
-    watcher:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
+    local events = {
+        "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "SPELLS_CHANGED",
+        "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED",
+        "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START",
+    }
+    for _, event in ipairs(events) do
+        -- Optional events can differ between clients.
+        pcall(watcher.RegisterEvent, watcher, event)
+    end
     watcher:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_ENTERING_WORLD" or event == "ADDON_LOADED" then
             WF.RegisterAbilityHooks()
