@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.17 – DFA, native Tabellenersetzung und vergleichbare Cache-Varianten (CP-029, CP-030, CP-031; Nachweise CP-021, CP-024, CP-025, CP-026, CP-027, CP-028)
+
+- 0.7.16 vollständig CI-grün; Baseline-/Async-Berichte und Engine-Mediane archiviert. Produktive Engine beibehalten, Trie/Aho nicht ausgewählt.
+- Begrenzter DFA-Dispatcher und endliche native gsub-Tabellenersetzung; 256 Case-Varianten, Ketten/Überlappungen; native Fallbacks unverändert.
+- Zwei zusätzliche CI-only Kandidaten innerhalb derselben Cache-Pipeline; keine Runtime-Aktivierung oder externe Bibliothek. Roadmap und bestehende Gates unverändert abgesichert.
+
 ## 0.7.16 – CI-Reparatur und Pattern-Engine-Prototypen (CP-021, CP-024, CP-025, CP-026, CP-027, CP-028; Planung CP-029, CP-030, CP-031, CP-032, CP-033)
 
 - 0.7.15 fehlgeschlagene Recycling-/Schutzregression archiviert und mit garantiert kaltem zweiten Titel repariert; Schutzassertionen erhalten. Veto nach nativer Lookup-Rückkehr vor GUID-Zugriff ergänzt.

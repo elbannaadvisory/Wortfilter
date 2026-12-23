@@ -7,7 +7,9 @@ import statistics
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = ("reference", "native_guard", "trie", "aho", "deployed")
+UNCACHED = ("reference", "native_guard", "trie", "aho", "dfa", "native_table")
+CACHED = ("deployed", "cached_native_guard", "cached_native_table")
+MODES = UNCACHED + CACHED
 FIELDS = ("inputs", "native_gsub_calls", "dispatch_scans", "setup_ms", "cpu_ms",
           "compiled_heap_kib", "heap_delta_kib", "retained_heap_kib")
 
@@ -35,12 +37,15 @@ def main():
             medians = {mode: {key: statistics.median(row[key] for row in rows) for key in FIELDS}
                        for mode, rows in samples.items()}
             workloads[f"{n}_{workload}"] = {"samples": samples, "medians": medians,
-                "fastest_uncached_candidate": min(MODES[:-1], key=lambda mode: medians[mode]["cpu_ms"])}
-    report = {"schema_version": 1, "lua": args.lua,
+                "fastest_uncached_candidate": min(UNCACHED, key=lambda mode: medians[mode]["cpu_ms"]),
+                "fastest_cached_candidate": min(CACHED, key=lambda mode: medians[mode]["cpu_ms"])}
+    report = {"schema_version": 2, "lua": args.lua,
               "candidate_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
               "checks": {"all_output_parity": True}, "production_engine_changed": False,
               "workloads": workloads,
-              "limitations": ["Reference/native_guard/trie/aho are uncached; deployed includes actual production cache and setup cost.",
+              "limitations": ["Uncached and cached groups are separate; cached candidates replace only the sequential translation upvalue in the CI harness, using the same numeric, token and result caches as deployed.",
+                              "The DFA is a bounded finite mandatory-substring dispatcher, not a full regex engine. Native table replacement is per-rule and restricted to finite capture-free patterns and literal replacements.",
+                              "Candidate counters and setup overhead are included; not all instrumentation is identical to production.",
                               "Synthetic inputs, no client FPS or native addon API timings.",
                               "Candidate scans are necessary-substring dispatch only; actual replacement remains native Lua gsub.",
                               "No promotion or speed gate is inferred from this diagnostic. Existing CI resource gates remain required."]}

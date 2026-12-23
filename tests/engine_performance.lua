@@ -6,6 +6,9 @@ local boundary=assert(source:find('\ncase("',1,true))
 local setup=assert((loadstring or load)(source:sub(1,boundary-1).."\nreturn setup"))()
 local E=dofile("tests/engine_candidates.lua")
 local mode,n,workload=assert(arg[1]),assert(tonumber(arg[2])),assert(arg[3])
+local cachedMode=mode:match("^cached_(.+)$")
+local deployed=mode=="deployed" or cachedMode~=nil
+local candidateMode=cachedMode or mode
 assert(n==18 or n==50 or n==100)
 local seed=setup({ui=false})
 local rules=seed.wf.CopyRules(seed.wf.DEFAULT_RULES)
@@ -63,16 +66,43 @@ local chain={{pattern="alpha",replacement="beta",usePattern=false},{pattern="bet
     {pattern="%f[%a]end%f[%A]",replacement="OK",usePattern=true}}
 if mode~="deployed" then
     local ref=E.create("reference",chain)
-    local check=E.create(mode,chain)
+    local check=E.create(candidateMode,chain)
     for _,s in ipairs({"alpha","alphaalpha","Gott beta","end","alpha end","no-match","alpha!","é alpha"}) do
         assert(check(s)==ref(s),"chain mismatch: "..mode.." "..s)
+    end
+end
+-- Enumerate every case combination for a fixed-width table rule, with
+-- overlapping occurrences, literal percent, captures, disabled and chained
+-- rules. Run outside the timed workload for each experimental variant.
+if mode~="deployed" then
+    local cases={
+        {pattern="[Aa][Aa]",replacement="Z",usePattern=true},
+        {pattern="Z",replacement="aaa",usePattern=false},
+        {pattern="aaa",replacement="END",usePattern=false},
+        {pattern="[Hh][Oo][Ll][Ii][Nn][Ee][Ss][Ss]",replacement="OK",usePattern=true},
+        {pattern="(END)",replacement="%1!",usePattern=true},
+        {pattern="literal%",replacement="%%",usePattern=false},
+        {pattern="END",replacement="NO",usePattern=false,enabled=false}
+    }
+    local ref,check=E.create("reference",cases),E.create(candidateMode,cases)
+    local word="holiness"
+    for mask=0,255 do
+        local letters={}
+        local m=mask
+        for i=1,#word do
+            local ch=word:sub(i,i)
+            letters[i]=m%2==1 and ch:upper() or ch
+            m=math.floor(m/2)
+        end
+        local s="aAaAA "..table.concat(letters).." literal% END"
+        assert(ref(s)==check(s),"finite-table/dispatch parity "..mode.." "..mask)
     end
 end
 local fn,counters
 collectgarbage("collect")
 local before=collectgarbage("count")
 local compileStart=os.clock()
-if mode=="deployed" then
+if deployed then
     local catalog={}
     for _,r in ipairs(seed.wf.DEFAULT_RULES) do catalog["pattern:"..r.pattern]=true end
     local c=setup({ui=false,saved={enabled=true,rules=seed.wf.CopyRules(rules),standardCatalog=catalog}})
@@ -80,6 +110,22 @@ if mode=="deployed" then
     fn=c.wf.Replace
     -- Compile lazily on the same sentinel in all deployed samples.
     fn("")
+    if cachedMode then
+        -- Test-only injection into the same deployed cache/numeric/token
+        -- pipeline. The TOC and runtime code never expose this switch.
+        local candidate
+        candidate,counters=E.create(cachedMode,rules)
+        local i=1
+        while true do
+            local key=debug.getupvalue(fn,i)
+            assert(key,"translateSequential upvalue not found")
+            if key=="translateSequential" then
+                debug.setupvalue(fn,i,candidate)
+                break
+            end
+            i=i+1
+        end
+    end
 else
     fn,counters=E.create(mode,rules)
 end

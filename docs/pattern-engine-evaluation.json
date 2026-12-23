@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.7.16",
+  "version": "0.7.17",
   "status": "diagnostic_only",
   "policy": {
     "production_engine": "unchanged",
@@ -21,12 +21,12 @@
     {
       "id": "trie",
       "mechanism": "pure Lua prefix trie dispatch; native gsub actual match",
-      "status": "prototype_test_only"
+      "status": "measured_not_selected"
     },
     {
       "id": "aho",
       "mechanism": "pure Lua Aho-Corasick necessary-substring dispatch; native gsub actual match",
-      "status": "prototype_test_only"
+      "status": "measured_not_selected"
     },
     {
       "id": "deployed",
@@ -35,12 +35,12 @@
     },
     {
       "id": "dfa_nfa",
-      "status": "planned",
-      "restriction": "No silent change in Lua pattern semantics"
+      "status": "bounded_dfa_prototype_test_only",
+      "restriction": "DFA for mandatory-substring dispatch only, <=32768 transition cells, fallback Aho; full NFA/regex replacement not adopted because native semantics remain authoritative."
     },
     {
       "id": "native_gsub_table",
-      "status": "planned",
+      "status": "finite_table_prototype_test_only",
       "restriction": "Only exact equivalence with sequential replacement"
     },
     {
@@ -52,6 +52,16 @@
       "id": "pure_lua_regex",
       "status": "not_imported",
       "restriction": "Evaluate exact compatibility, actual performance and license before considering"
+    },
+    {
+      "id": "cached_native_guard",
+      "mechanism": "CI-only sequential upvalue injection in same deployed cache pipeline",
+      "status": "benchmark"
+    },
+    {
+      "id": "cached_native_table",
+      "mechanism": "CI-only finite table candidate in same deployed cache pipeline",
+      "status": "benchmark"
     }
   ],
   "workloads": {
@@ -77,12 +87,29 @@
       "native calls",
       "dispatch scans",
       "output parity"
+    ],
+    "modes": [
+      "reference",
+      "native_guard",
+      "trie",
+      "aho",
+      "dfa",
+      "native_table",
+      "deployed",
+      "cached_native_guard",
+      "cached_native_table"
     ]
   },
   "limitations": [
     "No direct proof that regex libraries outperform native Lua string functions.",
     "Test-only candidates do not enter addon ZIP.",
     "Uncached dispatch results and actual deployed cache results reported separately; not identical cache policy.",
-    "Case-fold guard only recognized fixed ASCII grammar; other patterns unconditional native evaluation. Every intermediate changed output is re-indexed."
-  ]
+    "Case-fold guard only recognized fixed ASCII grammar; other patterns unconditional native evaluation. Every intermediate changed output is re-indexed.",
+    "Same-cache variants still include prototype counters and setup; no production activation. General NFA/regex semantics not implemented; unknown rules remain native."
+  ],
+  "previous_evidence": "docs/performance-evidence-0.7.16.json",
+  "decision": {
+    "status": "retain_current_production_engine",
+    "reason": "Deployed cached engine fastest in all 18 measured runtime/workload combinations. Native guard fastest uncached in all 18. Trie and Aho slower; do not activate. Same-cache comparison needed before choosing new path."
+  }
 }
