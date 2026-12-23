@@ -15,7 +15,7 @@ Status: **BLOCKED – erste vorläufige Client-Beobachtung B01 liegt vor, kontro
 
 ## Kontrollierter Vergleich
 
-1. WoW vollständig schließen, persönliche SavedVariables sichern; nicht löschen. Installierbare ZIP-Version, Commit, Client-Build, Hardware, Grafikoptionen, Auflösung, FPS-Limit/VSync, andere AddOns und die fünf Nameplate-Einstellungen protokollieren.
+1. WoW vollständig schließen, persönliche SavedVariables sichern; nicht löschen. Installierbare ZIP-Version, Commit, Client-Build, Hardware, Grafikoptionen, Auflösung, FPS-Limit/VSync, andere AddOns und die bisherigen fünf Nameplate-Einstellungen sowie `nameplateMaxDistance` und `nameplatePlayerMaxDistance` protokollieren.
 2. Gleichen Charakter, Ort, Blickrichtung, Route und möglichst vergleichbare Spieler-/Monsterzahl verwenden. Warm-up mindestens 30 s; anschließend mindestens 120 s messen. Je Szenario und Konfiguration drei Wiederholungen in alternierender Reihenfolge durchführen. Abweichungen (z. B. Raid-Teilnehmerzahl) dokumentieren.
 3. Konfiguration A: Wortfilter vollständig deaktiviert und UI neu geladen. Nicht nur /wf off verwenden; persistente Nameplate-CVars und sonstige Grafikoptionen müssen für A und B gleich sein.
 4. Konfiguration B: getestete Kandidatenversion, Wortfilter vollständig aktiv, identische Anzeigeoptionen und aktive Regeln. Kein manuelles /wf scan während Messung. Am Ende /wf perf und /wf titles status als separate Diagnose sichern, weil die Statusabfrage selbst Arbeit auslösen kann.
@@ -45,3 +45,7 @@ Die Abdeckung anhand realer Anzeige prüfen, insbesondere die bisherige Untertit
 - Ohne diese Evidenz bleibt die Zielversion 0.8.0 nicht freigegeben. Keine simulierten Messwerte als echte Spielmessung ausgeben.
 
 Die generische JSON-Vorlage und der für 0.7.22 vorbefüllte Kandidatennachweis enthalten bewusst keine Client-Messwerte. Nur CI-Metadaten sind bereits belegt. Für tatsächliche Evidenz die Kandidatendatei als separate Kopie ausfüllen, mit dem getesteten Commit und realen Nachweisen verbinden. Artefakt-Archiv-Digest und innerer Installations-ZIP-Digest getrennt erfassen. Der technische Kandidat ist keine Freigabe von 0.8.0.
+
+## Reichweitenvergleich ab 0.7.28
+
+Nutzerautorisierte einmalige Anforderung mindestens 60 Yards über reguläre CVar-API, keine Verringerung höherer Werte. `/wf titles range` vor/nach Messung ausführen, effektive Werte und tatsächliche sichtbare/zugängliche Nameplate-Anzahl bzw. beobachtete Grenzfälle notieren. Readback allein ist keine Reichweitengarantie. Für A/B gleiche effektive Reichweite und übrige CVars; getrennt ursprüngliche versus erhöhte Reichweite in derselben Umgebung messen. Keine kontinuierlichen Änderungen während Messung. Zusätzliche sichtbare Plaketten/Loading-Labels können CPU, Speicher und Rendering kosten; bei Verschlechterung ursprüngliche Werte wiederherstellen (manuelle Änderungen bleiben bis bewusster Neuinitialisierung erhalten). Keine Clientgrenze umgehen.

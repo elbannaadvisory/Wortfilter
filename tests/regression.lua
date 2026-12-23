@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.27")
+  assertEqual(c.wf.VERSION,"0.7.28")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2335,7 +2335,7 @@ case("Owned pending title is visible and blank, external content is checked befo
   c.wf.RefreshTitleOverlays()
   assertEqual(label:GetText(),"<Debet>")
 end)
-case("Owned async publication rejects failed blanking and does not change protected or foreign labels",function()
+case("Owned async publication recovers failed blanking with verified loading",function()
   local c,plate,watcher=titleFixture()
   c.wf.RefreshTitleOverlays()
   local label=plate.regions[1]
@@ -2345,13 +2345,11 @@ case("Owned async publication rejects failed blanking and does not change protec
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
-  assertEqual(#callbacks,0); assertEqual(label:GetText(),"<Untüte Meele>")
-  assert(not label:IsShown()) -- exceptional containment, not normal pending
-  label.SetText=originalSetter
-  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
-  assert(label:IsShown()); assertEqual(label:GetText(),"")
+  assertEqual(#callbacks,1); assertEqual(label:GetText(),"text loading")
+  assert(label:IsShown())
   table.remove(callbacks,1)()
   assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+  assertEqual(#plate.regions,1)
 end)
 case("Owned async queue overflow publishes only filtered results and drains all live jobs",function()
   local c,_,watcher=titleFixture()
@@ -3201,6 +3199,77 @@ case("Failed final setter replaces result with loading but never writes to a los
   end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
   table.remove(callbacks,1)(); assertEqual(attempted,0)
+end)
+
+case("Owned async publication contains failed blank and loading writes without queueing",function()
+  local c,plate,watcher=titleFixture()
+  c.wf.RefreshTitleOverlays()
+  local label=plate.regions[1]
+  local originalSetter=label.SetText
+  label.SetText=function(self,text)
+    if text=="" or text=="text loading" then error("mock pending denied") end
+    originalSetter(self,text)
+  end
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(#callbacks,0); assert(not label:IsShown()); assertEqual(#plate.regions,1)
+  label.SetText=originalSetter
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assert(label:IsShown()); assertEqual(label:GetText(),"")
+  table.remove(callbacks,1)(); assertEqual(label:GetText(),"<Debet>")
+end)
+case("Title range raises supported distance once after combat and preserves a larger setting",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateMaxDistance="40"; options.nameplatePlayerMaxDistance="80"
+  _G.InCombatLockdown=function() return true end
+  watcher.scripts.OnEvent(watcher,"PLAYER_ENTERING_WORLD")
+  assertEqual(writes(),0); assertEqual(options.nameplateMaxDistance,"40")
+  _G.InCombatLockdown=function() return false end
+  watcher.scripts.OnEvent(watcher,"PLAYER_REGEN_ENABLED")
+  assertEqual(options.nameplateMaxDistance,"60"); assertEqual(options.nameplatePlayerMaxDistance,"80")
+  assertEqual(writes(),1)
+  for i=1,100 do c.wf.RefreshTitleOverlays() end
+  c.wf.TitleCommand("range"); assertContains(c.messages[#c.messages],"60 (accepted)")
+  assertContains(c.messages[#c.messages],"80 (unchanged)")
+  assertEqual(writes(),1); assertEqual(#plate.regions,1)
+  -- A later manual change is not fought on routine refresh.
+  options.nameplateMaxDistance="50"; c.wf.RefreshTitleOverlays()
+  assertEqual(options.nameplateMaxDistance,"50"); assertEqual(writes(),1)
+end)
+case("Title range accepts client clamp and locked CVar without retry or alternate setter",function()
+  local c,plate,watcher,_,_,options=titleFixture()
+  options.nameplateMaxDistance="40"; options.nameplatePlayerMaxDistance="30"
+  C_CVar.GetCVarInfo=function(name)
+    return options[name],"40",false,true,name=="nameplatePlayerMaxDistance",true,false
+  end
+  local attempts,legacy=0,0
+  C_CVar.SetCVar=function(name,value)
+    attempts=attempts+1; assertEqual(name,"nameplateMaxDistance"); assertEqual(value,"60")
+    options[name]="45"
+  end
+  _G.SetCVar=function() legacy=legacy+1 end
+  watcher.scripts.OnEvent(watcher,"PLAYER_ENTERING_WORLD")
+  for i=1,100 do c.wf.RefreshTitleOverlays() end
+  assertEqual(attempts,1); assertEqual(legacy,0)
+  c.wf.TitleCommand("range"); assertContains(c.messages[#c.messages],"45 (limited)")
+  assertContains(c.messages[#c.messages],"30 (locked)")
+end)
+case("Title range skips missing and read-only settings and does not retry rejected setter",function()
+  local c,plate,watcher,_,_,options=titleFixture()
+  options.nameplateMaxDistance="40"; options.nameplatePlayerMaxDistance=nil
+  local attempts,legacy=0,0
+  C_CVar.SetCVar=function() attempts=attempts+1; error("refused") end
+  _G.SetCVar=function() legacy=legacy+1 end
+  c.wf.RefreshTitleOverlays()
+  for i=1,100 do c.wf.RefreshTitleOverlays() end
+  assertEqual(attempts,1); assertEqual(legacy,0)
+  c.wf.TitleCommand("range"); assertContains(c.messages[#c.messages],"40 (refused)")
+  assertContains(c.messages[#c.messages],"unbekannt (unsupported)")
+  C_CVar.GetCVarInfo=function() return "40","40",false,true,false,true,true end
+  c.wf.TitleCommand("bars"); assertEqual(attempts,1)
+  c.wf.TitleCommand("range"); assertContains(c.messages[#c.messages],"40 (locked)")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

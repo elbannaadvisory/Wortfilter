@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.27 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; erste Client-Beobachtungen zu 0.7.22 liegen vor; kontrollierte Client-Abnahme von 0.7.27 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.28 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; erste Client-Beobachtungen zu 0.7.22 liegen vor; kontrollierte Client-Abnahme von 0.7.28 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -143,6 +143,12 @@ Version 0.7.9 bearbeitet CP-016 weiter: 0.7.8 reduzierte die Musteraufrufe, best
 
 Version 0.7.10 bearbeitet CP-016 anhand der [Rohmessungen und Stufenprofile von 0.7.9](docs/performance-evidence-0.7.9.json). Die instrumentierten Zeiten legen den Schwerpunkt auf die Aufnahme vollständiger Textergebnisse. Bei Kapazitätsdruck wird ein kurzer ASCII-Text mit exakt bekanntem Standard-Regelplan zunächst nur in einem begrenzten, schlüsselbasierten Aufnahmeverlauf vermerkt. Erst die Wiederholung im Verlauf führt zur üblichen LRU-Aufnahme. Der Text wird bei jedem Miss vollständig und synchron übersetzt; keine Filterausnahme. Unbekannte Muster, abweichende Ersetzungen, Nicht-ASCII und lange Schlüssel behalten den bisherigen LRU-Aufnahmepfad. Der Verlauf hält höchstens zwei Generationen mit je 128 Schlüsseln und 8 KiB Schlüsselnutzlast; beide werden bei Regelrevision verworfen. Einmaltexte können vorhandene Ergebnisse nicht durch fortgesetzte Verdrängung belasten. Dies ist eine bewusste Änderung der Cache-Aufnahmepolitik bei Kapazitätsdruck, keine Änderung der LRU-Verdrängung selbst. Zusätzliche Tests prüfen Aufnahme, Generationengrenzen, Revisionen und den unveränderten allgemeinen LRU; ein weiterer CI-Lastfall prüft den Wechsel der wiederkehrenden Arbeitsmenge. Keine Änderung der bestehenden Ressourcen-Gates; tatsächliche Verbesserung bleibt bis zur CI offen.
 
+## Unterstützte Reichweitenerweiterung ab 0.7.28
+
+Auf Nutzerwunsch `nameplateMaxDistance` und `nameplatePlayerMaxDistance` einmalig außerhalb des Kampfes auf mindestens 60 Yards anfragen, sofern unterstützt. Höhere Werte nicht ändern; gesperrte/readonly Werte überspringen, Ablehnung oder Begrenzung akzeptieren. Kein zusätzlicher Timer, keine Distanzabfrage je Objekt, keine Welt-/Einheitensuche. `/wf titles range` zeigt aktuelle CVar-Werte und Ergebnis der letzten Einrichtung ohne Scan; `/wf titles bars` erlaubt bewusste Wiederholung. Tatsächliche Sichtweite und Renderkosten müssen separat im Client gemessen werden. Native Texte außerhalb der zugänglichen Nameplate-API bleiben technische Grenze. Quellen: https://warcraft.wiki.gg/wiki/API_C_CVar.GetCVarInfo und https://github.com/Ketho/BlizzardInterfaceResources/blob/live/Resources/CVars.lua (reguläre CVar-Definitionen; keine Garantie für diesen Client).
+
+[0.7.27 CI-Fehler](docs/ci-evidence-0.7.27.json): zwei Regressionen in beiden Lua-Versionen; Performanceprüfungen danach nicht ausgeführt. 0.7.28 hält die ausdrücklich gewünschte sichere Loading-Recovery aufrecht (Test angepasst, separater Doppelfehler-Test), verhindert aber Fallback nach teilweise fehlgeschlagenem Show bis zum Containment (bestehender Test unverändert). Vier neue Tests. Alle früheren Performance-Gates unverändert; CI ausstehend.
+
 ## Allgemeiner Titel-Loading-Fallback ab 0.7.27
 
 [0.7.26 CI-Nachweis](docs/ci-evidence-0.7.26.json): beide Workflows vollständig grün. Eigene zugängliche Titel zeigen bei nil/ungültiger Quelle (einschließlich nicht eindeutig vorhandener Untertitel), fehlgeschlagener Berechnung oder fehlgeschlagener Ergebnisanzeige den verifizierten festen Text `text loading`, sofern aktuelle Bindung und Zugriffsrechte dies erlauben. Normale Pending-Texte bleiben leer; keine synthetischen Titelaufträge, keine Placeholder-Cache-Einträge oder neuen Timer. Fehlende Quellen und Loading-Anzeigen in `/wf titles diag`. Vier neue Regressionen, bestehende Tests an die ausdrücklich geänderte Anzeigeanforderung angepasst. 1000 wiederholte Prüfungen derselben fehlenden Quelle ohne zusätzliche Textwrites, Tooltip-Abfragen oder Filteraufträge im Test. Zusätzliche Labels bisher titelloser NPCs können CPU/Heap/Renderkosten erhöhen; bestehende Gates bleiben, reale Messung ausstehend. Kein Überschreiben unzugänglicher/fremder Objekte und keine Garantie gegen alle Clientfehler.
@@ -235,7 +241,7 @@ Alle erreichbaren tatsächlich angezeigten Texte sollen dieselben aktiven Regeln
 
 ## Performance ab 0.6.0
 
-- Spielwelt: nur vom Client gelieferte zugängliche Nameplates, keine Welt-/Einheiten-Suche und keine künstliche Erhöhung der Nameplate-Reichweite. Die natürliche Sichtgrenze variiert nach Client und Einstellungen (ungefähr 40–45 Yards ist kein garantierter Wert).
+- Spielwelt: nur vom Client gelieferte zugängliche Nameplates, keine Welt-/Einheiten-Suche. Ab 0.7.28 auf Nutzerwunsch reguläre Distanz-CVars mindestens 60 Yards anfordern, sofern unterstützt und nicht gesperrt; größere Werte beibehalten. Der Client kann den Wert begrenzen oder ohne tatsächlichen Reichweitengewinn akzeptieren. Keine Umgehung.
 - Namensereignisse verarbeiten nach Möglichkeit nur die betroffene Plakette; Cast-Ereignisse fremder Einheiten lösen keine globalen Fähigkeitenscans aus. Sichtbare Quests, Inventar, Chat und Tooltips bleiben entfernungsunabhängig filterbar.
 - Einmaliger synchroner Startscan (ab 0.7.0), zusätzliche sichtbare Hintergrund-Teilbäume in einer deduplizierten Queue (bis 256 aktive Wurzeln; zusätzliche Wurzeln schwach referenziert); bis 64 Arbeitselemente / 1 ms außerhalb des Kampfes, bis 16 / 0,5 ms im Kampf als Zielbudget, sofern debugprofilestop verfügbar ist. Einzelne API-Aufrufe und direkte Text-Hooks können das Budget überschreiten. Manuelle Scans und Regeländerungen sind bewusst nicht vollständig asynchron.
 - Ergebnis-LRU-Cache ab 0.7.1 (maximal 2048 Einträge und 512 KiB Textnutzlast, zusätzlicher Lua-Tabellen-Overhead); vorbereitete Suchmuster, Invalidierung bei Regeländerungen, kein erneutes Ersetzen unveränderter Texte.
@@ -272,7 +278,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 192 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 196 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

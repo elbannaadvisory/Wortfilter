@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.28 – Reguläre Nameplate-Reichweite und Loading-Containment (CP-010, CP-011, CP-015, CP-017, CP-021, CP-022, CP-024, CP-025)
+
+- Nutzerfreigabe: unterstützte Nameplate-Distanz-CVars einmal außerhalb des Kampfes auf mindestens 60 Yards anfragen; keine Reduktion größerer Werte, keine Umgehung oder automatische Wiederholungen. `/wf titles range` liest Werte ohne Scan.
+- 0.7.27 zwei Regressionen fehlgeschlagen; dokumentiert. Verifizierten Loading-Fallback testen und Doppelfehler abdecken, fehlgeschlagene Show-Aktivierung bis zum Containment nicht erneut aktivieren. Vier neue Tests, bestehende Performance-Gates unverändert, Client-Reichweite und Leistung offen.
+
 ## 0.7.27 – Allgemeiner neutraler Titel-Fallback (CP-007, CP-012, CP-016, CP-017, CP-021, CP-022, CP-024, CP-025, CP-011, CP-015)
 
 - 0.7.26 beide CI-Workflows grün. Fester `text loading`-Platzhalter bei fehlender/ungültiger Quelle sowie aktuellen Berechnungs-/Publikationsfehlern eigener zugänglicher Titel. Auch unklar titellose NPCs können den Platzhalter zeigen.

@@ -10,6 +10,10 @@ local cvarReads, fullScans, castHides, unrelatedCVars=0,0,0,0
 local modeKnown, drawMode=false,true
 local displayConfigured = false
 local configuring = false
+-- User-authorized one-time display expansion; never reduce an existing
+-- larger setting or try to bypass a client-enforced range.
+local RANGE_TARGET=60
+local rangeResults={}
 local function newStats()
     return {plates=0, accessible=0, tokens=0, titles=0, shown=0, errors=0, state="noch nicht geprüft"}
 end
@@ -125,6 +129,31 @@ local function setCVar(name, value)
     return false
 end
 
+local function raiseRange(name)
+    local current=tonumber(getCVar(name))
+    if not current or current<=0 or current~=current then return "unsupported" end
+    if current>=RANGE_TARGET then return "unchanged" end
+    -- Honor explicit lock/read-only metadata when provided. A secure
+    -- (combat-only restricted) CVar is not itself a permanent lock.
+    local info=C_CVar and C_CVar.GetCVarInfo
+    if type(info)=="function" then
+        local ok,_,_,_,_,locked,_,readOnly=pcall(info,name)
+        if not ok or not ordinary(locked) or not ordinary(readOnly) then return "unreadable" end
+        if locked or readOnly then return "locked" end
+    end
+    local setter=C_CVar and C_CVar.SetCVar
+    if type(setter)~="function" then setter=SetCVar end
+    if type(setter)~="function" then return "unsupported" end
+    -- One regular API attempt only; no alternate setter after refusal or
+    -- clamping, no repeated writes to force the requested value.
+    local ok=pcall(setter,name,tostring(RANGE_TARGET))
+    local actual=tonumber(getCVar(name))
+    if not ok then return "refused" end
+    if not actual then return "unreadable" end
+    if actual>=RANGE_TARGET then return "accepted" end
+    return "limited"
+end
+
 local function enabled()
     return type(WortfilterDB) == "table" and WortfilterDB.titleOverlays ~= false and WF.IsEnabled()
 end
@@ -149,6 +178,10 @@ local function configureDisplay()
         if current ~= nil and current ~= option[2] then
             setCVar(option[1],option[2])
         end
+    end
+    for _,name in ipairs({"nameplateMaxDistance","nameplatePlayerMaxDistance"}) do
+        local ok,result=pcall(raiseRange,name)
+        rangeResults[name]=ok and result or "unreadable"
     end
     configuring = false
 end
@@ -239,6 +272,7 @@ local function hide(plate)
             return type(label.IsShown)=="function" and not label:IsShown()
         end)
         state.hideFailed=not (ok and hidden)
+        if not state.hideFailed then state.activationFailed=nil end
         state.unit=nil
         return not state.hideFailed
     end
@@ -325,9 +359,11 @@ local function activate(state,plate,unit)
         -- A throwing Show may already have made the label visible. Mark
         -- containment necessary before this fallible lifecycle operation.
         state.hideFailed=true
+        state.activationFailed=true
         state.label:Show()
         if not state.label:IsShown() then return labelFailure("show-readback") end
     end
+    state.activationFailed=nil
     state.unit=unit
     state.hideFailed=false
     overlayByUnit[unit]=plate
@@ -433,7 +469,7 @@ local function drawResult(plate,unit,text,source)
     -- If setup failed, ensureLabel already attempted loading. Do not retry
     -- both initial representations in the same event. A later event can.
     local state=overlays[plate]
-    if state and state.initialized and showLoading(plate,unit,source) then return "loading" end
+    if state and state.initialized and not state.activationFailed and showLoading(plate,unit,source) then return "loading" end
     return false
 end
 
@@ -539,7 +575,7 @@ local function deferTitle(plate,unit,title,revision)
     if not ok or not empty then
         if not ok then labelFailure("prepare-exception") end
         local state=overlays[plate]
-        if state and state.initialized and showLoading(plate,unit,source) then
+        if state and state.initialized and not state.activationFailed and showLoading(plate,unit,source) then
             -- A later blank write can fail even after successful setup.
             -- Reuse the verified pending representation for this label.
             state.pendingText=LOADING_TEXT
@@ -673,6 +709,13 @@ end
 function WF.TitleCommand(arg)
     arg = (arg or ""):lower()
     if type(WortfilterDB) ~= "table" then return end
+    if arg=="range" then
+        -- Read-only diagnostic: no title scan or CVar writes.
+        WF.Echo("Reichweite: Ziel mindestens "..RANGE_TARGET.." Yards; NPC/Allgemein: "
+            ..(getCVar("nameplateMaxDistance") or "unbekannt").." ("..(rangeResults.nameplateMaxDistance or "nicht geprüft")..")"
+            .."; Spieler: "..(getCVar("nameplatePlayerMaxDistance") or "unbekannt").." ("..(rangeResults.nameplatePlayerMaxDistance or "nicht geprüft")..")")
+        return
+    end
     if arg=="diag" then
         WF.Echo("Titel-Diagnose: Label-Fehler: "..labelFailures.."; letzte Phase: "..lastLabelFailure
             .."; Loading-Fallbacks: "..loadingRecoveries.."; Render-Ausnahmen: "..renderExceptions.."; Async-Fehler: "..asyncErrors
@@ -695,7 +738,7 @@ function WF.TitleCommand(arg)
             return
         end
     elseif arg ~= "" and arg ~= "status" then
-        WF.Echo("/wf titles on | off | bars | status | sync | async | diag")
+        WF.Echo("/wf titles on | off | bars | status | sync | async | diag | range")
         return
     end
     WF.RefreshTitleOverlays()
