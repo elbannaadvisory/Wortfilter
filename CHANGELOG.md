@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.23 – Client-B01, robustere leere Titel und gezielte Diagnostik (CP-007, CP-011, CP-012, CP-015, CP-016, CP-017, CP-022, CP-024)
+
+- Erste vorläufige Screenshot-Messwerte 0.7.22 maschinenlesbar dokumentiert; keine tatsächliche Dauer, Vergleichsbasis oder Freigabe unterstellt.
+- Reguläres nil nur für leere eigene Label-Rücklesung akzeptieren; nichtleere Ausgabe weiterhin exakt prüfen. Eigene Labelreferenz vor fehlbarer Initialisierung speichern, damit Fehler keine wiederholte Labelallokation auslösen. Keine fremden UI-Eingriffe.
+- Peak-Ursprung/Objektzahl und begrenzte Fehlerklassen, Titel-Fehlerphase ohne erneute Titel-Erkennung, vier weitere Regressionstests. Keine Eventunterdrückung oder gelockerten Gates; CI und Client-Abnahme offen.
+
 ## 0.7.22 – Stabile Typinformation und allokationsarme Live-Prüfungen (CP-016, CP-036, CP-040, CP-041, CP-042)
 
 - 0.7.21 CI grün, aber keine durchgängige CPU-Beschleunigung trotz weniger Typabfragen; Rohwerte archiviert.

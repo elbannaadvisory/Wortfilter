@@ -22,6 +22,14 @@ local priorityBurst=0
 local MAX_PENDING=128
 local asyncQueued,asyncPublished,asyncCancelled,asyncErrors,asyncFallback,asyncPeak=0,0,0,0,0,0
 local asyncSteps,asyncPriority,asyncOverflow=0,0,0
+-- Fixed diagnostic categories only; no raw client error, text or unit data.
+local labelFailures,renderExceptions=0,0
+local lastLabelFailure="none"
+local function labelFailure(reason)
+    labelFailures=labelFailures+1
+    lastLabelFailure=reason
+    return nil
+end
 
 local function unlink(job)
     local list=job.list
@@ -250,26 +258,33 @@ local function isCasting(unit)
 end
 
 local function ensureLabel(plate)
-    if not allowed(plate) then return nil end
-    if type(plate.IsShown)=="function" and not plate:IsShown() then return nil end
+    if not allowed(plate) then return labelFailure("plate-access") end
+    if type(plate.IsShown)=="function" and not plate:IsShown() then return labelFailure("plate-hidden") end
     local frame=plate.UnitFrame
-    if frame and not allowed(frame) then return nil end
+    if frame and not allowed(frame) then return labelFailure("frame-access") end
     local anchor=frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
-    if not anchor or (anchor~=plate and anchor~=frame and not allowed(anchor)) then return nil end
+    if not anchor or (anchor~=plate and anchor~=frame and not allowed(anchor)) then return labelFailure("anchor-access") end
     local state=overlays[plate]
     if not state then
-        if type(plate.CreateFontString)~="function" then return nil end
+        if type(plate.CreateFontString)~="function" then return labelFailure("create-unavailable") end
         local label=plate:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        if not allowed(label) then return nil end
-        WF.IgnoreFontString(label)
-        -- The owned label starts empty; never seed it with a raw title.
-        label:SetText("")
-        local observed=label:GetText()
-        if not ordinary(observed) or observed~="" then return nil end
-        state={label=label,text=""}
+        if not ordinary(label) or (type(label)~="table" and type(label)~="userdata") then return labelFailure("create-result") end
+        -- Retain this owned label before fallible setup so a retry never
+        -- allocates a fresh label on the same live plate. No raw text writes.
+        state={label=label,hideFailed=true}
         overlays[plate]=state
+        WF.IgnoreFontString(label)
     end
-    if not allowed(state.label) then return nil end
+    if not allowed(state.label) then return labelFailure("label-access") end
+    if not state.initialized then
+        state.label:SetText("")
+        local observed=state.label:GetText()
+        -- Some implementations can represent an empty FontString as nil.
+        -- Accept only an ordinary nil or empty string for the EMPTY state.
+        if not ordinary(observed) or (observed~=nil and observed~="") then return labelFailure("initial-empty-readback") end
+        state.initialized=true
+        state.text=""
+    end
     if state.anchor~=anchor then
         state.label:ClearAllPoints()
         state.label:SetPoint("TOP",anchor,"BOTTOM",0,-2)
@@ -287,7 +302,7 @@ local function activate(state,plate,unit)
     -- pending-to-ready transition, and no alpha mutation.
     if not state.label:IsShown() then
         state.label:Show()
-        if not state.label:IsShown() then return false end
+        if not state.label:IsShown() then return labelFailure("show-readback") end
     end
     state.unit=unit
     state.hideFailed=false
@@ -300,11 +315,13 @@ local function draw(plate,unit,text)
     if not state then return false end
     local label=state.label
     local observed=label:GetText()
-    if not ordinary(observed) then return false end
-    if observed~=text then
+    if not ordinary(observed) then return labelFailure("text-inaccessible") end
+    if observed~=text and not (text=="" and observed==nil) then
         label:SetText(text)
         observed=label:GetText()
-        if not ordinary(observed) or observed~=text then return false end
+        if not ordinary(observed) or (observed~=text and not (text=="" and observed==nil)) then
+            return labelFailure("text-readback")
+        end
     end
     state.text=text
     return activate(state,plate,unit)
@@ -414,7 +431,10 @@ local function titleWorkStep()
         pendingCount=pendingCount-1
         if ok and shown==true then asyncPublished=asyncPublished+1
         elseif ok and shown=="empty" then asyncErrors=asyncErrors+1
-        else asyncErrors=asyncErrors+1; hide(plate) end
+        else
+            if not ok then renderExceptions=renderExceptions+1 end
+            asyncErrors=asyncErrors+1; hide(plate)
+        end
     end
     return priorityQueue.head~=nil or normalQueue.head~=nil
 end
@@ -432,7 +452,10 @@ local function deferTitle(plate,unit,title,revision)
     -- The empty state is established before enqueue. Never intentionally
     -- hide a healthy label just because its new text is being calculated.
     local ok,empty=pcall(prepareEmpty,plate,unit)
-    if not ok or not empty then asyncErrors=asyncErrors+1; hide(plate); return true end
+    if not ok or not empty then
+        if not ok then labelFailure("prepare-exception") end
+        asyncErrors=asyncErrors+1; hide(plate); return true
+    end
     local job={plate=plate,unit=unit,title=title,revision=revision,source=source}
     pendingByPlate[plate],pendingByUnit[unit]=job,plate
     enqueue(job,isTarget(unit) and priorityQueue or normalQueue)
@@ -501,6 +524,7 @@ function WF.RefreshTitleOverlays()
                 seen[plate]=true
                 lastStats.plates=lastStats.plates+1
                 if not pcall(render,plate,drawAllowed) then
+                    renderExceptions=renderExceptions+1
                     hide(plate); lastStats.errors=lastStats.errors+1
                 end
             end
@@ -539,12 +563,21 @@ local function updateUnit(unit, invalidate, refresh)
         return
     end
     if invalidate then titleCache[plate]=nil end
-    if not pcall(render,plate,getDrawAllowed(false),unit) then hide(plate) end
+    if not pcall(render,plate,getDrawAllowed(false),unit) then
+        renderExceptions=renderExceptions+1
+        hide(plate)
+    end
 end
 
 function WF.TitleCommand(arg)
     arg = (arg or ""):lower()
     if type(WortfilterDB) ~= "table" then return end
+    if arg=="diag" then
+        WF.Echo("Titel-Diagnose: Label-Fehler: "..labelFailures.."; letzte Phase: "..lastLabelFailure
+            .."; Render-Ausnahmen: "..renderExceptions.."; Async-Fehler: "..asyncErrors
+            .."; offen: "..pendingCount.."; eingereiht: "..asyncQueued.."; freigegeben: "..asyncPublished)
+        return
+    end
     if arg == "on" or arg == "off" then
         WortfilterDB.titleOverlays = arg == "on"
         if arg == "on" then displayConfigured = false end
@@ -560,7 +593,7 @@ function WF.TitleCommand(arg)
             return
         end
     elseif arg ~= "" and arg ~= "status" then
-        WF.Echo("/wf titles on | off | bars | status | sync | async")
+        WF.Echo("/wf titles on | off | bars | status | sync | async | diag")
         return
     end
     WF.RefreshTitleOverlays()

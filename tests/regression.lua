@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.22")
+  assertEqual(c.wf.VERSION,"0.7.23")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2854,6 +2854,74 @@ case("Reusable access and visibility checks still fail closed and recover from c
   c.wf.FilterVisibleNow(label); assertEqual(label.value,"Seele")
   label.IsVisible=function() return true end
   c.wf.FilterVisibleNow(label); assertEqual(label.value,"Meele")
+end)
+
+case("Owned empty title accepts ordinary nil readback and publishes only validated nonempty output",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local get=c.fsMethods.GetText
+  c.fsMethods.GetText=function(self)
+    local value=get(self)
+    if value=="" then return nil end
+    return value
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,1)
+  local label=plate.regions[1]; assert(label:IsShown()); assertEqual(label:GetText(),nil)
+  table.remove(callbacks,1)(); assertEqual(label:GetText(),"<Untüte Meele>")
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(label:GetText(),nil); assert(label:IsShown()); assertEqual(#callbacks,1)
+  table.remove(callbacks,1)(); assertEqual(label:GetText(),"<Debet>"); assertEqual(#plate.regions,1)
+end)
+case("Owned title retries failed empty readback using same label and diagnostic does not rescan",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local get=c.fsMethods.GetText
+  local bad=true
+  c.fsMethods.GetText=function(self)
+    if bad and self.value=="" then return "not-empty" end
+    return get(self)
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#callbacks,0); assertEqual(#plate.regions,1)
+  local label=plate.regions[1]; assert(not label:IsShown())
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"initial-empty-readback")
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,0)
+  bad=false
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,1); assert(label:IsShown())
+  table.remove(callbacks,1)(); assertEqual(label:GetText(),"<Untüte Meele>")
+end)
+case("Owned title rejects nil readback for nonempty publication",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local get=c.fsMethods.GetText
+  c.fsMethods.GetText=function(self)
+    if self.value=="<Untüte Meele>" then return nil end
+    return get(self)
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
+  assert(not plate.regions[1]:IsShown())
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"text-readback")
+end)
+case("Performance detail reports timed immediate traversal size without rescanning",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local font=root:CreateFontString(); font.value="Gott"
+  local ticks=0
+  _G.debugprofilestop=function() ticks=ticks+10; return ticks end
+  assertEqual(c.wf.FilterVisibleNow(root),2)
+  c.slash("perf detail")
+  local line=c.messages[#c.messages]
+  assertContains(line,"Quelle: explicit"); assertContains(line,"Objekte: 2")
+  assertContains(line,"Wurzeln: 1"); assertContains(line,"Sofortfehler: 0")
+  assertEqual(ticks,20)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

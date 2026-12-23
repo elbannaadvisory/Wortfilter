@@ -1,6 +1,6 @@
 # CP-011 / CP-015 – Client-Abnahme vor 0.8.0
 
-Status: **BLOCKED – echte WoW-Client-Messungen fehlen**. Technischer Testkandidat 0.7.22, Commit 2f2942fc7849bbe9d15a486202b88503dd4f33a8. [Installierbares Actions-Artefakt](https://github.com/elbannaadvisory/Wortfilter/actions/runs/51220285251/artifacts/17615927589), [CI-Nachweise](performance-evidence-0.7.22-lifecycle.json), [vorbefüllter Client-Nachweis](client-acceptance-0.7.22.json). CP-042 ist automatisiert verifiziert; alle sieben Runtime-Git-Blobs stimmen mit dem bisherigen 0.7.22-Kandidaten überein. Wer die frühere 0.7.22 bereits installiert hat, kann den Test mit dieser identischen Laufzeit durchführen und die tatsächliche Artefakt-Herkunft dokumentieren. Der optionale direkte Inventarvergleich kann 0.7.18 als Referenz nutzen. Eine erfolgreiche CI mit simulierten APIs ersetzt diese Abnahme nicht. Keine Änderung der Anzeigeoptionen durch dieses Arbeitspaket.
+Status: **BLOCKED – erste vorläufige Client-Beobachtung B01 liegt vor, kontrollierte Abnahme fehlt**. Technischer Testkandidat 0.7.22, Commit 2f2942fc7849bbe9d15a486202b88503dd4f33a8. [Installierbares Actions-Artefakt](https://github.com/elbannaadvisory/Wortfilter/actions/runs/51220285251/artifacts/17615927589), [CI-Nachweise](performance-evidence-0.7.22-lifecycle.json), [vorbefüllter Client-Nachweis](client-acceptance-0.7.22.json). CP-042 ist automatisiert verifiziert; alle sieben Runtime-Git-Blobs stimmen mit dem bisherigen 0.7.22-Kandidaten überein. Wer die frühere 0.7.22 bereits installiert hat, kann den Test mit dieser identischen Laufzeit durchführen und die tatsächliche Artefakt-Herkunft dokumentieren. Der optionale direkte Inventarvergleich kann 0.7.18 als Referenz nutzen. Eine erfolgreiche CI mit simulierten APIs ersetzt diese Abnahme nicht. Keine Änderung der Anzeigeoptionen durch dieses Arbeitspaket.
 
 ## Kurzer erster Funktionstest (noch keine formelle Abnahme)
 
@@ -8,6 +8,10 @@ Status: **BLOCKED – echte WoW-Client-Messungen fehlen**. Technischer Testkandi
 - Vor der Messung einmal `/wf titles async` setzen. Bei normalen NPCs, Zielwechseln, Casts und neuen Fenstern prüfen: persönliche Regeln erhalten, keine ungefilterten neuen eigenen Titel, keine veralteten Titel nach Recycling, korrekte Position/Größe des leeren bzw. gefüllten Labels.
 - Bei auffälligen FPS oder Layoutproblemen dieselbe Situation mit `/wf titles sync` nachstellen; danach Async-Modus wiederherstellen. `/wf perf` und `/wf titles status` erst nach der Messung aufrufen.
 - Beobachtungen, Client-Build und ggf. Screenshots oder Video notieren. Dieser Kurztest ersetzt nicht die Messreihen unten.
+
+## B01-Nachprüfung
+
+[Erste Client-Beobachtung](client-observation-0.7.22-B01.json) aus Screenshots, ohne unverifizierte Dauer oder kausale Zuordnung. Vor Vergleich A/B auf derselben Version tatsächliche Wandzeit, Summe der OnUpdate-Intervalle, Framezahl, Median-FPS, mittlere FPS, p95/p99 und Maximum erfassen. Bei 2001 Frames, p99 34 ms und Ziel 120 s muss die Dauer bzw. die Verteilung der übrigen Frames überprüft werden. Sitzungszähler vor und nach Messung getrennt sichern. Keine Statusabfragen während Messung. 0.7.23 ist ein neuer CI-Kandidat, noch nicht installiert/freigegeben; nach CI separat auf Titel-NPC prüfen (`/wf titles diag`, `/wf perf detail`). Keine Vergleiche unterschiedlicher Versionen als reinen AddOn-A/B werten.
 
 ## Kontrollierter Vergleich
 

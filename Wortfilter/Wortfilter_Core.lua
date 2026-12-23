@@ -1,4 +1,4 @@
--- Wortfilter 0.7.22 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.23 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -28,7 +28,7 @@ local admissionRecent,admissionPrevious={},{}
 local admissionCount,admissionBytes=0,0
 local admissionPreviousCount,admissionPreviousBytes=0,0
 local ADMISSION_MAX_ENTRIES,ADMISSION_MAX_BYTES=128,8192
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0, immediateErrors=0, lastScanFailure="none", maxImmediateObjects=0, maxImmediateRoots=0, maxImmediateOrigin="none"}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan = nil, false, nil, nil, false
@@ -653,7 +653,7 @@ local function onShown(shown)
     local roots={shown}
     local extras=visibilityExtras[shown]
     if extras then pcall(extras,shown,roots) end
-    WF.FilterVisibleRootsNow(roots)
+    WF.FilterVisibleRootsNow(roots,"show")
 end
 
 -- CP-005: one OnShow handler per frame across all modules. Shared
@@ -770,7 +770,21 @@ end
 local immediateRoots=setmetatable({}, {__mode="k"})
 -- CP-007: multiple explicit roots share one visited set, including detached
 -- name/subtitle regions and overlapping trees. Only this call is deduplicated.
-function WF.FilterVisibleRootsNow(roots)
+-- Failure-only classification: do not log raw client text or store objects.
+local function scanFailureKind(err)
+    local ok,kind=pcall(function()
+        if not safeString(err) then return "unreadable" end
+        if type(canaccessvalue)=="function" and not canaccessvalue(err) then return "unreadable" end
+        local lower=string.lower(err)
+        if lower:find("secret",1,true) then return "secret" end
+        if lower:find("forbidden",1,true) or lower:find("protected",1,true) or lower:find("access",1,true) then return "access" end
+        if lower:find("nil",1,true) then return "nil" end
+        return "other"
+    end)
+    return ok and kind or "unreadable"
+end
+
+function WF.FilterVisibleRootsNow(roots,origin)
     if not originalSetText or not WF.IsEnabled() or type(roots)~="table" then return 0 end
     local job={stack={},seen={},processed=0,visibleOnly=true}
     local active={}
@@ -787,9 +801,21 @@ function WF.FilterVisibleRootsNow(roots)
     if #job.stack==0 then return 0 end
     performance.immediate=performance.immediate+1
     local start=type(debugprofilestop)=="function" and debugprofilestop() or nil
-    local ok=pcall(function() while scanStep(job) do end end)
+    local ok,err=pcall(function() while scanStep(job) do end end)
     for _,root in ipairs(active) do immediateRoots[root]=nil end
-    if start then performance.maxImmediateMs=math.max(performance.maxImmediateMs,debugprofilestop()-start) end
+    if start then
+        local elapsed=debugprofilestop()-start
+        if elapsed>performance.maxImmediateMs then
+            performance.maxImmediateMs=elapsed
+            performance.maxImmediateObjects=job.processed
+            performance.maxImmediateRoots=#active
+            performance.maxImmediateOrigin=origin=="show" and "show" or "explicit"
+        end
+    end
+    if not ok then
+        performance.immediateErrors=performance.immediateErrors+1
+        performance.lastScanFailure=scanFailureKind(err)
+    end
     return ok and job.processed or 0
 end
 
@@ -936,7 +962,10 @@ local function scanWork()
         if ok and more then pushJob(job)
         else
             jobRoots[job.root]=nil
-            if not ok then performance.backgroundErrors=performance.backgroundErrors+1 end
+            if not ok then
+                performance.backgroundErrors=performance.backgroundErrors+1
+                performance.lastScanFailure=scanFailureKind(more)
+            end
         end
         preferPromotion=true
     else
@@ -1277,6 +1306,11 @@ local function slash(message)
         addMissingDefaults()
     elseif command == "titles" and type(WF.TitleCommand) == "function" then
         WF.TitleCommand(arg)
+    elseif command == "perf" and arg:lower()=="detail" then
+        echo("WF "..WF.VERSION.."; Sofort-Peak: "..string.format("%.2f",performance.maxImmediateMs)
+            .." ms; Quelle: "..performance.maxImmediateOrigin.."; Objekte: "..performance.maxImmediateObjects
+            .."; Wurzeln: "..performance.maxImmediateRoots.."; Sofortfehler: "..performance.immediateErrors
+            .."; Scanfehler: "..performance.backgroundErrors.."; letzte Fehlerklasse: "..performance.lastScanFailure)
     elseif command == "perf" and arg:lower()=="patterns" then
         if not compiledRules then compileRules() end
         echo("Potentiell aufwendige aktive Lua-Muster (Regelnummern): "

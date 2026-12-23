@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "status": "not_run",
+  "status": "in_progress",
   "checkpoints": [
     "CP-011",
     "CP-015"
@@ -11,7 +11,7 @@
   "hardware": null,
   "graphics_settings": null,
   "other_addons": null,
-  "measurement_tool": null,
+  "measurement_tool": "Manual Lua OnUpdate frame sample; initial target duration unconfirmed.",
   "profiling_enabled": null,
   "settings": [
     "nameplateShowEnemies",
@@ -190,7 +190,8 @@
     "Candidate CI metadata populated; no client measurements or approvals implied.",
     "Do not infer frame-time percentiles from average FPS.",
     "Artifact archive digest is distinct from the digest of the inner installable ZIP; do not substitute one for the other.",
-    "Async and sync comparisons must use identical rule order and effective display settings; logical callback ticks are not actual frame latency."
+    "Async and sync comparisons must use identical rule order and effective display settings; logical callback ticks are not actual frame latency.",
+    "B01 user screenshot transcribed separately. No controlled A/B or actual duration yet, no approval. Session counters are not timed deltas."
   ],
   "comparisons": [
     {
@@ -239,5 +240,8 @@
     "runtime_git_blobs_identical": true,
     "client_status": "not_run",
     "release_0_8_0_approved": false
-  }
+  },
+  "preliminary_observations": [
+    "docs/client-observation-0.7.22-B01.json"
+  ]
 }

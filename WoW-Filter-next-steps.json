@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.22",
+  "current_version": "0.7.23",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -384,19 +384,25 @@
       "paths": [
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Surfaces.lua",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
-        "runs": [
-          51191627268,
-          51191640175
-        ]
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+          "runs": [
+            51191627268,
+            51191640175
+          ]
+        }
       },
-      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured."
+      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured. 0.7.23: First client observation max synchronous pass 57.67 ms and 60,543 cumulative checks. Add peak origin/object/root count; no event suppression or coverage change."
     },
     {
       "id": "CP-008",
@@ -514,17 +520,19 @@
         "docs/client-acceptance-0.7.18.json",
         "docs/performance-evidence-0.7.22.json",
         "docs/client-acceptance-0.7.22.json",
-        "docs/performance-evidence-0.7.22-lifecycle.json"
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/client-observation-0.7.22-B01.json"
       ],
       "status": "blocked",
       "verification": {
         "ci": "passed_candidate_preparation",
-        "client": "not_run",
+        "client": "in_progress",
         "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
-        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+        "preliminary_evidence": "docs/client-observation-0.7.22-B01.json"
       },
-      "blocker": "Actual WoW client performance and coverage measurements not available.",
-      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred."
+      "blocker": "Preliminary B01 available; actual elapsed time, comparable A/B, coverage of title-bearing NPCs, client verification of 0.7.23 and explicit approval outstanding.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
       "id": "CP-012",
@@ -543,19 +551,25 @@
       ],
       "paths": [
         "Wortfilter/Wortfilter_Core.lua",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "720fb67cc772e0127fea908b18f5f31e25d7ee31",
-        "runs": [
-          51193434880,
-          51193445402
-        ]
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "720fb67cc772e0127fea908b18f5f31e25d7ee31",
+          "runs": [
+            51193434880,
+            51193445402
+          ]
+        }
       },
-      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target."
+      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target. 0.7.23: First client observation 53 scan errors, 1099 budget overruns; add bounded failure categories on failed scan only. No raw error messages or scheduler change."
     },
     {
       "id": "CP-013",
@@ -662,17 +676,19 @@
         "docs/client-acceptance-0.7.18.json",
         "docs/performance-evidence-0.7.22.json",
         "docs/client-acceptance-0.7.22.json",
-        "docs/performance-evidence-0.7.22-lifecycle.json"
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/client-observation-0.7.22-B01.json"
       ],
       "status": "blocked",
       "verification": {
         "ci": "passed_candidate_preparation",
-        "client": "not_run",
+        "client": "in_progress",
         "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
-        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+        "preliminary_evidence": "docs/client-observation-0.7.22-B01.json"
       },
-      "blocker": "All 40 technical CPs CI verified; actual client evidence, inner ZIP integrity confirmation for chosen artifact and explicit acceptance outstanding. No 0.8.0 release.",
-      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred."
+      "blocker": "Preliminary B01 available; actual elapsed time, comparable A/B, coverage of title-bearing NPCs, client verification of 0.7.23 and explicit approval outstanding.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
       "id": "CP-016",
@@ -706,27 +722,33 @@
         "docs/performance-evidence-0.7.9.json",
         "docs/performance-evidence-0.7.10.json",
         "docs/performance-evidence-0.7.21.json",
-        "scripts/compare_inventory_runtime.py"
+        "scripts/compare_inventory_runtime.py",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "previous_failed_commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
-        "previous_failed_runs": [
-          51201780446,
-          51201789434
-        ],
-        "previous_failure": "cache_churn_cpu, cache_working_set_cpu, text_reuse_cpu in both Lua versions; all deterministic and retained-heap gates passed; stage profiles identify rememberResult as the leading inclusive measured cost",
-        "prior_observation": "docs/performance-evidence-0.7.9.json",
-        "commit": "c132b9814c2965c7c0328d8e2337877e9dc93e91",
-        "runs": [
-          51202416291,
-          51202424918
-        ],
-        "evidence": "docs/performance-evidence-0.7.10.json"
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "previous_failed_commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
+          "previous_failed_runs": [
+            51201780446,
+            51201789434
+          ],
+          "previous_failure": "cache_churn_cpu, cache_working_set_cpu, text_reuse_cpu in both Lua versions; all deterministic and retained-heap gates passed; stage profiles identify rememberResult as the leading inclusive measured cost",
+          "prior_observation": "docs/performance-evidence-0.7.9.json",
+          "commit": "c132b9814c2965c7c0328d8e2337877e9dc93e91",
+          "runs": [
+            51202416291,
+            51202424918
+          ],
+          "evidence": "docs/performance-evidence-0.7.10.json"
+        }
       },
-      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates."
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged."
     },
     {
       "id": "CP-017",
@@ -751,19 +773,25 @@
         "docs/performance-evidence-0.7.13.json",
         "docs/rendering-surface-audit.json",
         "tests/async_performance.lua",
-        "scripts/compare_async.py"
+        "scripts/compare_async.py",
+        "docs/client-observation-0.7.22-B01.json"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
-        "runs": [
-          51208291943,
-          51208298649
-        ],
-        "evidence": "docs/performance-evidence-0.7.14.json"
-      }
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+          "runs": [
+            51208291943,
+            51208298649
+          ],
+          "evidence": "docs/performance-evidence-0.7.14.json"
+        }
+      },
+      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure."
     },
     {
       "id": "CP-018",
@@ -923,20 +951,25 @@
         "docs/rendering-surface-audit.json",
         "docs/performance-evidence-0.7.13.json",
         "tests/async_performance.lua",
-        "scripts/compare_async.py"
+        "scripts/compare_async.py",
+        "docs/client-observation-0.7.22-B01.json"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
-        "runs": [
-          51208291943,
-          51208298649
-        ],
-        "evidence": "docs/performance-evidence-0.7.14.json"
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+          "runs": [
+            51208291943,
+            51208298649
+          ],
+          "evidence": "docs/performance-evidence-0.7.14.json"
+        }
       },
-      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations."
+      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven."
     },
     {
       "id": "CP-023",
@@ -996,20 +1029,25 @@
         "scripts/compare_async.py",
         "docs/performance-evidence-0.7.14.json",
         "docs/ci-evidence-0.7.15.json",
-        "docs/performance-evidence-0.7.16.json"
+        "docs/performance-evidence-0.7.16.json",
+        "docs/client-observation-0.7.22-B01.json"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "b13a3930080c58c45ae595301623df77b32e0913",
-        "runs": [
-          51210916968,
-          51210926612
-        ],
-        "evidence": "docs/performance-evidence-0.7.16.json"
+        "ci": "pending",
+        "client": "preliminary_observation",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+          "runs": [
+            51210916968,
+            51210926612
+          ],
+          "evidence": "docs/performance-evidence-0.7.16.json"
+        }
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics."
     },
     {
       "id": "CP-025",
@@ -1790,11 +1828,11 @@
   ],
   "progress": {
     "implemented": 40,
-    "verified": 40,
+    "verified": 34,
     "total": 42,
-    "ci": "passed",
-    "client": "not_run",
-    "regression_cases": 173
+    "ci": "pending",
+    "client": "in_progress",
+    "regression_cases": 177
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1956,18 +1994,32 @@
     "status": "blocked",
     "blocking_checkpoints": [
       "CP-011",
-      "CP-015"
+      "CP-015",
+      "CP-007",
+      "CP-012",
+      "CP-016",
+      "CP-017",
+      "CP-022",
+      "CP-024"
     ],
-    "pending_ci": [],
+    "pending_ci": [
+      "CP-007",
+      "CP-012",
+      "CP-016",
+      "CP-017",
+      "CP-022",
+      "CP-024"
+    ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+      "commit": "7e0ed6e26814c98ff47185e4356062de30f2a506",
       "runs": [
-        51220285251,
-        51220292722
+        51221065587,
+        51221074135
       ],
-      "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
+      "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+      "note": "Documentation commit passed, runtime identical to pinned candidate."
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -1989,7 +2041,7 @@
       "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
       "runtime_reference_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
       "runtime_git_blobs_identical": true,
-      "client_status": "not_run",
+      "client_status": "in_progress",
       "release_0_8_0_approved": false
     },
     "client_evidence_record": "docs/client-acceptance-0.7.22.json",
@@ -2026,6 +2078,9 @@
       "evidence": "docs/performance-evidence-0.7.22.json",
       "client_status": "not_run",
       "release_0_8_0_approved": false
-    }
+    },
+    "client_observations": [
+      "docs/client-observation-0.7.22-B01.json"
+    ]
   }
 }
