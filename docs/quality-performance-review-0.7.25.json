@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "reviewed_commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
+  "candidate_version": "0.7.25",
+  "scope": {
+    "runtime_modules": [
+      "Core",
+      "Titles",
+      "Surfaces",
+      "Abilities",
+      "UI",
+      "Defaults"
+    ],
+    "review_type": "static inspection of hot paths, lifecycle and integration boundaries; not exhaustive static analyzer or actual client profile",
+    "previous_ci": "docs/ci-evidence-0.7.24.json",
+    "client_observation": "docs/client-observation-0.7.22-B01.json"
+  },
+  "findings": [
+    {
+      "id": "Q-01",
+      "severity": "high",
+      "checkpoints": [
+        "CP-005",
+        "CP-007"
+      ],
+      "source": "Core registerVisibilityHooks",
+      "problem": "Hook attempt cached before success; explicit re-registration cannot recover partial failure.",
+      "resolution": "Per-method success flags, retry failed or newly available method only at explicit registration; retain final post-hook checks and type marker.",
+      "status": "implemented_pending_ci"
+    },
+    {
+      "id": "Q-02",
+      "severity": "high",
+      "checkpoints": [
+        "CP-012",
+        "CP-016"
+      ],
+      "source": "Core scanStep/appendChildren",
+      "problem": "Enumeration errors ignored and getter exceptions can abort remaining traversal.",
+      "resolution": "Independent guarded enumeration for children/regions, reject malformed/secret entries, count failures; preserve scan cadence.",
+      "status": "implemented_pending_ci"
+    },
+    {
+      "id": "Q-03",
+      "severity": "medium",
+      "checkpoints": [
+        "CP-006",
+        "CP-007",
+        "CP-016",
+        "CP-036"
+      ],
+      "source": "Core onShown",
+      "problem": "Known leaf creates temporary traversal job, stack, seen and root lists on every Show.",
+      "resolution": "Direct leaf inspection with same live access/visibility checks and reentrancy guard; unknown objects and extras use old traversal.",
+      "status": "implemented_pending_ci"
+    },
+    {
+      "id": "Q-04",
+      "severity": "medium",
+      "checkpoints": [
+        "CP-007",
+        "CP-016"
+      ],
+      "source": "Core immediate timing",
+      "problem": "Optional clock exception before releasing immediate root guard can wedge a root.",
+      "resolution": "Protected optional timing, clear root guard before peak bookkeeping.",
+      "status": "implemented_pending_ci"
+    },
+    {
+      "id": "Q-05",
+      "severity": "high",
+      "checkpoints": [
+        "CP-017",
+        "CP-021",
+        "CP-022",
+        "CP-024"
+      ],
+      "source": "Titles activate",
+      "problem": "Reactivation Show may throw after making an owned label visible, while containment flag is false.",
+      "resolution": "Set containment-required flag before fallible Show; normal success clears it.",
+      "status": "implemented_pending_ci"
+    }
+  ],
+  "unchanged": [
+    {
+      "area": "Rule engine and cache",
+      "reason": "Existing native hybrid selected by prior benchmarks; no unmeasured replacement or rule semantics change."
+    },
+    {
+      "area": "Full discovery and scheduler",
+      "reason": "Unknown native creation coverage and current time budgets retained."
+    },
+    {
+      "area": "Other runtime modules",
+      "reason": "No demonstrated need to change existing ability/surface targeting, rule UI or defaults in this batch."
+    }
+  ],
+  "remaining_risks": [
+    {
+      "id": "R-01",
+      "area": "Ingame latency",
+      "detail": "B01 maximum synchronous 57.67 ms and 53 scan errors are cumulative. New counters help identify cause, but no A/B or per-event client trace yet."
+    },
+    {
+      "id": "R-02",
+      "area": "Native renderer and access",
+      "detail": "No universal pre-render guarantee for foreign UI, unreadable/forbidden values or unobserved native writes. Enumeration error cannot reveal inaccessible child."
+    },
+    {
+      "id": "R-03",
+      "area": "Performance",
+      "detail": "Secret-child guard and protected timing introduce extra checks when APIs exist; mock CPU does not quantify native-client overhead. New paired Show workload and all previous gates remain required."
+    },
+    {
+      "id": "R-04",
+      "area": "Event volume",
+      "detail": "No timing-based suppression of OnShow/Show or full scan replacement; preserves post-hook correctness. Large container traversal still may be expensive."
+    },
+    {
+      "id": "R-05",
+      "area": "Hook retry",
+      "detail": "Retry only on explicit registration of roots; unknown objects without a later explicit registration may rely on fallback discovery."
+    }
+  ],
+  "benchmark": {
+    "script": "scripts/compare_show_hotpath.py",
+    "harness": "tests/show_hotpath_performance.lua",
+    "baseline": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
+    "runtimes": [
+      "lua5.1",
+      "lua5.4"
+    ],
+    "modes": [
+      "font",
+      "mixed"
+    ],
+    "events_per_sample": 12000,
+    "repeats": 3,
+    "metrics": [
+      "CPU",
+      "peak 1000-event batch",
+      "retained heap",
+      "text reads",
+      "font parent reads",
+      "pattern calls",
+      "output parity"
+    ],
+    "gates": "Existing gates unchanged; additional CPU >1.25x AND >2ms, retained heap +64KiB provisional thresholds; same operation counts."
+  },
+  "client_approval": false
+}

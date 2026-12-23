@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.7.24",
+  "version": "0.7.25",
   "checkpoints": [
     "CP-022",
     "CP-023",
@@ -15,7 +15,7 @@
       "ownership": "addon",
       "mode": "async-default",
       "gate": "Initialize shown own label empty; if initial empty write/readback fails, try exactly one verified fixed neutral text loading fallback, with fresh access check. Reuse fallback pending representation for this label. Only validated filtered result replaces pending; no raw source writes or healthy visibility toggle. If both representations fail, containment; lifecycle unchanged.",
-      "attributes": "No alpha changes; existing own visibility remains stable during calculation; own anchor/color only.",
+      "attributes": "No alpha changes; existing own visibility remains stable during calculation; own anchor/color only. Reactivation marks containment before a fallible Show; successful activation clears it.",
       "limitations": "Exclusive producer assumption; external direct writes can defeat empty state; inaccessible labels cannot be guaranteed empty. Empty text may alter measured layout; actual client evidence pending."
     },
     {
@@ -53,5 +53,5 @@
       "reason": "No authorized semantic pre-render extension established."
     }
   ],
-  "client_evidence": "preliminary_0.7.22_only; 0.7.24_not_run"
+  "client_evidence": "preliminary_0.7.22_only; 0.7.25_not_run"
 }

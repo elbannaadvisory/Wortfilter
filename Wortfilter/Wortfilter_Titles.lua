@@ -322,6 +322,9 @@ local function activate(state,plate,unit)
     -- Initial activation / lifecycle reactivation only. No Show on every
     -- pending-to-ready transition, and no alpha mutation.
     if not state.label:IsShown() then
+        -- A throwing Show may already have made the label visible. Mark
+        -- containment necessary before this fallible lifecycle operation.
+        state.hideFailed=true
         state.label:Show()
         if not state.label:IsShown() then return labelFailure("show-readback") end
     end

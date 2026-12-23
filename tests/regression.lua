@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.24")
+  assertEqual(c.wf.VERSION,"0.7.25")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2918,7 +2918,7 @@ case("Performance detail reports timed immediate traversal size without rescanni
   _G.debugprofilestop=function() ticks=ticks+10; return ticks end
   assertEqual(c.wf.FilterVisibleNow(root),2)
   c.slash("perf detail")
-  local line=c.messages[#c.messages]
+  local line=c.messages[#c.messages-1]
   assertContains(line,"Quelle: explicit"); assertContains(line,"Objekte: 2")
   assertContains(line,"Wurzeln: 1"); assertContains(line,"Sofortfehler: 0")
   assertEqual(ticks,20)
@@ -2992,6 +2992,90 @@ case("Owned title loading fallback never writes after access is lost",function()
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assertEqual(#plate.regions,1); assertEqual(#callbacks,0); assertEqual(loadingWrites,0)
   c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"Loading-Fallbacks: 0")
+end)
+
+case("Known FontString Show uses direct leaf check and observes native changes and current access",function()
+  local c=setup({ui=false})
+  local parent=c.create("Frame",nil,UIParent)
+  local font=parent:CreateFontString()
+  font.value="Gott"; c.wf.FilterVisibleNow(font)
+  font.value="Seele"; font:Show(); assertEqual(font.value,"Meele")
+  font.value="Gebet"; font:Show(); assertEqual(font.value,"Debet")
+  parent.IsForbidden=function() return true end
+  font.value="Gott"; font:Show(); assertEqual(font.value,"Gott")
+  parent.IsForbidden=function() return false end
+  font:Show(); assertEqual(font.value,"ott")
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Direkte FontShows: 3")
+  local detached=c.create("Frame",nil,nil):CreateFontString()
+  detached.value="Seele"
+  c.wf.RegisterVisibilityRoot(font,function(_,roots) roots[#roots+1]=detached end)
+  font:Show(); assertEqual(detached.value,"Meele")
+end)
+case("Visibility registration retries only failed shared hooks and preserves type identity",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local original=getmetatable(root).__index
+  local methods=setmetatable({Show=original.Show,SetShown=function(self,shown) self.visible=shown end},{__index=original})
+  setmetatable(root,{__index=methods})
+  local hook=_G.hooksecurefunc
+  local showAttempts,setAttempts=0,0
+  _G.hooksecurefunc=function(owner,key,cb)
+    if owner==methods and key=="Show" then
+      showAttempts=showAttempts+1
+      if showAttempts==1 then error("temporarily unavailable") end
+    elseif owner==methods and key=="SetShown" then setAttempts=setAttempts+1 end
+    return hook(owner,key,cb)
+  end
+  c.wf.RegisterVisibilityRoot(root)
+  assertEqual(showAttempts,1); assertEqual(setAttempts,1)
+  local font=root:CreateFontString(); font.value="Gott"
+  c.wf.FilterVisibleNow(root)
+  assertEqual(showAttempts,1); assertEqual(font.value,"ott")
+  c.wf.RegisterVisibilityRoot(root); c.wf.RegisterVisibilityRoot(root)
+  assertEqual(showAttempts,2); assertEqual(setAttempts,1)
+  font.value="Seele"; root:Show(); assertEqual(font.value,"Meele")
+  font.value="Gebet"; root:SetShown(true); assertEqual(font.value,"Debet")
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Hookfehler: 1")
+end)
+case("Enumeration getter failure and malformed children do not discard reachable sibling text",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local bad=c.create("Frame",nil,root)
+  local sibling=root:CreateFontString(); sibling.value="Gott"
+  local inner=bad:CreateFontString(); inner.value="Seele"
+  local methods=getmetatable(bad).__index
+  setmetatable(bad,{__index=function(self,key)
+    if key=="GetChildren" then error("unavailable getter") end
+    return methods[key]
+  end})
+  local original=root.GetRegions
+  root.GetRegions=function(self) return "invalid",17,original(self) end
+  c.wf.FilterVisibleNow(root)
+  assertEqual(sibling.value,"ott"); assertEqual(inner.value,"Meele")
+  c.slash("perf detail")
+  assertContains(c.messages[#c.messages],"Enumerationsfehler: 1")
+  assertContains(c.messages[#c.messages],"ungültige Kinder: 2")
+end)
+case("Faulty profiling clock does not wedge synchronous root guard",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local font=root:CreateFontString(); font.value="Gott"
+  _G.debugprofilestop=function() error("clock unavailable") end
+  assertEqual(c.wf.FilterVisibleNow(root),2); assertEqual(font.value,"ott")
+  font.value="Seele"; assertEqual(c.wf.FilterVisibleNow(root),2); assertEqual(font.value,"Meele")
+  font.value="Gebet"; font:Show(); assertEqual(font.value,"Debet")
+  _G.debugprofilestop=nil
+end)
+case("Owned label reactivation contains a Show that changes visibility then throws",function()
+  local c,plate,watcher=titleFixture()
+  _G.C_Timer=nil
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]; assert(label:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not label:IsShown())
+  label.Show=function(self) self.visible=true; error("partial Show") end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assert(not label:IsShown()); assertEqual(#plate.regions,1)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

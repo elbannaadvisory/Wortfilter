@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.24",
+  "current_version": "0.7.25",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -322,19 +322,29 @@
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Abilities.lua",
         "Wortfilter/Wortfilter_Surfaces.lua",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
-        "runs": [
-          51191627268,
-          51191640175
-        ]
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+          "runs": [
+            51191627268,
+            51191640175
+          ]
+        }
       },
-      "implementation_note": "One shared OnShow handler per object; Show/SetShown posthooks retained as a distinct final check, because later writes within the original call cannot be proven absent."
+      "implementation_note": "One shared OnShow handler per object; Show/SetShown posthooks retained as a distinct final check, because later writes within the original call cannot be proven absent. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-006",
@@ -352,19 +362,29 @@
       ],
       "paths": [
         "Wortfilter/Wortfilter_Core.lua",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
-        "runs": [
-          51191627268,
-          51191640175
-        ]
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "c6c8fd4305f7ada5844e54a6691cf0d740e348ad",
+          "runs": [
+            51191627268,
+            51191640175
+          ]
+        }
       },
-      "implementation_note": "Per-region revision and successful rendered output, no persistent protection-approval cache. Re-evaluate native changes; failed writes are not marked successful."
+      "implementation_note": "Per-region revision and successful rendered output, no persistent protection-approval cache. Re-evaluate native changes; failed writes are not marked successful. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-007",
@@ -387,20 +407,29 @@
         "tests/regression.lua",
         "docs/client-observation-0.7.22-B01.json",
         "Wortfilter/Wortfilter_Titles.lua",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "preliminary_observation_0.7.22",
-        "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
-        "runs": [
-          51347670700,
-          51347681964
-        ],
-        "evidence": "docs/ci-evidence-0.7.23.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "preliminary_observation_0.7.22",
+          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "runs": [
+            51347670700,
+            51347681964
+          ],
+          "evidence": "docs/ci-evidence-0.7.23.json"
+        }
       },
-      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured. 0.7.23: First client observation max synchronous pass 57.67 ms and 60,543 cumulative checks. Add peak origin/object/root count; no event suppression or coverage change."
+      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured. 0.7.23: First client observation max synchronous pass 57.67 ms and 60,543 cumulative checks. Add peak origin/object/root count; no event suppression or coverage change. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-008",
@@ -520,7 +549,9 @@
         "docs/client-acceptance-0.7.22.json",
         "docs/performance-evidence-0.7.22-lifecycle.json",
         "docs/client-observation-0.7.22-B01.json",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json"
       ],
       "status": "blocked",
       "verification": {
@@ -530,7 +561,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.22-B01.json"
       },
-      "blocker": "Preliminary 0.7.22 B01 available; comparable A/B and actual duration outstanding. 0.7.23 CI passed; 0.7.24 loading fallback awaits CI and real client confirmation. Explicit release approval outstanding.",
+      "blocker": "Preliminary 0.7.22 B01 available; comparable A/B and actual duration outstanding. 0.7.24 fully CI green; 0.7.25 quality fixes and paired Show benchmark pending. Real client confirmation and explicit release approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -553,20 +584,29 @@
         "tests/regression.lua",
         "docs/client-observation-0.7.22-B01.json",
         "Wortfilter/Wortfilter_Titles.lua",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "preliminary_observation_0.7.22",
-        "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
-        "runs": [
-          51347670700,
-          51347681964
-        ],
-        "evidence": "docs/ci-evidence-0.7.23.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "preliminary_observation_0.7.22",
+          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "runs": [
+            51347670700,
+            51347681964
+          ],
+          "evidence": "docs/ci-evidence-0.7.23.json"
+        }
       },
-      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target. 0.7.23: First client observation 53 scan errors, 1099 budget overruns; add bounded failure categories on failed scan only. No raw error messages or scheduler change."
+      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target. 0.7.23: First client observation 53 scan errors, 1099 budget overruns; add bounded failure categories on failed scan only. No raw error messages or scheduler change. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-013",
@@ -675,7 +715,9 @@
         "docs/client-acceptance-0.7.22.json",
         "docs/performance-evidence-0.7.22-lifecycle.json",
         "docs/client-observation-0.7.22-B01.json",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json"
       ],
       "status": "blocked",
       "verification": {
@@ -685,7 +727,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.22-B01.json"
       },
-      "blocker": "Preliminary 0.7.22 B01 available; comparable A/B and actual duration outstanding. 0.7.23 CI passed; 0.7.24 loading fallback awaits CI and real client confirmation. Explicit release approval outstanding.",
+      "blocker": "Preliminary 0.7.22 B01 available; comparable A/B and actual duration outstanding. 0.7.24 fully CI green; 0.7.25 quality fixes and paired Show benchmark pending. Real client confirmation and explicit release approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -723,20 +765,29 @@
         "scripts/compare_inventory_runtime.py",
         "docs/client-observation-0.7.22-B01.json",
         "Wortfilter/Wortfilter_Titles.lua",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "preliminary_observation_0.7.22",
-        "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
-        "runs": [
-          51347670700,
-          51347681964
-        ],
-        "evidence": "docs/ci-evidence-0.7.23.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "preliminary_observation_0.7.22",
+          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "runs": [
+            51347670700,
+            51347681964
+          ],
+          "evidence": "docs/ci-evidence-0.7.23.json"
+        }
       },
-      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged."
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-017",
@@ -764,7 +815,12 @@
         "scripts/compare_async.py",
         "docs/client-observation-0.7.22-B01.json",
         "docs/ci-evidence-0.7.23.json",
-        "docs/rendering-boundary.md"
+        "docs/rendering-boundary.md",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
       "status": "implemented",
       "verification": {
@@ -772,15 +828,16 @@
         "client": "not_run_for_this_version",
         "previous_verification": {
           "ci": "passed",
-          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "client": "not_run_for_this_version",
+          "commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
           "runs": [
-            51347670700,
-            51347681964
+            51348649343,
+            51348661267
           ],
-          "evidence": "docs/ci-evidence-0.7.23.json"
+          "evidence": "docs/ci-evidence-0.7.24.json"
         }
       },
-      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged."
+      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-018",
@@ -902,20 +959,29 @@
         "README.md",
         "docs/performance-evidence-0.7.14.json",
         "docs/ci-evidence-0.7.15.json",
-        "docs/performance-evidence-0.7.16.json"
+        "docs/performance-evidence-0.7.16.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "b13a3930080c58c45ae595301623df77b32e0913",
-        "runs": [
-          51210916968,
-          51210926612
-        ],
-        "evidence": "docs/performance-evidence-0.7.16.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+          "runs": [
+            51210916968,
+            51210926612
+          ],
+          "evidence": "docs/performance-evidence-0.7.16.json"
+        }
       },
-      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy."
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-022",
@@ -942,7 +1008,12 @@
         "tests/async_performance.lua",
         "scripts/compare_async.py",
         "docs/client-observation-0.7.22-B01.json",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
       "status": "implemented",
       "verification": {
@@ -950,15 +1021,16 @@
         "client": "not_run_for_this_version",
         "previous_verification": {
           "ci": "passed",
-          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "client": "not_run_for_this_version",
+          "commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
           "runs": [
-            51347670700,
-            51347681964
+            51348649343,
+            51348661267
           ],
-          "evidence": "docs/ci-evidence-0.7.23.json"
+          "evidence": "docs/ci-evidence-0.7.24.json"
         }
       },
-      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged."
+      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-023",
@@ -1021,7 +1093,12 @@
         "docs/performance-evidence-0.7.16.json",
         "docs/client-observation-0.7.22-B01.json",
         "docs/ci-evidence-0.7.23.json",
-        "docs/rendering-boundary.md"
+        "docs/rendering-boundary.md",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml"
       ],
       "status": "implemented",
       "verification": {
@@ -1029,15 +1106,16 @@
         "client": "not_run_for_this_version",
         "previous_verification": {
           "ci": "passed",
-          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "client": "not_run_for_this_version",
+          "commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
           "runs": [
-            51347670700,
-            51347681964
+            51348649343,
+            51348661267
           ],
-          "evidence": "docs/ci-evidence-0.7.23.json"
+          "evidence": "docs/ci-evidence-0.7.24.json"
         }
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-025",
@@ -1066,7 +1144,11 @@
         "docs/performance-evidence-0.7.14.json",
         "docs/ci-evidence-0.7.15.json",
         "docs/performance-evidence-0.7.16.json",
-        "docs/ci-evidence-0.7.23.json"
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py"
       ],
       "status": "implemented",
       "verification": {
@@ -1074,15 +1156,16 @@
         "client": "not_run_for_this_version",
         "previous_verification": {
           "ci": "passed",
-          "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+          "client": "not_run_for_this_version",
+          "commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
           "runs": [
-            51347670700,
-            51347681964
+            51348649343,
+            51348661267
           ],
-          "evidence": "docs/ci-evidence-0.7.23.json"
+          "evidence": "docs/ci-evidence-0.7.24.json"
         }
       },
-      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged."
+      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-026",
@@ -1511,20 +1594,29 @@
         "docs/performance-evidence-0.7.22.json",
         "tests/inventory_lifecycle_runtime.lua",
         "scripts/compare_inventory_lifecycle.py",
-        "docs/performance-evidence-0.7.22-lifecycle.json"
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
-        "runs": [
-          51218533867,
-          51218544952
-        ],
-        "evidence": "docs/performance-evidence-0.7.22.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+          "runs": [
+            51218533867,
+            51218544952
+          ],
+          "evidence": "docs/performance-evidence-0.7.22.json"
+        }
       },
-      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game. 0.7.21 actual runtime reuses positively confirmed FontString type in the existing weak visibilitySeen registry; no new object tables, no permission caching, same live visibility and full discovery. Paired 0.7.20 benchmark pending. 0.7.21 count gates passed but PR largest CPU medians rose. 0.7.22 extends stable type reuse to confirmed non-font objects in same weak registry, unknown types retried, shared access/visibility pcall bodies. Exact zero warm type queries and unchanged coverage gates pending. 0.7.22 both CI runs green. Production scan CPU reduced in all six paired workload/runtime combinations vs 0.7.20; zero repeated warm type calls, same coverage counts."
+      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game. 0.7.21 actual runtime reuses positively confirmed FontString type in the existing weak visibilitySeen registry; no new object tables, no permission caching, same live visibility and full discovery. Paired 0.7.20 benchmark pending. 0.7.21 count gates passed but PR largest CPU medians rose. 0.7.22 extends stable type reuse to confirmed non-font objects in same weak registry, unknown types retried, shared access/visibility pcall bodies. Exact zero warm type queries and unchanged coverage gates pending. 0.7.22 both CI runs green. Production scan CPU reduced in all six paired workload/runtime combinations vs 0.7.20; zero repeated warm type calls, same coverage counts. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
     },
     {
       "id": "CP-037",
@@ -1822,11 +1914,11 @@
   ],
   "progress": {
     "implemented": 40,
-    "verified": 36,
+    "verified": 29,
     "total": 42,
     "ci": "pending",
     "client": "in_progress",
-    "regression_cases": 180
+    "regression_cases": 185
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1989,26 +2081,40 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
+      "CP-005",
+      "CP-006",
+      "CP-007",
+      "CP-012",
+      "CP-016",
       "CP-017",
+      "CP-021",
       "CP-022",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-036"
     ],
     "pending_ci": [
+      "CP-005",
+      "CP-006",
+      "CP-007",
+      "CP-012",
+      "CP-016",
       "CP-017",
+      "CP-021",
       "CP-022",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-036"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "80cac6f2f73570fa5604eba2d207d11e75f844f6",
+      "commit": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
       "runs": [
-        51347670700,
-        51347681964
+        51348649343,
+        51348661267
       ],
-      "evidence": "docs/ci-evidence-0.7.23.json"
+      "evidence": "docs/ci-evidence-0.7.24.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -2070,6 +2176,7 @@
     },
     "client_observations": [
       "docs/client-observation-0.7.22-B01.json"
-    ]
+    ],
+    "quality_review": "docs/quality-performance-review-0.7.25.json"
   }
 }

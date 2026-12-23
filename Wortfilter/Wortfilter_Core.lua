@@ -1,4 +1,4 @@
--- Wortfilter 0.7.24 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.25 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -28,7 +28,7 @@ local admissionRecent,admissionPrevious={},{}
 local admissionCount,admissionBytes=0,0
 local admissionPreviousCount,admissionPreviousBytes=0,0
 local ADMISSION_MAX_ENTRIES,ADMISSION_MAX_BYTES=128,8192
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0, immediateErrors=0, lastScanFailure="none", maxImmediateObjects=0, maxImmediateRoots=0, maxImmediateOrigin="none"}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0, immediateErrors=0, lastScanFailure="none", maxImmediateObjects=0, maxImmediateRoots=0, maxImmediateOrigin="none", directShownFonts=0, enumerationErrors=0, invalidChildren=0, visibilityHookErrors=0}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan = nil, false, nil, nil, false
@@ -647,19 +647,33 @@ local visibilityMethods=setmetatable({}, {__mode="k"})
 local visibilitySeen=setmetatable({}, {__mode="k"})
 local visibilityScript=setmetatable({}, {__mode="k"})
 local visibilityExtras=setmetatable({}, {__mode="k"})
+local filterShownFont
 local function onShown(shown)
     if not WF.IsEnabled() or ignoredFontStrings[shown] or not visible(shown) then return end
     performance.showEvents=performance.showEvents+1
-    local roots={shown}
     local extras=visibilityExtras[shown]
+    -- A positively classified FontString is a leaf. Keep the final
+    -- post-hook check, but skip allocating a traversal job for this leaf.
+    if not extras and visibilitySeen[shown]=="FontString" then
+        filterShownFont(shown)
+        return
+    end
+    local roots={shown}
     if extras then pcall(extras,shown,roots) end
     WF.FilterVisibleRootsNow(roots,"show")
+end
+local function onSetShown(shown,isShown)
+    if type(issecretvalue)=="function" then
+        local readable,secret=pcall(issecretvalue,isShown)
+        if not readable or secret then return end
+    end
+    if isShown==true then onShown(shown) end
 end
 
 -- CP-005: one OnShow handler per frame across all modules. Shared
 -- Show/SetShown posthooks remain a final check because native/third-party
 -- code can write after OnShow but before returning to the caller.
-local function registerVisibilityHooks(object, checked)
+local function registerVisibilityHooks(object, checked, retry)
     if type(hooksecurefunc)~="function" then return end
     if not checked and not accessible(object) then return end
     if not visibilityScript[object] and type(object.HookScript)=="function" then
@@ -673,41 +687,66 @@ local function registerVisibilityHooks(object, checked)
             performance.visibilityHooks=performance.visibilityHooks+1
         end
     end
-    if visibilitySeen[object] then return end
-    visibilitySeen[object]=true
+    if visibilitySeen[object] and not retry then return end
+    visibilitySeen[object]=visibilitySeen[object] or true
     local ok,methods=pcall(function()
         local meta=getmetatable(object)
         if type(meta)=="table" and type(meta.__index)=="table" then return meta.__index end
     end)
-    if not ok or not methods or visibilityMethods[methods] then return end
-    visibilityMethods[methods]=true
-    if type(methods.Show)=="function" then pcall(hooksecurefunc,methods,"Show",onShown) end
-    if type(methods.SetShown)=="function" then
-        pcall(hooksecurefunc,methods,"SetShown",function(shown,isShown)
-            if type(issecretvalue)=="function" then
-                local readable,secret=pcall(issecretvalue,isShown)
-                if not readable or secret then return end
-            end
-            if isShown==true then onShown(shown) end
-        end)
+    if not ok or not methods then return end
+    local installed=visibilityMethods[methods]
+    -- Retry only on explicit registration (e.g. ADDON_LOADED), not on
+    -- every scan of thousands of objects sharing an unavailable method.
+    if installed and not retry then return end
+    if not installed then installed={}; visibilityMethods[methods]=installed end
+    if not installed.show and type(methods.Show)=="function" then
+        installed.show=pcall(hooksecurefunc,methods,"Show",onShown)
+        if not installed.show then performance.visibilityHookErrors=performance.visibilityHookErrors+1 end
+    end
+    if not installed.setShown and type(methods.SetShown)=="function" then
+        installed.setShown=pcall(hooksecurefunc,methods,"SetShown",onSetShown)
+        if not installed.setShown then performance.visibilityHookErrors=performance.visibilityHookErrors+1 end
     end
 end
 
 function WF.RegisterVisibilityRoot(object, extras)
     if not object or not accessible(object) then return end
     if type(extras)=="function" then visibilityExtras[object]=extras end
-    registerVisibilityHooks(object,true)
+    registerVisibilityHooks(object,true,true)
 end
 
 local function newScan(root, visibleOnly)
     return {root=root, stack={root}, seen={}, processed=0, visibleOnly=visibleOnly}
 end
 
-local function appendChildren(stack,ok,...)
-    if not ok then return end
+local function appendChildren(stack,...)
+    local secretCheck=type(issecretvalue)=="function" and issecretvalue or nil
     for i=1,select("#",...) do
         local child=select(i,...)
-        if child~=nil then stack[#stack+1]=child end
+        local kind=type(child)
+        if kind=="table" or kind=="userdata" then
+            -- Do not use an opaque child as a table key later. The full
+            -- current access/ancestry check still runs when it is visited.
+            if not secretCheck or not secretCheck(child) then
+                stack[#stack+1]=child
+            else performance.invalidChildren=performance.invalidChildren+1 end
+        elseif kind~="nil" then
+            performance.invalidChildren=performance.invalidChildren+1
+        end
+    end
+end
+local function enumerateChildren(stack,object,key)
+    local method=object[key]
+    if type(method)=="function" then appendChildren(stack,method(object)) end
+end
+local function enumerateRegions(stack,object)
+    -- Separate protected operations: a failing property getter or API
+    -- must not drop the other enumeration or the rest of the scan.
+    if not pcall(enumerateChildren,stack,object,"GetChildren") then
+        performance.enumerationErrors=performance.enumerationErrors+1
+    end
+    if not pcall(enumerateChildren,stack,object,"GetRegions") then
+        performance.enumerationErrors=performance.enumerationErrors+1
     end
 end
 
@@ -751,8 +790,7 @@ local function scanStep(job)
         if kind=="FontString" then
             pcall(inspectFontString,frame,true)
         else
-            if type(frame.GetChildren)=="function" then appendChildren(job.stack,pcall(frame.GetChildren,frame)) end
-            if type(frame.GetRegions)=="function" then appendChildren(job.stack,pcall(frame.GetRegions,frame)) end
+            enumerateRegions(job.stack,frame)
         end
     end
     return #job.stack > 0 and (job.visibleOnly or job.processed < FONTSTRING_SCAN_LIMIT)
@@ -784,6 +822,62 @@ local function scanFailureKind(err)
     return ok and kind or "unreadable"
 end
 
+-- Clock failures must not leave the reentrancy guard pinned. Keep timing
+-- outside the protected traversal, and only update metadata at a new peak.
+local function immediateClock()
+    if type(debugprofilestop)=="function" then
+        local ok,value=pcall(debugprofilestop)
+        if ok and type(value)=="number" then
+            if type(issecretvalue)=="function" then
+                local readable,secret=pcall(issecretvalue,value)
+                if not readable or secret then return end
+            end
+            return value
+        end
+    end
+end
+local function recordImmediate(start,processed,roots,origin,ok,err)
+    if start then
+        local finish=immediateClock()
+        if finish and finish>=start then
+            local elapsed=finish-start
+            if elapsed>performance.maxImmediateMs then
+                performance.maxImmediateMs=elapsed
+                performance.maxImmediateObjects=processed
+                performance.maxImmediateRoots=roots
+                performance.maxImmediateOrigin=origin=="show" and "show" or "explicit"
+            end
+        end
+    end
+    if not ok then
+        performance.immediateErrors=performance.immediateErrors+1
+        performance.lastScanFailure=scanFailureKind(err)
+    end
+end
+local function inspectShownFont(font)
+    -- Mirror scanStep's live checks and hook registration. No cached
+    -- visibility/access decision and no suppression of a later native write.
+    if accessible(font) then
+        registerVisibilityHooks(font,true)
+        if visible(font) then pcall(inspectFontString,font,true) end
+    end
+end
+filterShownFont=function(font)
+    if not originalSetText or not WF.IsEnabled() then return end
+    if immediateRoots[font] or not accessible(font) or not visible(font) then
+        performance.duplicateRoots=performance.duplicateRoots+1
+        return
+    end
+    local start=immediateClock()
+    immediateRoots[font]=true
+    performance.immediate=performance.immediate+1
+    performance.objects=performance.objects+1
+    performance.directShownFonts=performance.directShownFonts+1
+    local ok,err=pcall(inspectShownFont,font)
+    immediateRoots[font]=nil
+    recordImmediate(start,1,1,"show",ok,err)
+end
+
 function WF.FilterVisibleRootsNow(roots,origin)
     if not originalSetText or not WF.IsEnabled() or type(roots)~="table" then return 0 end
     local job={stack={},seen={},processed=0,visibleOnly=true}
@@ -800,22 +894,10 @@ function WF.FilterVisibleRootsNow(roots,origin)
     end
     if #job.stack==0 then return 0 end
     performance.immediate=performance.immediate+1
-    local start=type(debugprofilestop)=="function" and debugprofilestop() or nil
+    local start=immediateClock()
     local ok,err=pcall(function() while scanStep(job) do end end)
     for _,root in ipairs(active) do immediateRoots[root]=nil end
-    if start then
-        local elapsed=debugprofilestop()-start
-        if elapsed>performance.maxImmediateMs then
-            performance.maxImmediateMs=elapsed
-            performance.maxImmediateObjects=job.processed
-            performance.maxImmediateRoots=#active
-            performance.maxImmediateOrigin=origin=="show" and "show" or "explicit"
-        end
-    end
-    if not ok then
-        performance.immediateErrors=performance.immediateErrors+1
-        performance.lastScanFailure=scanFailureKind(err)
-    end
+    recordImmediate(start,job.processed,#active,origin,ok,err)
     return ok and job.processed or 0
 end
 
@@ -1311,6 +1393,8 @@ local function slash(message)
             .." ms; Quelle: "..performance.maxImmediateOrigin.."; Objekte: "..performance.maxImmediateObjects
             .."; Wurzeln: "..performance.maxImmediateRoots.."; Sofortfehler: "..performance.immediateErrors
             .."; Scanfehler: "..performance.backgroundErrors.."; letzte Fehlerklasse: "..performance.lastScanFailure)
+        echo("Direkte FontShows: "..performance.directShownFonts.."; Enumerationsfehler: "..performance.enumerationErrors
+            .."; ungültige Kinder: "..performance.invalidChildren.."; Hookfehler: "..performance.visibilityHookErrors)
     elseif command == "perf" and arg:lower()=="patterns" then
         if not compiledRules then compileRules() end
         echo("Potentiell aufwendige aktive Lua-Muster (Regelnummern): "

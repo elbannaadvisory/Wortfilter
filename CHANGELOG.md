@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.25 – Quality- und Show-Hotpath-Review (CP-005, CP-006, CP-007, CP-012, CP-016, CP-017, CP-021, CP-022, CP-024, CP-025, CP-036)
+
+- 0.7.24 vollständig CI-grün. Bekannte einzelne FontString-Show-Posthooks direkt prüfen; keine Unterdrückung späterer nativer Änderungen oder Einschränkung der Erkennung.
+- Teilweise fehlgeschlagene gemeinsame Hooks bei expliziter Registrierung wiederholen; separate geschützte Enumeration mit Fehlerzählern; robuste optionale Zeitmessung und Containment vor fehlbarem Label-Show.
+- Fünf neue Regressionen, zusätzlicher gepaarter Show-Burst-Vergleich gegen 0.7.24, maschinenlesbarer Review und Roadmap. Alle bestehenden Gates unverändert; tatsächliche Spielabnahme offen.
+
 ## 0.7.24 – Neutraler Loading-Fallback (CP-007, CP-012, CP-016, CP-017, CP-022, CP-024, CP-025, CP-011, CP-015)
 
 - 0.7.23 beide CI-Workflows grün, Nachweis archiviert.
