@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.24 – Neutraler Loading-Fallback (CP-007, CP-012, CP-016, CP-017, CP-022, CP-024, CP-025, CP-011, CP-015)
+
+- 0.7.23 beide CI-Workflows grün, Nachweis archiviert.
+- Bei fehlgeschlagener leerer Initialisierung einmal `text loading` setzen und exakt verifizieren; nur eigene zugängliche Labels. Gleiche Labelreferenz, einmal gewählte Pending-Repräsentation, unveränderte gefilterte Ergebnisfreigabe und Lifecycle-Containment.
+- Loading-Fallback-Zähler, drei neue Regressionstests; Doppelfehler-Test weiterhin enthalten. Keine neuen Timer oder gelockerten Performance-Gates. Neue CI und reale Clientprüfung offen.
+
 ## 0.7.23 – Client-B01, robustere leere Titel und gezielte Diagnostik (CP-007, CP-011, CP-012, CP-015, CP-016, CP-017, CP-022, CP-024)
 
 - Erste vorläufige Screenshot-Messwerte 0.7.22 maschinenlesbar dokumentiert; keine tatsächliche Dauer, Vergleichsbasis oder Freigabe unterstellt.

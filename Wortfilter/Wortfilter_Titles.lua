@@ -25,6 +25,8 @@ local asyncSteps,asyncPriority,asyncOverflow=0,0,0
 -- Fixed diagnostic categories only; no raw client error, text or unit data.
 local labelFailures,renderExceptions=0,0
 local lastLabelFailure="none"
+local loadingRecoveries=0
+local LOADING_TEXT="text loading"
 local function labelFailure(reason)
     labelFailures=labelFailures+1
     lastLabelFailure=reason
@@ -257,6 +259,16 @@ local function isCasting(unit)
     return hasCast(UnitCastingInfo,unit) or hasCast(UnitChannelInfo,unit)
 end
 
+-- Only for initial setup, not the healthy hot path. The fixed loading
+-- string is not a source title and is never passed through the rule engine.
+-- Recheck access before each attempt; never accept unreadable readback.
+local function initializeText(label,text)
+    if not allowed(label) then return false end
+    label:SetText(text)
+    local observed=label:GetText()
+    return ordinary(observed) and (observed==text or (text=="" and observed==nil))
+end
+
 local function ensureLabel(plate)
     if not allowed(plate) then return labelFailure("plate-access") end
     if type(plate.IsShown)=="function" and not plate:IsShown() then return labelFailure("plate-hidden") end
@@ -277,13 +289,22 @@ local function ensureLabel(plate)
     end
     if not allowed(state.label) then return labelFailure("label-access") end
     if not state.initialized then
-        state.label:SetText("")
-        local observed=state.label:GetText()
-        -- Some implementations can represent an empty FontString as nil.
-        -- Accept only an ordinary nil or empty string for the EMPTY state.
-        if not ordinary(observed) or (observed~=nil and observed~="") then return labelFailure("initial-empty-readback") end
+        local ok,ready=pcall(initializeText,state.label,"")
+        if ok and ready then
+            state.text=""
+        else
+            labelFailure(ok and "initial-empty-readback" or "initial-empty-exception")
+            -- User-approved neutral fallback, tried once per failed setup.
+            -- It is not a validated title result and cannot release raw text.
+            local fallbackOK,loaded=pcall(initializeText,state.label,LOADING_TEXT)
+            if not fallbackOK or not loaded then
+                return labelFailure(fallbackOK and "initial-loading-readback" or "initial-loading-exception")
+            end
+            state.pendingText=LOADING_TEXT
+            state.text=LOADING_TEXT
+            loadingRecoveries=loadingRecoveries+1
+        end
         state.initialized=true
-        state.text=""
     end
     if state.anchor~=anchor then
         state.label:ClearAllPoints()
@@ -310,9 +331,13 @@ local function activate(state,plate,unit)
     return true
 end
 
-local function draw(plate,unit,text)
+local function draw(plate,unit,text,pending)
     local state=ensureLabel(plate)
     if not state then return false end
+    -- A label that needed the initialization fallback keeps its verified
+    -- neutral pending representation on later rebindings. No blank retry
+    -- loop or extra write on a cache hit.
+    if pending and state.pendingText then text=state.pendingText end
     local label=state.label
     local observed=label:GetText()
     if not ordinary(observed) then return labelFailure("text-inaccessible") end
@@ -331,7 +356,7 @@ local function prepareEmpty(plate,unit)
     -- Same controlled producer as draw, with empty content. Existing
     -- visible labels remain visible. Failure blocks new publication;
     -- a lifecycle Hide is only an exceptional containment fallback.
-    return draw(plate,unit,"")
+    return draw(plate,unit,"",true)
 end
 
 local function cachedTitle(plate,unit)
@@ -574,7 +599,7 @@ function WF.TitleCommand(arg)
     if type(WortfilterDB) ~= "table" then return end
     if arg=="diag" then
         WF.Echo("Titel-Diagnose: Label-Fehler: "..labelFailures.."; letzte Phase: "..lastLabelFailure
-            .."; Render-Ausnahmen: "..renderExceptions.."; Async-Fehler: "..asyncErrors
+            .."; Loading-Fallbacks: "..loadingRecoveries.."; Render-Ausnahmen: "..renderExceptions.."; Async-Fehler: "..asyncErrors
             .."; offen: "..pendingCount.."; eingereiht: "..asyncQueued.."; freigegeben: "..asyncPublished)
         return
     end

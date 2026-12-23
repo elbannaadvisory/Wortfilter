@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.23")
+  assertEqual(c.wf.VERSION,"0.7.24")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2882,13 +2882,13 @@ case("Owned title retries failed empty readback using same label and diagnostic 
   local get=c.fsMethods.GetText
   local bad=true
   c.fsMethods.GetText=function(self)
-    if bad and self.value=="" then return "not-empty" end
+    if bad and (self.value=="" or self.value=="text loading") then return "not-empty" end
     return get(self)
   end
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assertEqual(#callbacks,0); assertEqual(#plate.regions,1)
   local label=plate.regions[1]; assert(not label:IsShown())
-  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"initial-empty-readback")
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"initial-loading-readback")
   assertEqual(#plate.regions,1); assertEqual(#callbacks,0)
   bad=false
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
@@ -2922,6 +2922,76 @@ case("Performance detail reports timed immediate traversal size without rescanni
   assertContains(line,"Quelle: explicit"); assertContains(line,"Objekte: 2")
   assertContains(line,"Wurzeln: 1"); assertContains(line,"Sofortfehler: 0")
   assertEqual(ticks,20)
+end)
+
+case("Owned title uses verified text loading only when initial empty readback fails",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local get,set,hide=c.fsMethods.GetText,c.fsMethods.SetText,c.fsMethods.Hide
+  local empty,writes,hides=0,0,0
+  c.fsMethods.GetText=function(self)
+    if self.value=="" then return "not-empty" end
+    return get(self)
+  end
+  c.fsMethods.SetText=function(self,text)
+    writes=writes+1
+    if text=="" then empty=empty+1
+    else assert(text=="text loading" or text=="<Untüte Meele>" or text=="<Debet>") end
+    return set(self,text)
+  end
+  c.fsMethods.Hide=function(self) hides=hides+1; return hide(self) end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,1); assert(label:IsShown())
+  assertEqual(label:GetText(),"text loading"); assertEqual(empty,1); assertEqual(writes,2)
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"Loading-Fallbacks: 1")
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Untüte Meele>"); assertEqual(writes,3); assertEqual(hides,0)
+  c.wf.RefreshTitleOverlays()
+  assertEqual(writes,3)
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(label:GetText(),"text loading"); assertEqual(empty,1); assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Debet>"); assertEqual(writes,5); assertEqual(hides,0)
+  assertEqual(#plate.regions,1)
+end)
+case("Owned title loading fallback recovers empty setter exception and cancels on removal",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local set=c.fsMethods.SetText
+  c.fsMethods.SetText=function(self,text)
+    if text=="" then error("empty unsupported") end
+    assertEqual(text,"text loading")
+    return set(self,text)
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]; assertEqual(label:GetText(),"text loading"); assert(label:IsShown())
+  assertEqual(#callbacks,1)
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not label:IsShown())
+  table.remove(callbacks,1)()
+  assert(not label:IsShown()); assertEqual(label:GetText(),"text loading")
+end)
+case("Owned title loading fallback never writes after access is lost",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local set=c.fsMethods.SetText
+  local loadingWrites=0
+  c.fsMethods.SetText=function(self,text)
+    if text=="" then
+      self.IsForbidden=function() return true end
+      error("access lost")
+    end
+    loadingWrites=loadingWrites+1
+    return set(self,text)
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,0); assertEqual(loadingWrites,0)
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"Loading-Fallbacks: 0")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

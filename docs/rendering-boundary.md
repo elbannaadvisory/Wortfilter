@@ -10,3 +10,7 @@
 ## 0.7.14: Empty-Until-Ready
 
 Owned labels start empty and remain shown while pending. Validated text replaces empty content without a visibility toggle. Lifecycle hide, failed-clear containment and synchronous overflow fallback remain. This is a producer-side guarantee under exclusive control, not a native renderer or third-party write guarantee. Empty text can influence automatic size/layout; verify in the actual client.
+
+## 0.7.24: Loading-Fallback
+
+Bei fehlgeschlagener leerer Initialisierung eines zugänglichen eigenen Titel-Labels genau einmal den festen neutralen Platzhalter `text loading` versuchen und exakt rücklesen. Bei Erfolg für dieses Label als Pending-Repräsentation wiederverwenden. Der normale leere Pfad bleibt unverändert. Kein ungefilterter Quelltext, keine fremden Attribute, keine Wiederholungsschleife. Wenn auch der Platzhalter nicht sicher gesetzt/gelesen werden kann, bleibt die bisherige Fehlercontainment-Logik maßgeblich; ein unzugängliches Label kann nicht garantiert geändert werden. Regelrevision, Recycling und exakte Ergebnisfreigabe bleiben. Clientprüfung ausstehend.

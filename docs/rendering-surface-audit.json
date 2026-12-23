@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.7.14",
+  "version": "0.7.24",
   "checkpoints": [
     "CP-022",
     "CP-023",
@@ -14,7 +14,7 @@
       "source": "Wortfilter/Wortfilter_Titles.lua",
       "ownership": "addon",
       "mode": "async-default",
-      "gate": "Initialize shown label with empty text; blank current text before queueing; verify validated content before publishing. No Hide/Show during healthy pending-to-ready transition. Lifecycle hides and exceptional containment retained.",
+      "gate": "Initialize shown own label empty; if initial empty write/readback fails, try exactly one verified fixed neutral text loading fallback, with fresh access check. Reuse fallback pending representation for this label. Only validated filtered result replaces pending; no raw source writes or healthy visibility toggle. If both representations fail, containment; lifecycle unchanged.",
       "attributes": "No alpha changes; existing own visibility remains stable during calculation; own anchor/color only.",
       "limitations": "Exclusive producer assumption; external direct writes can defeat empty state; inaccessible labels cannot be guaranteed empty. Empty text may alter measured layout; actual client evidence pending."
     },
@@ -53,5 +53,5 @@
       "reason": "No authorized semantic pre-render extension established."
     }
   ],
-  "client_evidence": "not_run"
+  "client_evidence": "preliminary_0.7.22_only; 0.7.24_not_run"
 }

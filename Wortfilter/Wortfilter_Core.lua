@@ -1,4 +1,4 @@
--- Wortfilter 0.7.23 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.24 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
