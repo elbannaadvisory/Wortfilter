@@ -9,6 +9,7 @@ import tempfile
 import compare_performance as performance
 import compare_async as async_compare
 import compare_engines as engines
+from recent_count_contract import operation_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = {"0.7.17": "1305ce63ec843a7684eb757093c1ba218673fc96",
@@ -74,20 +75,27 @@ def main():
     checks = {}
     for key, before in medians["baseline"].items():
         after = medians["candidate"][key]
-        checks[key+"/counts_equal"] = before["counts"] == after["counts"]
+        checks.update(operation_checks(key, args.baseline, before["counts"], after["counts"]))
         for metric in ("cpu_ms","peak_cpu_ms"):
             if metric in before:
                 checks[key+"/"+metric] = not (after[metric] > before[metric]*CPU_RATIO
                                                and after[metric]-before[metric] > CPU_MARGIN_MS)
         checks[key+"/heap"] = after["retained_kib"]-before["retained_kib"] <= HEAP_MARGIN_KIB
-    report = {"schema_version":1,"comparison":"recent_release","baseline_commit":baseline,"baseline_version":args.baseline,
+    report = {"schema_version":2,"comparison":"recent_release","baseline_commit":baseline,"baseline_version":args.baseline,
               "candidate_commit":subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT,text=True).strip(),
               "lua":args.lua,"checks":checks,"medians":medians,"samples":samples,
+              "count_contract":{"workload":"core/casts_and_cvars","baseline_cvar_reads":6,
+                                "candidate_cvar_reads":8,"phase":"startup only",
+                                "new_options":["nameplateMaxDistance","nameplatePlayerMaxDistance"],
+                                "steady_state_additional_reads":0,
+                                "verification":"required named Lua lifecycle regressions plus exact count contract self-test",
+                                "scope":"only pinned 0.7.17 and 0.7.18, fixture has neither range option"},
               "limits":{"samples":3,"cpu_ratio":CPU_RATIO,"cpu_absolute_margin_ms":CPU_MARGIN_MS,
                         "heap_delta_kib":HEAP_MARGIN_KIB,"user_approved":False},
               "limitations":["Identical mock fixtures and workload harnesses, not actual client FPS.",
                              "Sub-margin regressions are reported but do not fail this noisy timing gate.",
-                             "Callback ticks are logical steps; existing async bounds remain mandatory."]}
+                             "Callback ticks are logical steps; existing async bounds remain mandatory.",
+                             "The historical casts fixture includes startup. Exactly two new CVar probes are required, not a general operation-count tolerance. All other counters remain equal; independent lifecycle tests distinguish startup and steady state."]}
     args.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))
     if not all(checks.values()):

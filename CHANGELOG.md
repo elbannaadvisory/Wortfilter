@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.29 – CI-Nachtrag: exakt belegter Startup-Count-Vertrag
+
+- Beide ursprünglichen Workflows: 200 Regressionen grün, historischer CVar-Zähler 6 statt 8 erwartet; alleinige Abweichung sind zwei zusätzliche Reichweitenprobes beim Start. Rohwerte und Ursachenanalyse dokumentiert.
+- Exakter phasenspezifischer Vertrag (keine allgemeine Toleranz), drei zusätzliche Ereignisketten-Tests, Python-Negativtests. CPU-/Heap-Gates und produktive Lua-Dateien unverändert. Lokale isolierte Lua- und Artefakt-Nachauswertung bestanden; vollständige neue CI und Client-Abnahme offen.
+
 ## 0.7.29 – Zentrale Chat-Konfiguration (CP-010, CP-011, CP-015, CP-017, CP-021, CP-022, CP-024, CP-025)
 
 - `/wf config` mit Allowlist, Soll/Ist, persistenten Anzeigeoptionen, Auto-Modus, Titel-/Async-/Master-Schaltern und Regelstatus/Reihenfolge. Keine beliebigen CVars oder veränderbaren Sicherheitsbudgets.

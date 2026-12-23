@@ -502,7 +502,8 @@
         "Unverwandte CVAR_UPDATE-Ereignisse verursachen keine vollständige Titelprüfung.",
         "Aktuelle unterstützte Anzeigeeinstellungen und manuelle Änderungen korrekt berücksichtigen.",
         "Attempt supported distance CVars once per initial setup or explicit bars retry outside combat, no reduction of larger values, no polling or bypass on clamp/refusal/lock. Read-only range diagnostic.",
-        "Allowlisted chat settings, saved requests and effective values; read-only list/no-op without scan, explicit changes outside combat and no retries after refusal; no arbitrary CVar writes."
+        "Allowlisted chat settings, saved requests and effective values; read-only list/no-op without scan, explicit changes outside combat and no retries after refusal; no arbitrary CVar writes.",
+        "Exact startup reads by name: unsupported distance fixture 8 total, supported two changes 10 total with two writes, auto off 1 mode read and zero writes; subsequent 1000 cast/unrelated-CVar cycles have zero new CVar reads/writes, lookups or label writes."
       ],
       "paths": [
         "Wortfilter/Wortfilter_Titles.lua",
@@ -510,7 +511,12 @@
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
         "docs/chat-configuration.json",
-        "Wortfilter/Wortfilter_Core.lua"
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        ".github/workflows/smoke.yml"
       ],
       "status": "implemented",
       "verification": {
@@ -526,7 +532,7 @@
           ]
         }
       },
-      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.29 centralized config, persistent display preferences, combat refusal and actual readback. Fix unsupported distance zero-return tonumber failure."
+      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.29 centralized config, persistent display preferences, combat refusal and actual readback. Fix unsupported distance zero-return tonumber failure. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-011",
@@ -563,7 +569,9 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json"
       ],
       "status": "blocked",
       "verification": {
@@ -573,7 +581,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.25-B02.json"
       },
-      "blocker": "0.7.28 failed unsupported-range test; fixed in 0.7.29 with persistent chat configuration. Full CI, real range/coverage, identical-settings A/B, separate distance variation and release approval outstanding.",
+      "blocker": "0.7.29 original CI failed historical startup CVar count, not the 200 functional tests; exact contract correction locally checked, full CI incl. new tests and later comparisons/ZIP outstanding. Actual client A/B, range coverage and explicit approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -735,7 +743,9 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json"
       ],
       "status": "blocked",
       "verification": {
@@ -745,7 +755,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.25-B02.json"
       },
-      "blocker": "0.7.28 failed unsupported-range test; fixed in 0.7.29 with persistent chat configuration. Full CI, real range/coverage, identical-settings A/B, separate distance variation and release approval outstanding.",
+      "blocker": "0.7.29 original CI failed historical startup CVar count, not the 200 functional tests; exact contract correction locally checked, full CI incl. new tests and later comparisons/ZIP outstanding. Actual client A/B, range coverage and explicit approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -766,7 +776,8 @@
       "acceptance": [
         "Kompakter begrenzter LRU mit wiederverwendeten Slots; keine Änderung der Regeln, Reihenfolge, Filterabdeckung oder synchronen Pfade.",
         "Beide Lua-Versionen bestehen bestehende deterministische Gates und zusätzliche Median-Tripwires für erhebliche CPU-/retained-Heap-Verschlechterungen; Rohwerte dokumentieren.",
-        "Vorläufige CI-Tripwires sind keine Client-FPS-Freigabe; bei erneutem Fehlschlag nicht abschwächen, sondern Ursachen analysieren."
+        "Vorläufige CI-Tripwires sind keine Client-FPS-Freigabe; bei erneutem Fehlschlag nicht abschwächen, sondern Ursachen analysieren.",
+        "For pinned pre-range casts_and_cvars fixture only, exact baseline six/candidate eight CVar reads, all other six operation counters strictly equal; other workloads maintain strict equality and all CPU/peak/heap tripwires unchanged. Separate lifecycle tests required, no generic tolerance."
       ],
       "paths": [
         "Wortfilter/Wortfilter_Core.lua",
@@ -791,20 +802,28 @@
         ".github/workflows/smoke.yml",
         "docs/ci-evidence-0.7.25.json",
         "docs/client-observation-0.7.25-B02.json",
-        "docs/ci-evidence-0.7.26.json"
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
+        "ci": "pending",
         "client": "not_run_for_this_version",
-        "commit": "97575123f3c56262ba5355b5d84bfd08644c8b8e",
-        "runs": [
-          51352726841,
-          51352742317
-        ],
-        "evidence": "docs/ci-evidence-0.7.26.json"
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run_for_this_version",
+          "commit": "97575123f3c56262ba5355b5d84bfd08644c8b8e",
+          "runs": [
+            51352726841,
+            51352742317
+          ],
+          "evidence": "docs/ci-evidence-0.7.26.json"
+        }
       },
-      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests."
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-017",
@@ -842,7 +861,11 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
@@ -863,7 +886,7 @@
           }
         }
       },
-      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
+      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-018",
@@ -997,7 +1020,11 @@
         "docs/rendering-boundary.md",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
@@ -1018,7 +1045,7 @@
           }
         }
       },
-      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-022",
@@ -1055,7 +1082,11 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
@@ -1076,7 +1107,7 @@
           }
         }
       },
-      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
+      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-023",
@@ -1150,7 +1181,11 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
@@ -1171,7 +1206,7 @@
           }
         }
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-025",
@@ -1209,7 +1244,11 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/ci-evidence-0.7.27.json",
         "docs/ci-evidence-0.7.28.json",
-        "docs/chat-configuration.json"
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
@@ -1230,7 +1269,7 @@
           }
         }
       },
-      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
+      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-026",
@@ -1518,20 +1557,27 @@
         "scripts/check_runtime_dependencies.py",
         "scripts/compare_recent.py",
         "tests/regression.lua",
-        "docs/performance-evidence-0.7.18.json"
+        "docs/performance-evidence-0.7.18.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
-        "runs": [
-          51212939842,
-          51212952290
-        ],
-        "evidence": "docs/performance-evidence-0.7.18.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+          "runs": [
+            51212939842,
+            51212952290
+          ],
+          "evidence": "docs/performance-evidence-0.7.18.json"
+        }
       },
-      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
+      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-034",
@@ -1879,7 +1925,8 @@
         "CP-039"
       ],
       "acceptance": [
-        "Compare actual production full scan and prototypes with same inspector, 5k/25k/40k objects, initial build, CPU peak, visits, API counts, retained heap and parity; later integration costs under CP-042."
+        "Compare actual production full scan and prototypes with same inspector, 5k/25k/40k objects, initial build, CPU peak, visits, API counts, retained heap and parity; later integration costs under CP-042.",
+        "For pinned pre-range casts_and_cvars fixture only, exact baseline six/candidate eight CVar reads, all other six operation counters strictly equal; other workloads maintain strict equality and all CPU/peak/heap tripwires unchanged. Separate lifecycle tests required, no generic tolerance."
       ],
       "paths": [
         "tests/inventory_candidates.lua",
@@ -1902,20 +1949,27 @@
         "docs/performance-evidence-0.7.22.json",
         "tests/inventory_lifecycle_runtime.lua",
         "scripts/compare_inventory_lifecycle.py",
-        "docs/performance-evidence-0.7.22-lifecycle.json"
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
-        "client": "not_run",
-        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
-        "runs": [
-          51215325111,
-          51215336573
-        ],
-        "evidence": "docs/performance-evidence-0.7.19.json"
+        "ci": "pending",
+        "client": "not_run_for_this_version",
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+          "runs": [
+            51215325111,
+            51215336573
+          ],
+          "evidence": "docs/performance-evidence-0.7.19.json"
+        }
       },
-      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI. 0.7.20 dynamic prototype passed; archived. 0.7.21 adds actual-runtime paired type-query test and CPU/peak/heap gates. 0.7.21 runtime paired evidence archived; 0.7.22 adds paired recent 0.7.21 baseline in addition to 0.7.20, strengthened type-query gate, no relaxed resource checks. 0.7.22 warm actual runtime comparison verified; final cold/dynamic coverage and net cost gate added against 0.7.18 under CP-042."
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI. 0.7.20 dynamic prototype passed; archived. 0.7.21 adds actual-runtime paired type-query test and CPU/peak/heap gates. 0.7.21 runtime paired evidence archived; 0.7.22 adds paired recent 0.7.21 baseline in addition to 0.7.20, strengthened type-query gate, no relaxed resource checks. 0.7.22 warm actual runtime comparison verified; final cold/dynamic coverage and net cost gate added against 0.7.18 under CP-042. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
     },
     {
       "id": "CP-042",
@@ -1976,11 +2030,11 @@
   ],
   "progress": {
     "implemented": 40,
-    "verified": 34,
+    "verified": 31,
     "total": 42,
     "ci": "pending",
     "client": "in_progress",
-    "regression_cases": 200
+    "regression_cases": 203
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -2144,19 +2198,25 @@
       "CP-011",
       "CP-015",
       "CP-010",
+      "CP-016",
       "CP-017",
       "CP-021",
       "CP-022",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-033",
+      "CP-041"
     ],
     "pending_ci": [
       "CP-010",
+      "CP-016",
       "CP-017",
       "CP-021",
       "CP-022",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-033",
+      "CP-041"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
@@ -2169,12 +2229,12 @@
       "evidence": "docs/ci-evidence-0.7.26.json"
     },
     "last_failed_ci": {
-      "commit": "c44845b75a8f76ff7de181068abfddf7704ad049",
+      "commit": "3c486c441240a3d818e1caee15dd2208dc68621f",
       "runs": [
-        51355884181,
-        51355894848
+        51357515107,
+        51357531482
       ],
-      "evidence": "docs/ci-evidence-0.7.28.json"
+      "evidence": "docs/ci-evidence-0.7.29-failure.json"
     },
     "client_candidate": {
       "version": "0.7.25",
@@ -2195,7 +2255,7 @@
       "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
       "evidence": "docs/performance-evidence-0.7.18.json",
       "comparison": "scripts/compare_recent.py",
-      "additional_gate": "25 paired runtime workloads, 83 checks per Lua version; existing 0.7.17 and 0.7.0 gates unchanged"
+      "additional_gate": "25 paired runtime workloads; 84 checks per Lua version including exact startup 6 -> 8 CVar contract for historical casts fixture and equality of all other counters. New lifecycle checks mandatory; CPU/heap thresholds and older baseline gates unchanged."
     },
     "inventory_status": "ci_verified_selected_runtime_client_pending",
     "previous_client_candidate": {
@@ -2231,6 +2291,7 @@
       "docs/client-observation-0.7.25-B02.json"
     ],
     "quality_review": "docs/quality-performance-review-0.7.25.json",
-    "chat_configuration": "docs/chat-configuration.json"
+    "chat_configuration": "docs/chat-configuration.json",
+    "count_contract_review": "docs/quality-performance-review-0.7.29-count-contract.json"
   }
 }

@@ -1,0 +1,404 @@
+{
+  "schema_version": 2,
+  "version": "0.7.29",
+  "commit": "3c486c441240a3d818e1caee15dd2208dc68621f",
+  "conclusion": "failure",
+  "regression_cases": 200,
+  "client_status": "not_run_for_this_version",
+  "runs": [
+    {
+      "run_id": 51357515107,
+      "event": "push",
+      "jobs": [
+        {
+          "id": 158668825142,
+          "name": "API / TOC contract",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 158668825552,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Compare directly against successful 0.7.17"
+          ]
+        },
+        {
+          "id": 158668825763,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Compare directly against successful 0.7.17"
+          ]
+        },
+        {
+          "id": 158669387063,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped",
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "run_id": 51357531482,
+      "event": "pull_request",
+      "jobs": [
+        {
+          "id": 158668879303,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Compare directly against successful 0.7.17"
+          ]
+        },
+        {
+          "id": 158668879758,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Compare directly against successful 0.7.17"
+          ]
+        },
+        {
+          "id": 158668880051,
+          "name": "API / TOC contract",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 158669678828,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped",
+          "failed_steps": []
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "job_id": 158668825552,
+      "lua": "lua5.1",
+      "functional_tests_passed": 200,
+      "failed_check": "core/casts_and_cvars/counts_equal",
+      "baseline_version": "0.7.17",
+      "baseline_median": {
+        "counts": {
+          "gsub_calls": 3,
+          "plate_lookups": 0,
+          "tooltip_reads": 1,
+          "cvar_reads": 6,
+          "plate_lists": 1,
+          "font_reads": 0,
+          "timer_callbacks": 0
+        },
+        "cpu_ms": 11.681,
+        "retained_kib": 28.809
+      },
+      "candidate_median": {
+        "counts": {
+          "gsub_calls": 3,
+          "plate_lookups": 0,
+          "tooltip_reads": 1,
+          "cvar_reads": 8,
+          "plate_lists": 1,
+          "font_reads": 0,
+          "timer_callbacks": 0
+        },
+        "cpu_ms": 12.14,
+        "retained_kib": 50.159
+      },
+      "baseline_samples": [
+        {
+          "cpu_ms": 11.646,
+          "retained_kib": 28.809,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 11.704,
+          "retained_kib": 28.809,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 11.681,
+          "retained_kib": 28.809,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        }
+      ],
+      "candidate_samples": [
+        {
+          "cpu_ms": 12.14,
+          "retained_kib": 50.159,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 12.508,
+          "retained_kib": 50.159,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 11.991,
+          "retained_kib": 50.159,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        }
+      ],
+      "other_count_differences": []
+    },
+    {
+      "job_id": 158668825763,
+      "lua": "lua5.4",
+      "functional_tests_passed": 200,
+      "failed_check": "core/casts_and_cvars/counts_equal",
+      "baseline_version": "0.7.17",
+      "baseline_median": {
+        "counts": {
+          "gsub_calls": 3,
+          "plate_lookups": 0,
+          "tooltip_reads": 1,
+          "cvar_reads": 6,
+          "plate_lists": 1,
+          "font_reads": 0,
+          "timer_callbacks": 0
+        },
+        "cpu_ms": 9.41,
+        "retained_kib": 20.722
+      },
+      "candidate_median": {
+        "counts": {
+          "gsub_calls": 3,
+          "plate_lookups": 0,
+          "tooltip_reads": 1,
+          "cvar_reads": 8,
+          "plate_lists": 1,
+          "font_reads": 0,
+          "timer_callbacks": 0
+        },
+        "cpu_ms": 9.977,
+        "retained_kib": 39.717
+      },
+      "baseline_samples": [
+        {
+          "cpu_ms": 10.006,
+          "retained_kib": 20.722,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 9.362,
+          "retained_kib": 20.722,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 9.41,
+          "retained_kib": 20.722,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 6,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        }
+      ],
+      "candidate_samples": [
+        {
+          "cpu_ms": 9.977,
+          "retained_kib": 39.717,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 9.885,
+          "retained_kib": 39.717,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        },
+        {
+          "cpu_ms": 10.278,
+          "retained_kib": 39.717,
+          "counts": {
+            "gsub_calls": 3,
+            "plate_lookups": 0,
+            "tooltip_reads": 1,
+            "cvar_reads": 8,
+            "plate_lists": 1,
+            "font_reads": 0,
+            "timer_callbacks": 0
+          }
+        }
+      ],
+      "other_count_differences": []
+    }
+  ],
+  "not_executed": [
+    "direct 0.7.18 comparison",
+    "inventory prototype, dynamic, runtime and lifecycle comparisons",
+    "Show hotpath comparison",
+    "installable ZIP"
+  ],
+  "artifacts": [
+    {
+      "id": 17674185010,
+      "name": "wortfilter-async-performance-lua-5.4",
+      "digest": "sha256:d519fa2dc6e09d525adc264eb2a739d40e66e53f2dc04367bde0160e49ef3dfc",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:20Z"
+    },
+    {
+      "id": 17673840290,
+      "name": "wortfilter-engine-performance-lua-5.1",
+      "digest": "sha256:80f3b88f22eee74cf99814dd32f0a65aea51a94b14210a66460821afde3299c0",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:19Z"
+    },
+    {
+      "id": 17673516590,
+      "name": "wortfilter-recent-performance-lua-5.1",
+      "digest": "sha256:89253e4968b1c95d8d33daee9515fe8e71ea377dffd00df7f931eccb94eada28",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:17Z"
+    },
+    {
+      "id": 17673391784,
+      "name": "wortfilter-performance-lua-5.1",
+      "digest": "sha256:a2722df70c51735bffb689e4280a1764857861823ea7f81f88ac075cf2c3023b",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:21Z"
+    },
+    {
+      "id": 17673202515,
+      "name": "wortfilter-performance-lua-5.4",
+      "digest": "sha256:b983b639edda6cfa42782ef0eac84a2d589fea69c1c56b7645168f690503a545",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:22Z"
+    },
+    {
+      "id": 17672773274,
+      "name": "wortfilter-async-performance-lua-5.1",
+      "digest": "sha256:1dda400e989523ff713e747270b7607ea12730dc14d9970c61a2cdde1344aadb",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:20Z"
+    },
+    {
+      "id": 17672637284,
+      "name": "wortfilter-engine-performance-lua-5.4",
+      "digest": "sha256:68d08c53734a900ee7a99ebafe3875ccf17139c9ecafff553d8a31d2cd97a526",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:19Z"
+    },
+    {
+      "id": 17672479361,
+      "name": "wortfilter-test-results-lua-5.4",
+      "digest": "sha256:dfd7029844bf055ed050e767d46514081e096be5d546ccba99a3ef4f1d225f9f",
+      "expired": false,
+      "expires_at": "2027-01-06T14:35:24Z"
+    },
+    {
+      "id": 17671674320,
+      "name": "wortfilter-test-results-lua-5.1",
+      "digest": "sha256:1f16981a5c26e979ce39a3204b36035aeb8d5cf36654a16e3f639628895b812f",
+      "expired": false,
+      "expires_at": "2027-01-06T14:35:23Z"
+    },
+    {
+      "id": 17671064897,
+      "name": "wortfilter-recent-performance-lua-5.4",
+      "digest": "sha256:99ac354087058a92a0f21c74c178ecb2da6afdf68e239609bc13aadf10beca1c",
+      "expired": false,
+      "expires_at": "2027-01-22T14:35:18Z"
+    }
+  ],
+  "local_re_evaluation": {
+    "source_artifact_ids": [
+      17673516590,
+      17671064897
+    ],
+    "zip_crc_verified": true,
+    "exact_candidate_sha_verified": true,
+    "original_samples_deterministic": true,
+    "checks_per_runtime": 84,
+    "all_re_evaluated_checks_passed": true,
+    "cpu_and_heap_checks_reused_unchanged": true,
+    "not_fresh_ci": true
+  },
+  "note": "Original jobs failed. No later comparison or packaging inferred. Exact original recent comparison ZIPs downloaded and verified, locally re-evaluated with new count contract; no rerun of historical timing samples. Original CI artifact archive references retained."
+}

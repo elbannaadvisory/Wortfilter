@@ -53,6 +53,8 @@ jobs:
         run: python3 scripts/compare_async.py --lua lua${{ matrix.lua }} --output async-performance-report.json
       - name: Compare experimental pattern engines (parity required)
         run: python3 scripts/compare_engines.py --lua lua${{ matrix.lua }} --output engine-performance-report.json
+      - name: Verify exact startup CVar count contract and negative cases
+        run: python3 scripts/recent_count_contract.py
       - name: Compare directly against successful 0.7.17
         run: python3 scripts/compare_recent.py --lua lua${{ matrix.lua }} --output recent-performance-report.json
       - name: Compare directly against pinned 0.7.18 inventory baseline

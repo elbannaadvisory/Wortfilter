@@ -3340,6 +3340,67 @@ case("Chat config master title async and rule switches preserve rule content and
   c.slash("config rules"); assertContains(c.messages[#c.messages],"Regeln: 18")
 end)
 
+-- Phase-specific contract for the historical casts_and_cvars benchmark.
+-- No fixture prefix changes: older checkouts still use identical mocks.
+local function assertRangeStartupAndWarmCounts(scenario)
+  local c,plate,watcher,_,writes,options=titleFixture()
+  if scenario=="supported" then
+    options.nameplateMaxDistance="40"; options.nameplatePlayerMaxDistance="50"
+  elseif scenario=="auto_off" then
+    WortfilterDB.autoDisplay=false
+  end
+  local reads,lookups,lists,tooltips={},0,0,0
+  local get=C_CVar.GetCVar
+  C_CVar.GetCVar=function(name) reads[#reads+1]=name; return get(name) end
+  local lookup,list,tooltip=C_NamePlate.GetNamePlateForUnit,C_NamePlate.GetNamePlates,C_TooltipInfo.GetUnit
+  C_NamePlate.GetNamePlateForUnit=function(...) lookups=lookups+1; return lookup(...) end
+  C_NamePlate.GetNamePlates=function(...) lists=lists+1; return list(...) end
+  C_TooltipInfo.GetUnit=function(...) tooltips=tooltips+1; return tooltip(...) end
+  assertEqual(c.wf.RefreshTitleOverlays(),1)
+  local expected={}
+  if scenario~="auto_off" then
+    expected={"nameplateShowEnemies","nameplateShowFriends","nameplateShowAll","nameplateShowFriendlyNPCs","nameplateShowOnlyNames","nameplateMaxDistance"}
+    if scenario=="supported" then expected[#expected+1]="nameplateMaxDistance" end
+    expected[#expected+1]="nameplatePlayerMaxDistance"
+    if scenario=="supported" then expected[#expected+1]="nameplatePlayerMaxDistance" end
+  end
+  expected[#expected+1]="nameplateShowOnlyNames"
+  assertEqual(table.concat(reads,","),table.concat(expected,","))
+  local startupCount=#reads
+  local startupWrites=scenario=="supported" and 2 or 0
+  assertEqual(startupCount,scenario=="supported" and 10 or scenario=="auto_off" and 1 or 8)
+  assertEqual(writes(),startupWrites)
+  if scenario=="supported" then
+    assertEqual(options.nameplateMaxDistance,"60"); assertEqual(options.nameplatePlayerMaxDistance,"60")
+  end
+  local label=plate.regions[1]
+  assert(label:IsShown()); assertEqual(label:GetText(),"<Untüte Meele>")
+  local textWrites=0
+  local setter=label.SetText
+  label.SetText=function(self,text) textWrites=textWrites+1; return setter(self,text) end
+  for i=1,1000 do
+    _G.UnitCastingInfo=function() return "cast" end
+    watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1")
+    assert(not label:IsShown())
+    _G.UnitCastingInfo=nil
+    watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1")
+    assert(label:IsShown()); assertEqual(label.value,"<Untüte Meele>")
+    watcher.scripts.OnEvent(watcher,"CVAR_UPDATE","Sound_MasterVolume")
+  end
+  assertEqual(#reads,startupCount); assertEqual(writes(),startupWrites)
+  assertEqual(lookups,0); assertEqual(lists,1); assertEqual(tooltips,1)
+  assertEqual(textWrites,0); assertEqual(#plate.regions,1)
+end
+case("Range startup contract probes each unsupported distance exactly once and has zero warm CVar overhead",function()
+  assertRangeStartupAndWarmCounts("unsupported")
+end)
+case("Range startup contract charges exactly one readback per changed supported distance and zero warm overhead",function()
+  assertRangeStartupAndWarmCounts("supported")
+end)
+case("Range startup contract with auto off reads only actual display mode and never writes distance",function()
+  assertRangeStartupAndWarmCounts("auto_off")
+end)
+
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
 local target=arg and arg[1] or "test-results.xml"
 local function xml(s)

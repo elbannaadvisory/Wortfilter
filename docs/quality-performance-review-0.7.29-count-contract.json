@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "version": "0.7.29",
+  "runtime_reference_commit": "3c486c441240a3d818e1caee15dd2208dc68621f",
+  "prior_evidence": "docs/ci-evidence-0.7.29-failure.json",
+  "root_cause": {
+    "confirmed": "Both Lua runtimes completed all 200 named functional tests; both failed only core/casts_and_cvars/counts_equal at pinned 0.7.17 comparison. The old fixture includes startup and 1000 cast/unrelated-CVar cycles; old code probes five display options then reads actual names-only mode (six reads). New feature probes nameplateMaxDistance and nameplatePlayerMaxDistance once each; unsupported fixture has no writes/readbacks for them (eight reads). Other operation counts match. Earlier 0.7.18 uses same pre-range configureDisplay.",
+    "source_paths": [
+      "Wortfilter/Wortfilter_Titles.lua",
+      "tests/performance.lua",
+      "scripts/compare_recent.py"
+    ],
+    "original_cpu_heap": "All original CPU/heap checks passed; Lua5.1 cast median +0.459 ms and +21.350 KiB retained; Lua5.4 +0.567 ms and +18.995 KiB. No proof of speedup or actual client overhead.",
+    "resolution": "Keep product code and all existing resource thresholds unchanged. Replace historical equality only for this exact fixture with strict equality for other six counters and fixed 6 -> 8 cold-inclusive count. All other workloads preserve strict equality. Independent Lua tests verify per-option read sequence, writes and zero warm reads over 1000 real mock event cycles for unsupported/supported/auto-off."
+  },
+  "local_validation": {
+    "isolated_lua": "Lua5.4 library executed exact 6153-byte getCVar-through-configureDisplay excerpt, matched connector FNV-1a ebbc1bcc, minimal mocks. Unsupported=8 cold/0 warm; supported=10 cold/0 warm; auto-off=1 cold/0 warm over 1000 helper calls. This is not a full integration suite or native-client test.",
+    "python": "Exact count contract self-test passes both historical baselines and negative mutations: unexpected CVar counts, all other count increases, unexpected or missing fields, wrong baseline/workload. Re-evaluated both original artifact reports: 84 checks pass per Lua; original timing/resource booleans unchanged."
+  },
+  "ci_pending": {
+    "tests": 203,
+    "full_suite_runtimes": [
+      "lua5.1",
+      "lua5.4"
+    ],
+    "required": [
+      "3 new named phase-specific integration tests",
+      "Python contract self-test",
+      "both pinned baseline comparisons",
+      "all preexisting gates and packaging"
+    ],
+    "runtime_changed": false
+  },
+  "limitations": [
+    "Local Lua test only extracted configuration helpers, not full WoW event or full repository execution. New integration cases not yet CI verified.",
+    "Historical exact startup contract is tied to fixture and requested range feature. Any additional read or changed other count fails. This is a deliberate narrow change to the former strict equality gate, not a claim that the old gate passed.",
+    "Actual client may support both distances; more visible plates may increase render and filtering cost. Real A/B and acceptance remain blocked."
+  ],
+  "checkpoints": [
+    "CP-010",
+    "CP-011",
+    "CP-015",
+    "CP-016",
+    "CP-017",
+    "CP-021",
+    "CP-022",
+    "CP-024",
+    "CP-025",
+    "CP-033",
+    "CP-041"
+  ]
+}
