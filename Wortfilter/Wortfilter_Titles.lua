@@ -129,8 +129,58 @@ local function setCVar(name, value)
     return false
 end
 
+-- Explicit user settings use an allowlist; no arbitrary CVar access.
+local displayKeys={
+    {"enemies","nameplateShowEnemies","1"},
+    {"friends","nameplateShowFriends","1"},
+    {"all","nameplateShowAll","1"},
+    {"friendlynpc","nameplateShowFriendlyNPCs","1"},
+    {"onlynames","nameplateShowOnlyNames","0"},
+    {"range","nameplateMaxDistance",nil},
+    {"playerrange","nameplatePlayerMaxDistance",nil},
+}
+local function normalizeOption(option,value)
+    if type(value)~="string" then return nil end
+    if option[3] then
+        if value=="on" or value=="1" then return "1" end
+        if value=="off" or value=="0" then return "0" end
+        return nil
+    end
+    -- Bounded input for the supported distance setting, not a promise
+    -- that every client accepts that range. No unbounded numeric input.
+    if not value:match("^%d%d?%d?$") then return nil end
+    local n=tonumber(value)
+    if n and n>=1 and n<=100 then return tostring(n) end
+end
+local function savedOption(option)
+    local settings=WortfilterDB.displayOptions
+    if type(settings)~="table" then return nil end
+    return normalizeOption(option,settings[option[1]])
+end
+local function writeOption(name,value)
+    local current=getCVar(name)
+    if current==nil then return "unsupported",nil end
+    if current==value then return "unchanged",current end
+    local info=C_CVar and C_CVar.GetCVarInfo
+    if type(info)=="function" then
+        local ok,_,_,_,_,locked,_,readOnly=pcall(info,name)
+        if not ok or not ordinary(locked) or not ordinary(readOnly) then return "unreadable",current end
+        if locked or readOnly then return "locked",current end
+    end
+    local setter=C_CVar and C_CVar.SetCVar
+    if type(setter)~="function" then setter=SetCVar end
+    if type(setter)~="function" then return "unsupported",current end
+    local ok=pcall(setter,name,value)
+    local actual=getCVar(name)
+    if not ok then return "refused",actual end
+    if actual==nil then return "unreadable",nil end
+    if actual==value then return "accepted",actual end
+    return "limited",actual
+end
+
 local function raiseRange(name)
-    local current=tonumber(getCVar(name))
+    local raw=getCVar(name)
+    local current=tonumber(raw)
     if not current or current<=0 or current~=current then return "unsupported" end
     if current>=RANGE_TARGET then return "unchanged" end
     -- Honor explicit lock/read-only metadata when provided. A secure
@@ -147,7 +197,8 @@ local function raiseRange(name)
     -- One regular API attempt only; no alternate setter after refusal or
     -- clamping, no repeated writes to force the requested value.
     local ok=pcall(setter,name,tostring(RANGE_TARGET))
-    local actual=tonumber(getCVar(name))
+    local actualRaw=getCVar(name)
+    local actual=tonumber(actualRaw)
     if not ok then return "refused" end
     if not actual then return "unreadable" end
     if actual>=RANGE_TARGET then return "accepted" end
@@ -169,19 +220,21 @@ local function configureDisplay()
     configuring = true
     displayConfigured = true
     modeKnown=false
-    for _, option in ipairs({
-        {"nameplateShowEnemies","1"}, {"nameplateShowFriends","1"},
-        {"nameplateShowAll","1"}, {"nameplateShowFriendlyNPCs","1"},
-        {"nameplateShowOnlyNames","0"},
-    }) do
-        local current = getCVar(option[1])
-        if current ~= nil and current ~= option[2] then
-            setCVar(option[1],option[2])
+    if WortfilterDB.autoDisplay~=false then
+        for _,option in ipairs(displayKeys) do
+            local wanted=savedOption(option)
+            local name=option[2]
+            if wanted then
+                local ok,result=pcall(writeOption,name,wanted)
+                rangeResults[name]=ok and result or "unreadable"
+            elseif option[3] then
+                local current=getCVar(name)
+                if current~=nil and current~=option[3] then setCVar(name,option[3]) end
+            else
+                local ok,result=pcall(raiseRange,name)
+                rangeResults[name]=ok and result or "unreadable"
+            end
         end
-    end
-    for _,name in ipairs({"nameplateMaxDistance","nameplatePlayerMaxDistance"}) do
-        local ok,result=pcall(raiseRange,name)
-        rangeResults[name]=ok and result or "unreadable"
     end
     configuring = false
 end
@@ -706,9 +759,70 @@ local function updateUnit(unit, invalidate, refresh)
     end
 end
 
+local function configDisplay(arg)
+    local key,value=arg:match("^(%S+)%s*(.-)$")
+    if not key or key=="list" or key=="help" then
+        WF.Echo("auto: "..(WortfilterDB.autoDisplay~=false and "on" or "off").."; /wf config auto on|off; /wf config apply")
+        for _,option in ipairs(displayKeys) do
+            local wanted=savedOption(option) or option[3] or "auto >=60"
+            WF.Echo(option[1]..": Soll "..wanted.."; Ist "..(getCVar(option[2]) or "unbekannt")
+                .." ("..(rangeResults[option[2]] or "nicht geprüft")..")")
+        end
+        return
+    end
+    if key=="auto" and (value=="on" or value=="off") then
+        WortfilterDB.autoDisplay=value=="on"
+        -- Deliberate apply or next login only, no implicit full scan.
+        WF.Echo("Automatische Anzeige: "..value.."; /wf config apply oder nächster Login.")
+        return
+    end
+    if key=="apply" and value=="" then
+        if WortfilterDB.autoDisplay==false then WF.Echo("Auto ist aus. Einzelwerte direkt setzen oder auto on."); return end
+        if not enabled() then WF.Echo("Titel/Filter zuerst einschalten."); return end
+        local ok,locked=pcall(function() return type(InCombatLockdown)=="function" and InCombatLockdown() end)
+        if not ok or locked then WF.Echo("Bitte außerhalb des Kampfes erneut ausführen."); return end
+        displayConfigured=false
+        WF.RefreshTitleOverlays()
+        WF.Echo("Anzeigeoptionen geprüft. /wf config list zeigt Soll/Ist.")
+        return
+    end
+    for _,option in ipairs(displayKeys) do
+        if key==option[1] then
+            local wanted=normalizeOption(option,value)
+            if not wanted then WF.Echo("Ungültiger Wert: "..key..(option[3] and " on|off" or " 1..100")); return end
+            local ok,locked=pcall(function() return type(InCombatLockdown)=="function" and InCombatLockdown() end)
+            if not ok or locked then WF.Echo("Bitte außerhalb des Kampfes erneut ausführen; nichts gespeichert."); return end
+            configuring=true
+            local success,result,actual=pcall(writeOption,option[2],wanted)
+            configuring=false
+            if not success then result,actual="unreadable",nil end
+            rangeResults[option[2]]=result
+            -- Persist an accepted request (including client clamping).
+            -- Refused, unsupported or inaccessible writes do not replace
+            -- the prior saved request. Actual setting is always read back.
+            if result=="accepted" or result=="unchanged" or result=="limited" then
+                if type(WortfilterDB.displayOptions)~="table" then WortfilterDB.displayOptions={} end
+                WortfilterDB.displayOptions[key]=wanted
+                -- Explicit individual changes must not trigger unrelated
+                -- automatic configuration in the same command.
+                displayConfigured=true
+                modeKnown=false
+                if enabled() and result~="unchanged" then WF.RefreshTitleOverlays() end
+            end
+            WF.Echo(key..": Soll "..wanted.."; Ist "..(actual or "unbekannt").." ("..result..")")
+            return
+        end
+    end
+    WF.Echo("Unbekannte Anzeigeoption. /wf config list")
+end
+
 function WF.TitleCommand(arg)
     arg = (arg or ""):lower()
     if type(WortfilterDB) ~= "table" then return end
+    if arg=="config" or arg:match("^config%s") then
+        configDisplay(arg:match("^config%s*(.*)$") or "")
+        return
+    end
     if arg=="range" then
         -- Read-only diagnostic: no title scan or CVar writes.
         WF.Echo("Reichweite: Ziel mindestens "..RANGE_TARGET.." Yards; NPC/Allgemein: "

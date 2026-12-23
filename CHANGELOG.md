@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.29 – Zentrale Chat-Konfiguration (CP-010, CP-011, CP-015, CP-017, CP-021, CP-022, CP-024, CP-025)
+
+- `/wf config` mit Allowlist, Soll/Ist, persistenten Anzeigeoptionen, Auto-Modus, Titel-/Async-/Master-Schaltern und Regelstatus/Reihenfolge. Keine beliebigen CVars oder veränderbaren Sicherheitsbudgets.
+- 0.7.28 fehlgeschlagenen Unsupported-CVar-Test korrigiert (Zero-Return in tonumber). Vier neue Tests; keine weiteren Timer, keine gelockerten Gates, tatsächliche Client-Reichweite offen.
+
 ## 0.7.28 – Reguläre Nameplate-Reichweite und Loading-Containment (CP-010, CP-011, CP-015, CP-017, CP-021, CP-022, CP-024, CP-025)
 
 - Nutzerfreigabe: unterstützte Nameplate-Distanz-CVars einmal außerhalb des Kampfes auf mindestens 60 Yards anfragen; keine Reduktion größerer Werte, keine Umgehung oder automatische Wiederholungen. `/wf titles range` liest Werte ohne Scan.

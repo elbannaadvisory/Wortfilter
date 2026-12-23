@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.28")
+  assertEqual(c.wf.VERSION,"0.7.29")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -3270,6 +3270,74 @@ case("Title range skips missing and read-only settings and does not retry reject
   C_CVar.GetCVarInfo=function() return "40","40",false,true,false,true,true end
   c.wf.TitleCommand("bars"); assertEqual(attempts,1)
   c.wf.TitleCommand("range"); assertContains(c.messages[#c.messages],"40 (locked)")
+end)
+
+case("Chat config lists saved and effective options without scans or writes",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateMaxDistance="40"
+  local scans=0
+  local orig=C_NamePlate.GetNamePlates
+  C_NamePlate.GetNamePlates=function(...) scans=scans+1; return orig(...) end
+  c.slash("config")
+  assertEqual(scans,0); assertEqual(writes(),0); assertEqual(#plate.regions,0)
+  assertContains(table.concat(c.messages,"\n"),"range: Soll auto >=60; Ist 40")
+  c.slash("config range 75")
+  assertEqual(options.nameplateMaxDistance,"75"); assertEqual(WortfilterDB.displayOptions.range,"75")
+  assertEqual(writes(),1); assertEqual(scans,1)
+  c.slash("config range 75"); c.slash("config list")
+  assertEqual(writes(),1); assertEqual(scans,1)
+  c.slash("config range 101"); c.slash("config enemies maybe"); c.slash("config arbitrary 1")
+  assertEqual(writes(),1); assertEqual(scans,1)
+  c.slash("config range 35")
+  assertEqual(options.nameplateMaxDistance,"35"); assertEqual(WortfilterDB.displayOptions.range,"35")
+  assertEqual(writes(),2)
+end)
+case("Chat config applies persistent explicit profile once and respects auto off",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateMaxDistance="40"
+  WortfilterDB.displayOptions={range="75",enemies="0",onlynames="1"}
+  WortfilterDB.autoDisplay=false
+  c.wf.RefreshTitleOverlays(); assertEqual(writes(),0)
+  c.slash("config auto on"); assertEqual(writes(),0)
+  c.slash("config apply")
+  assertEqual(options.nameplateMaxDistance,"75"); assertEqual(options.nameplateShowEnemies,"0")
+  assertEqual(options.nameplateShowOnlyNames,"1"); assertEqual(writes(),3)
+  for i=1,100 do c.wf.RefreshTitleOverlays() end
+  assertEqual(writes(),3)
+  c.slash("config auto off"); options.nameplateMaxDistance="45"
+  c.slash("config apply"); assertEqual(options.nameplateMaxDistance,"45"); assertEqual(writes(),3)
+end)
+case("Chat config refuses combat and unsupported locked settings without replacing saved profile",function()
+  local c,plate,watcher,_,writes,options=titleFixture()
+  options.nameplateMaxDistance="40"
+  WortfilterDB.displayOptions={range="40"}
+  _G.InCombatLockdown=function() return true end
+  c.slash("config range 70"); assertEqual(writes(),0); assertEqual(WortfilterDB.displayOptions.range,"40")
+  _G.InCombatLockdown=function() return false end
+  C_CVar.GetCVarInfo=function() return "40","40",false,true,true,true,false end
+  c.slash("config range 70"); assertEqual(writes(),0); assertEqual(WortfilterDB.displayOptions.range,"40")
+  c.slash("config playerrange 70"); assertEqual(WortfilterDB.displayOptions.playerrange,nil)
+  C_CVar.GetCVarInfo=nil
+  C_CVar.SetCVar=function(name,value) options[name]="45" end
+  c.slash("config range 70"); assertEqual(WortfilterDB.displayOptions.range,"70")
+  assertContains(c.messages[#c.messages],"Ist 45 (limited)")
+end)
+case("Chat config master title async and rule switches preserve rule content and avoid no-op refresh",function()
+  local c,plate=titleFixture()
+  local original=c.wf.GetRules()[1]
+  local pattern,replacement=original.pattern,original.replacement
+  c.slash("config enabled off"); assert(not c.wf.IsEnabled())
+  c.slash("config enabled on"); assert(c.wf.IsEnabled())
+  c.slash("config titles off"); assertEqual(WortfilterDB.titleOverlays,false)
+  c.slash("config async off"); assertEqual(WortfilterDB.asyncTitles,false)
+  c.slash("config async on"); assertEqual(WortfilterDB.asyncTitles,true)
+  c.slash("config rule 1 off")
+  assertEqual(c.wf.GetRules()[1].enabled,false)
+  assertEqual(c.wf.GetRules()[1].pattern,pattern); assertEqual(c.wf.GetRules()[1].replacement,replacement)
+  c.slash("config rule 1 down"); assertEqual(c.wf.GetRules()[2].pattern,pattern)
+  c.slash("config rule 2 on"); assertEqual(c.wf.GetRules()[2].enabled,true)
+  local ref=c.wf.GetRules()[2]; c.slash("config rule 2 on"); assertEqual(c.wf.GetRules()[2],ref)
+  c.slash("config rules"); assertContains(c.messages[#c.messages],"Regeln: 18")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

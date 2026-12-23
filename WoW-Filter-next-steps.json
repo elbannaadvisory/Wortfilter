@@ -11,13 +11,13 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.28",
+  "current_version": "0.7.29",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
     "visibility": "All accessible displayed text, no fixed distance or content exclusion",
     "timing": "No intentional publication of unfiltered text. Owned controllable surfaces may defer with empty or verified text loading fallback, then publish only validated current results. Other accessible surfaces retain synchronous filtering; native/secure renderer pre-render guarantee remains unavailable.",
-    "compatibility": "Keep personal rules, order, enabled state, 18 defaults, confirmed subtitle suppression. User-authorized regular nameplate distance options requested at least 60 yards once outside combat; never reduce larger settings, honor client limits and manual changes, no bypass.",
+    "compatibility": "Keep personal rules, order, enabled state, 18 defaults, confirmed subtitle suppression. User-authorized regular nameplate distance options requested at least 60 yards once outside combat; never reduce larger settings, honor client limits and manual changes, no bypass. Explicit chat configuration may change supported values, including lower ranges, by user choice; persist requested settings separately from actual client readback; existing defaults unchanged.",
     "security": "No protected/native renderer bypass, no client modification; respect inaccessible values",
     "performance": "Reduce duplicate work without semantic change; distinguish measured values from targets"
   },
@@ -501,12 +501,16 @@
       "acceptance": [
         "Unverwandte CVAR_UPDATE-Ereignisse verursachen keine vollständige Titelprüfung.",
         "Aktuelle unterstützte Anzeigeeinstellungen und manuelle Änderungen korrekt berücksichtigen.",
-        "Attempt supported distance CVars once per initial setup or explicit bars retry outside combat, no reduction of larger values, no polling or bypass on clamp/refusal/lock. Read-only range diagnostic."
+        "Attempt supported distance CVars once per initial setup or explicit bars retry outside combat, no reduction of larger values, no polling or bypass on clamp/refusal/lock. Read-only range diagnostic.",
+        "Allowlisted chat settings, saved requests and effective values; read-only list/no-op without scan, explicit changes outside combat and no retries after refusal; no arbitrary CVar writes."
       ],
       "paths": [
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "Wortfilter/Wortfilter_Core.lua"
       ],
       "status": "implemented",
       "verification": {
@@ -522,7 +526,7 @@
           ]
         }
       },
-      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.29 centralized config, persistent display preferences, combat refusal and actual readback. Fix unsupported distance zero-return tonumber failure."
     },
     {
       "id": "CP-011",
@@ -557,7 +561,9 @@
         "docs/ci-evidence-0.7.25.json",
         "docs/client-acceptance-0.7.25.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "blocked",
       "verification": {
@@ -567,7 +573,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.25-B02.json"
       },
-      "blocker": "0.7.27 failed two named regressions; corrected in 0.7.28 with explicit supported range increase. CI, actual range/coverage, identical-settings A/B and separate distance variation with client performance, title recovery and release approval outstanding.",
+      "blocker": "0.7.28 failed unsupported-range test; fixed in 0.7.29 with persistent chat configuration. Full CI, real range/coverage, identical-settings A/B, separate distance variation and release approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -727,7 +733,9 @@
         "docs/ci-evidence-0.7.25.json",
         "docs/client-acceptance-0.7.25.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "blocked",
       "verification": {
@@ -737,7 +745,7 @@
         "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
         "preliminary_evidence": "docs/client-observation-0.7.25-B02.json"
       },
-      "blocker": "0.7.27 failed two named regressions; corrected in 0.7.28 with explicit supported range increase. CI, actual range/coverage, identical-settings A/B and separate distance variation with client performance, title recovery and release approval outstanding.",
+      "blocker": "0.7.28 failed unsupported-range test; fixed in 0.7.29 with persistent chat configuration. Full CI, real range/coverage, identical-settings A/B, separate distance variation and release approval outstanding.",
       "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance."
     },
     {
@@ -832,7 +840,9 @@
         ".github/workflows/smoke.yml",
         "docs/ci-evidence-0.7.25.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "implemented",
       "verification": {
@@ -853,7 +863,7 @@
           }
         }
       },
-      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
     },
     {
       "id": "CP-018",
@@ -985,7 +995,9 @@
         "docs/ci-evidence-0.7.26.json",
         "docs/rendering-surface-audit.json",
         "docs/rendering-boundary.md",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "implemented",
       "verification": {
@@ -1006,7 +1018,7 @@
           }
         }
       },
-      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
     },
     {
       "id": "CP-022",
@@ -1041,7 +1053,9 @@
         ".github/workflows/smoke.yml",
         "docs/ci-evidence-0.7.25.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "implemented",
       "verification": {
@@ -1062,7 +1076,7 @@
           }
         }
       },
-      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
     },
     {
       "id": "CP-023",
@@ -1134,7 +1148,9 @@
         "docs/ci-evidence-0.7.25.json",
         "docs/client-observation-0.7.25-B02.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "implemented",
       "verification": {
@@ -1155,7 +1171,7 @@
           }
         }
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
     },
     {
       "id": "CP-025",
@@ -1191,7 +1207,9 @@
         "scripts/compare_show_hotpath.py",
         "docs/ci-evidence-0.7.25.json",
         "docs/ci-evidence-0.7.26.json",
-        "docs/ci-evidence-0.7.27.json"
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json"
       ],
       "status": "implemented",
       "verification": {
@@ -1212,7 +1230,7 @@
           }
         }
       },
-      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified."
+      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests."
     },
     {
       "id": "CP-026",
@@ -1962,7 +1980,7 @@
     "total": 42,
     "ci": "pending",
     "client": "in_progress",
-    "regression_cases": 196
+    "regression_cases": 200
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -2151,12 +2169,12 @@
       "evidence": "docs/ci-evidence-0.7.26.json"
     },
     "last_failed_ci": {
-      "commit": "bf6166bcc7098d0d0cc72a1a64201c3c749fda6d",
+      "commit": "c44845b75a8f76ff7de181068abfddf7704ad049",
       "runs": [
-        51354533648,
-        51354554162
+        51355884181,
+        51355894848
       ],
-      "evidence": "docs/ci-evidence-0.7.27.json"
+      "evidence": "docs/ci-evidence-0.7.28.json"
     },
     "client_candidate": {
       "version": "0.7.25",
@@ -2212,6 +2230,7 @@
       "docs/client-observation-0.7.22-B01.json",
       "docs/client-observation-0.7.25-B02.json"
     ],
-    "quality_review": "docs/quality-performance-review-0.7.25.json"
+    "quality_review": "docs/quality-performance-review-0.7.25.json",
+    "chat_configuration": "docs/chat-configuration.json"
   }
 }

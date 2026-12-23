@@ -49,3 +49,7 @@ Die generische JSON-Vorlage und der für 0.7.22 vorbefüllte Kandidatennachweis 
 ## Reichweitenvergleich ab 0.7.28
 
 Nutzerautorisierte einmalige Anforderung mindestens 60 Yards über reguläre CVar-API, keine Verringerung höherer Werte. `/wf titles range` vor/nach Messung ausführen, effektive Werte und tatsächliche sichtbare/zugängliche Nameplate-Anzahl bzw. beobachtete Grenzfälle notieren. Readback allein ist keine Reichweitengarantie. Für A/B gleiche effektive Reichweite und übrige CVars; getrennt ursprüngliche versus erhöhte Reichweite in derselben Umgebung messen. Keine kontinuierlichen Änderungen während Messung. Zusätzliche sichtbare Plaketten/Loading-Labels können CPU, Speicher und Rendering kosten; bei Verschlechterung ursprüngliche Werte wiederherstellen (manuelle Änderungen bleiben bis bewusster Neuinitialisierung erhalten). Keine Clientgrenze umgehen.
+
+## Chat-Konfiguration ab 0.7.29
+
+Vor A/B `/wf config list` sichern; Soll/Ist getrennt protokollieren. Während Messung keine Änderungen. Auto-Modus kann über `/wf config auto off` ausgeschaltet werden; individuelle CVar-Änderungen außerhalb des Kampfes. Bei deaktiviertem AddOn persistente Client-CVars unverändert berücksichtigen. Keine Gleichsetzung einer gewünschten Distanz mit tatsächlicher Reichweite. Regeltextänderungen weiter über vorhandenes UI; technische Budgets fix.

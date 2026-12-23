@@ -1,4 +1,4 @@
--- Wortfilter 0.7.28 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.29 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -1394,6 +1394,69 @@ local function addMissingDefaults()
     echo(tostring(count) .. " fehlende Standardregeln ergänzt. Eigene Regeln unverändert.")
 end
 
+-- Chat configuration lives off the hot path. Rule strings remain in
+-- the existing rule editor; no literal unfiltered rule dump to chat.
+local function configCommand(arg)
+    if type(WortfilterDB)~="table" then echo("Wortfilter noch nicht initialisiert."); return end
+    local key,value=arg:lower():match("^(%S+)%s*(.-)$")
+    if not key or key=="list" or key=="help" then
+        echo("WF "..WF.VERSION..": enabled "..(WF.IsEnabled() and "on" or "off")
+            .."; titles "..(WortfilterDB.titleOverlays~=false and "on" or "off")
+            .."; async "..(WortfilterDB.asyncTitles~=false and "on" or "off"))
+        echo("/wf config enabled|titles|async on|off; /wf config rules; /wf config rule NUMMER on|off|up|down")
+        echo("/wf config range|playerrange 1..100; enemies|friends|all|friendlynpc|onlynames on|off")
+        echo("Regeltexte bearbeiten: /wf ui; Diagnostik: /wf perf, /wf perf detail, /wf titles diag")
+        if type(WF.TitleCommand)=="function" then WF.TitleCommand("config list") end
+        return
+    end
+    if key=="enabled" or key=="titles" or key=="async" then
+        if value~="on" and value~="off" then echo("Erwartet: on oder off."); return end
+        local wanted=value=="on"
+        if key=="enabled" then
+            if WF.IsEnabled()~=wanted then WF.SetEnabled(wanted) end
+        elseif type(WF.TitleCommand)=="function" then
+            local current=key=="titles" and WortfilterDB.titleOverlays~=false or key=="async" and WortfilterDB.asyncTitles~=false
+            if current~=wanted then
+                WF.TitleCommand(key=="titles" and value or (wanted and "async" or "sync"))
+            end
+        else echo("Titelmodul fehlt."); return end
+        echo(key..": "..value)
+        return
+    end
+    if key=="rules" and value=="" then
+        local rules=WF.GetRules()
+        local summary={}
+        for i,rule in ipairs(rules) do
+            summary[#summary+1]=i..":"..(rule.enabled~=false and "on" or "off")
+            if #summary==15 then echo(table.concat(summary," ")); summary={} end
+        end
+        if #summary>0 then echo(table.concat(summary," ")) end
+        echo("Regeln: "..#rules.."; /wf ui für Muster und Ersetzung.")
+        return
+    end
+    if key=="rule" then
+        local index,action=value:match("^(%d+)%s+(%a+)$")
+        index=tonumber(index)
+        local rule=index and WF.GetRules()[index]
+        if not rule then echo("Regel nicht gefunden."); return end
+        if action=="on" or action=="off" then
+            local wanted=action=="on"
+            if (rule.enabled~=false)~=wanted then
+                local ok,reason=WF.UpdateRule(index,{pattern=rule.pattern,replacement=rule.replacement,
+                    usePattern=rule.usePattern,enabled=wanted})
+                if not ok then echo(reason or "Regeländerung fehlgeschlagen."); return end
+            end
+        elseif action=="up" or action=="down" then
+            if not WF.MoveRule(index,action=="up" and -1 or 1) then echo("Regel kann nicht verschoben werden."); return end
+        else echo("/wf config rule NUMMER on|off|up|down"); return end
+        if WF.RefreshUI then WF.RefreshUI() end
+        echo("Regel "..index..": "..action)
+        return
+    end
+    if type(WF.TitleCommand)=="function" then WF.TitleCommand("config "..arg)
+    else echo("Anzeigeoptionen nicht verfügbar.") end
+end
+
 local function slash(message)
     message = (message or ""):match("^%s*(.-)%s*$")
     local command, arg = message:match("^(%S+)%s*(.-)$")
@@ -1413,6 +1476,8 @@ local function slash(message)
         if WF.RefreshUI then WF.RefreshUI() end
     elseif command == "defaults" and arg:lower() == "add" then
         addMissingDefaults()
+    elseif command == "config" then
+        configCommand(arg)
     elseif command == "titles" and type(WF.TitleCommand) == "function" then
         WF.TitleCommand(arg)
     elseif command == "perf" and arg:lower()=="detail" then
@@ -1470,7 +1535,7 @@ local function slash(message)
     elseif command == "" or command == "ui" then
         if WF.ToggleUI then WF.ToggleUI() else echo("Oberfläche ist nicht verfügbar.") end
     else
-        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf defaults add | /wf titles | /wf perf")
+        echo("/wf (Fenster) | /wf on | /wf off | /wf test [Text] | /wf scan | /wf reset | /wf defaults add | /wf titles | /wf perf | /wf config")
     end
 end
 SLASH_WORTFILTER1 = "/wortfilter"
