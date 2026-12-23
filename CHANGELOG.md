@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.26 – Client-B02 und robuste Sichtbarkeitsprüfung (CP-007, CP-011, CP-012, CP-015, CP-016, CP-024)
+
+- 0.7.25 CI grün; vorläufige Client-Diagnose maschinenlesbar gesichert. Keine kontrollierte FPS-Messung.
+- IsVisible-Rückgabewert und Vergleich in geschütztem Aufruf; nicht lesbare Sichtbarkeit separat zählen. Peak-Wurzel lokal bei neuem Peak diagnostizieren. Drei neue Regressionen; keine reduzierte Discovery oder geänderten Performance-Grenzen.
+
 ## 0.7.25 – Quality- und Show-Hotpath-Review (CP-005, CP-006, CP-007, CP-012, CP-016, CP-017, CP-021, CP-022, CP-024, CP-025, CP-036)
 
 - 0.7.24 vollständig CI-grün. Bekannte einzelne FontString-Show-Posthooks direkt prüfen; keine Unterdrückung späterer nativer Änderungen oder Einschränkung der Erkennung.

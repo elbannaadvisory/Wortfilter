@@ -1,4 +1,4 @@
--- Wortfilter 0.7.25 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.26 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -28,7 +28,7 @@ local admissionRecent,admissionPrevious={},{}
 local admissionCount,admissionBytes=0,0
 local admissionPreviousCount,admissionPreviousBytes=0,0
 local ADMISSION_MAX_ENTRIES,ADMISSION_MAX_BYTES=128,8192
-local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0, immediateErrors=0, lastScanFailure="none", maxImmediateObjects=0, maxImmediateRoots=0, maxImmediateOrigin="none", directShownFonts=0, enumerationErrors=0, invalidChildren=0, visibilityHookErrors=0}
+local performance = {hits=0, misses=0, patternCalls=0, evictions=0, fastSkips=0, scans=0, slices=0, objects=0, maxSliceMs=0, showEvents=0, reconciliations=0, overflow=0, immediate=0, maxImmediateMs=0, unchanged=0, duplicateRoots=0, visibilityHooks=0, plateLookups=0, plateHits=0, backgroundCombatSlices=0, backgroundWork=0, backgroundMaxWork=0, backgroundJobsCreated=0, backgroundPromoted=0, backgroundPeak=0, backgroundOverBudget=0, backgroundCancelled=0, backgroundErrors=0, guardSkips=0, patternErrors=0, foldedSkips=0, prefixRuns=0, prefixCandidates=0, tokenHits=0, tokenMisses=0, tokenRuns=0, tokenResets=0, admissionSkipped=0, admissionPromoted=0, admissionRotations=0, cacheInserts=0, immediateErrors=0, lastScanFailure="none", maxImmediateObjects=0, maxImmediateRoots=0, maxImmediateOrigin="none", directShownFonts=0, enumerationErrors=0, invalidChildren=0, visibilityHookErrors=0, visibilityUnreadable=0, maxImmediateRootName="none"}
 local function invalidateRules()
     ruleRevision=ruleRevision+1
     compiledRules, numericFastPath, complexRules, prefixIndex, tokenPlan = nil, false, nil, nil, false
@@ -632,12 +632,21 @@ end
 -- still inspect hidden regions. Each queued work item is a frame or region.
 -- Reuse the protected-call body; do not cache live security state.
 local function checkVisibility(object)
-    if type(object.IsVisible) == "function" then return object:IsVisible() end
-    return true
+    if type(object.IsVisible) ~= "function" then return true end
+    local result=object:IsVisible()
+    -- Secret boolean comparison can itself throw. Validate and compare
+    -- inside the protected call; return only our own ordinary boolean/nil.
+    if type(issecretvalue)=="function" and issecretvalue(result) then return nil end
+    if type(canaccessvalue)=="function" and not canaccessvalue(result) then return nil end
+    return result==true
 end
 local function visible(object)
     local ok, result = pcall(checkVisibility,object)
-    return ok and result == true
+    if not ok or result==nil then
+        performance.visibilityUnreadable=performance.visibilityUnreadable+1
+        return false
+    end
+    return result
 end
 
 -- Show/SetShown post-hooks discover previously hidden windows and regions,
@@ -836,7 +845,19 @@ local function immediateClock()
         end
     end
 end
-local function recordImmediate(start,processed,roots,origin,ok,err)
+-- Local diagnostic only, evaluated at a new peak, never on every visit.
+-- No stored object reference, arbitrary text, unit name or raw error.
+local function peakRootName(root)
+    if not root then return "unavailable" end
+    if type(root.GetName)~="function" then return "anonymous" end
+    if not accessible(root) then return "unavailable" end
+    local name=root:GetName()
+    if not safeString(name) then return "anonymous" end
+    if type(canaccessvalue)=="function" and not canaccessvalue(name) then return "unavailable" end
+    if #name==0 or #name>96 or not name:match("^[%w_]+$") then return "anonymous" end
+    return name
+end
+local function recordImmediate(start,processed,roots,origin,ok,err,root)
     if start then
         local finish=immediateClock()
         if finish and finish>=start then
@@ -846,6 +867,12 @@ local function recordImmediate(start,processed,roots,origin,ok,err)
                 performance.maxImmediateObjects=processed
                 performance.maxImmediateRoots=roots
                 performance.maxImmediateOrigin=origin=="show" and "show" or "explicit"
+                if roots==1 then
+                    local nameOK,name=pcall(peakRootName,root)
+                    performance.maxImmediateRootName=nameOK and name or "unavailable"
+                else
+                    performance.maxImmediateRootName="multiple"
+                end
             end
         end
     end
@@ -875,7 +902,7 @@ filterShownFont=function(font)
     performance.directShownFonts=performance.directShownFonts+1
     local ok,err=pcall(inspectShownFont,font)
     immediateRoots[font]=nil
-    recordImmediate(start,1,1,"show",ok,err)
+    recordImmediate(start,1,1,"show",ok,err,font)
 end
 
 function WF.FilterVisibleRootsNow(roots,origin)
@@ -897,7 +924,7 @@ function WF.FilterVisibleRootsNow(roots,origin)
     local start=immediateClock()
     local ok,err=pcall(function() while scanStep(job) do end end)
     for _,root in ipairs(active) do immediateRoots[root]=nil end
-    recordImmediate(start,job.processed,#active,origin,ok,err)
+    recordImmediate(start,job.processed,#active,origin,ok,err,active[1])
     return ok and job.processed or 0
 end
 
@@ -1394,7 +1421,9 @@ local function slash(message)
             .."; Wurzeln: "..performance.maxImmediateRoots.."; Sofortfehler: "..performance.immediateErrors
             .."; Scanfehler: "..performance.backgroundErrors.."; letzte Fehlerklasse: "..performance.lastScanFailure)
         echo("Direkte FontShows: "..performance.directShownFonts.."; Enumerationsfehler: "..performance.enumerationErrors
-            .."; ungültige Kinder: "..performance.invalidChildren.."; Hookfehler: "..performance.visibilityHookErrors)
+            .."; ungültige Kinder: "..performance.invalidChildren.."; Hookfehler: "..performance.visibilityHookErrors
+            .."; Sichtbarkeit nicht lesbar: "..performance.visibilityUnreadable
+            .."; Peak-Wurzel: "..performance.maxImmediateRootName)
     elseif command == "perf" and arg:lower()=="patterns" then
         if not compiledRules then compileRules() end
         echo("Potentiell aufwendige aktive Lua-Muster (Regelnummern): "

@@ -1,0 +1,1409 @@
+{
+  "schema_version": 2,
+  "version": "0.7.25",
+  "commit": "f91636cee0a8061a97045adb62000411c6bc3e91",
+  "regression_cases": 185,
+  "runs": [
+    {
+      "run_id": 51350714815,
+      "event": "push",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 158645338421,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158645338975,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158645339052,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158646603083,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 51350730534,
+      "event": "pull_request",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 158645391134,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158645391669,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158645391963,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158646761675,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "job_id": 158645338421,
+      "reports": [
+        {
+          "kind": "baseline",
+          "baseline": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+          "checks": {
+            "numeric_fewer_gsub_calls": true,
+            "cache_phase_change_no_more_gsub_calls": true,
+            "cache_hits_no_more_gsub_calls": true,
+            "cache_churn_fewer_gsub_calls": true,
+            "cache_working_set_fewer_gsub_calls": true,
+            "fallback_no_more_gsub_calls": true,
+            "text_reuse_no_more_gsub_calls": true,
+            "casts_fewer_plate_lookups": true,
+            "casts_fewer_cvar_reads": true,
+            "casts_fewer_plate_lists": true,
+            "casts_no_more_tooltip_reads": true,
+            "casts_no_more_gsub_calls": true,
+            "cache_churn_cpu": true,
+            "cache_churn_retained_heap": true,
+            "cache_hits_cpu": true,
+            "cache_hits_retained_heap": true,
+            "cache_phase_change_cpu": true,
+            "cache_phase_change_retained_heap": true,
+            "cache_working_set_cpu": true,
+            "cache_working_set_retained_heap": true,
+            "casts_and_cvars_cpu": true,
+            "casts_and_cvars_retained_heap": true,
+            "fallback_queue_cpu": true,
+            "fallback_queue_retained_heap": true,
+            "numeric_cpu": true,
+            "numeric_retained_heap": true,
+            "text_reuse_cpu": true,
+            "text_reuse_retained_heap": true
+          }
+        },
+        {
+          "kind": "async",
+          "baseline": null,
+          "checks": {
+            "normal_visibility": true,
+            "normal_bounded_latency": true,
+            "normal_same_sources": true,
+            "normal_bounded_native_lookups": true,
+            "normal_empty_pending": true,
+            "normal_no_hide": true,
+            "normal_show_only_activation": true,
+            "normal_bounded_writes": true,
+            "normal_cpu": true,
+            "normal_heap": true,
+            "combat_visibility": true,
+            "combat_bounded_latency": true,
+            "combat_same_sources": true,
+            "combat_bounded_native_lookups": true,
+            "combat_empty_pending": true,
+            "combat_no_hide": true,
+            "combat_show_only_activation": true,
+            "combat_bounded_writes": true,
+            "combat_cpu": true,
+            "combat_heap": true,
+            "normal_refresh_visibility": true,
+            "normal_refresh_bounded_latency": true,
+            "normal_refresh_same_sources": true,
+            "normal_refresh_bounded_native_lookups": true,
+            "normal_refresh_empty_pending": true,
+            "normal_refresh_no_hide": true,
+            "normal_refresh_show_only_activation": true,
+            "normal_refresh_bounded_writes": true,
+            "normal_refresh_cpu": true,
+            "normal_refresh_heap": true,
+            "combat_refresh_visibility": true,
+            "combat_refresh_bounded_latency": true,
+            "combat_refresh_same_sources": true,
+            "combat_refresh_bounded_native_lookups": true,
+            "combat_refresh_empty_pending": true,
+            "combat_refresh_no_hide": true,
+            "combat_refresh_show_only_activation": true,
+            "combat_refresh_bounded_writes": true,
+            "combat_refresh_cpu": true,
+            "combat_refresh_heap": true
+          }
+        },
+        {
+          "kind": "engine",
+          "baseline": null,
+          "checks": {
+            "all_output_parity": true
+          }
+        },
+        {
+          "kind": "recent_release",
+          "baseline": "1305ce63ec843a7684eb757093c1ba218673fc96",
+          "checks": {
+            "core/numeric/counts_equal": true,
+            "core/numeric/cpu_ms": true,
+            "core/numeric/heap": true,
+            "core/cache_hits/counts_equal": true,
+            "core/cache_hits/cpu_ms": true,
+            "core/cache_hits/heap": true,
+            "core/cache_churn/counts_equal": true,
+            "core/cache_churn/cpu_ms": true,
+            "core/cache_churn/heap": true,
+            "core/cache_working_set/counts_equal": true,
+            "core/cache_working_set/cpu_ms": true,
+            "core/cache_working_set/heap": true,
+            "core/cache_phase_change/counts_equal": true,
+            "core/cache_phase_change/cpu_ms": true,
+            "core/cache_phase_change/heap": true,
+            "core/text_reuse/counts_equal": true,
+            "core/text_reuse/cpu_ms": true,
+            "core/text_reuse/heap": true,
+            "core/casts_and_cvars/counts_equal": true,
+            "core/casts_and_cvars/cpu_ms": true,
+            "core/casts_and_cvars/heap": true,
+            "core/fallback_queue/counts_equal": true,
+            "core/fallback_queue/cpu_ms": true,
+            "core/fallback_queue/heap": true,
+            "engine/18_cold/counts_equal": true,
+            "engine/18_cold/cpu_ms": true,
+            "engine/18_cold/heap": true,
+            "engine/18_mixed/counts_equal": true,
+            "engine/18_mixed/cpu_ms": true,
+            "engine/18_mixed/heap": true,
+            "engine/18_hot/counts_equal": true,
+            "engine/18_hot/cpu_ms": true,
+            "engine/18_hot/heap": true,
+            "engine/50_cold/counts_equal": true,
+            "engine/50_cold/cpu_ms": true,
+            "engine/50_cold/heap": true,
+            "engine/50_mixed/counts_equal": true,
+            "engine/50_mixed/cpu_ms": true,
+            "engine/50_mixed/heap": true,
+            "engine/50_hot/counts_equal": true,
+            "engine/50_hot/cpu_ms": true,
+            "engine/50_hot/heap": true,
+            "engine/100_cold/counts_equal": true,
+            "engine/100_cold/cpu_ms": true,
+            "engine/100_cold/heap": true,
+            "engine/100_mixed/counts_equal": true,
+            "engine/100_mixed/cpu_ms": true,
+            "engine/100_mixed/heap": true,
+            "engine/100_hot/counts_equal": true,
+            "engine/100_hot/cpu_ms": true,
+            "engine/100_hot/heap": true,
+            "title/normal_sync/counts_equal": true,
+            "title/normal_sync/cpu_ms": true,
+            "title/normal_sync/peak_cpu_ms": true,
+            "title/normal_sync/heap": true,
+            "title/normal_async/counts_equal": true,
+            "title/normal_async/cpu_ms": true,
+            "title/normal_async/peak_cpu_ms": true,
+            "title/normal_async/heap": true,
+            "title/combat_sync/counts_equal": true,
+            "title/combat_sync/cpu_ms": true,
+            "title/combat_sync/peak_cpu_ms": true,
+            "title/combat_sync/heap": true,
+            "title/combat_async/counts_equal": true,
+            "title/combat_async/cpu_ms": true,
+            "title/combat_async/peak_cpu_ms": true,
+            "title/combat_async/heap": true,
+            "title/normal_refresh_sync/counts_equal": true,
+            "title/normal_refresh_sync/cpu_ms": true,
+            "title/normal_refresh_sync/peak_cpu_ms": true,
+            "title/normal_refresh_sync/heap": true,
+            "title/normal_refresh_async/counts_equal": true,
+            "title/normal_refresh_async/cpu_ms": true,
+            "title/normal_refresh_async/peak_cpu_ms": true,
+            "title/normal_refresh_async/heap": true,
+            "title/combat_refresh_sync/counts_equal": true,
+            "title/combat_refresh_sync/cpu_ms": true,
+            "title/combat_refresh_sync/peak_cpu_ms": true,
+            "title/combat_refresh_sync/heap": true,
+            "title/combat_refresh_async/counts_equal": true,
+            "title/combat_refresh_async/cpu_ms": true,
+            "title/combat_refresh_async/peak_cpu_ms": true,
+            "title/combat_refresh_async/heap": true
+          }
+        },
+        {
+          "kind": "recent_release",
+          "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+          "checks": {
+            "core/numeric/counts_equal": true,
+            "core/numeric/cpu_ms": true,
+            "core/numeric/heap": true,
+            "core/cache_hits/counts_equal": true,
+            "core/cache_hits/cpu_ms": true,
+            "core/cache_hits/heap": true,
+            "core/cache_churn/counts_equal": true,
+            "core/cache_churn/cpu_ms": true,
+            "core/cache_churn/heap": true,
+            "core/cache_working_set/counts_equal": true,
+            "core/cache_working_set/cpu_ms": true,
+            "core/cache_working_set/heap": true,
+            "core/cache_phase_change/counts_equal": true,
+            "core/cache_phase_change/cpu_ms": true,
+            "core/cache_phase_change/heap": true,
+            "core/text_reuse/counts_equal": true,
+            "core/text_reuse/cpu_ms": true,
+            "core/text_reuse/heap": true,
+            "core/casts_and_cvars/counts_equal": true,
+            "core/casts_and_cvars/cpu_ms": true,
+            "core/casts_and_cvars/heap": true,
+            "core/fallback_queue/counts_equal": true,
+            "core/fallback_queue/cpu_ms": true,
+            "core/fallback_queue/heap": true,
+            "engine/18_cold/counts_equal": true,
+            "engine/18_cold/cpu_ms": true,
+            "engine/18_cold/heap": true,
+            "engine/18_mixed/counts_equal": true,
+            "engine/18_mixed/cpu_ms": true,
+            "engine/18_mixed/heap": true,
+            "engine/18_hot/counts_equal": true,
+            "engine/18_hot/cpu_ms": true,
+            "engine/18_hot/heap": true,
+            "engine/50_cold/counts_equal": true,
+            "engine/50_cold/cpu_ms": true,
+            "engine/50_cold/heap": true,
+            "engine/50_mixed/counts_equal": true,
+            "engine/50_mixed/cpu_ms": true,
+            "engine/50_mixed/heap": true,
+            "engine/50_hot/counts_equal": true,
+            "engine/50_hot/cpu_ms": true,
+            "engine/50_hot/heap": true,
+            "engine/100_cold/counts_equal": true,
+            "engine/100_cold/cpu_ms": true,
+            "engine/100_cold/heap": true,
+            "engine/100_mixed/counts_equal": true,
+            "engine/100_mixed/cpu_ms": true,
+            "engine/100_mixed/heap": true,
+            "engine/100_hot/counts_equal": true,
+            "engine/100_hot/cpu_ms": true,
+            "engine/100_hot/heap": true,
+            "title/normal_sync/counts_equal": true,
+            "title/normal_sync/cpu_ms": true,
+            "title/normal_sync/peak_cpu_ms": true,
+            "title/normal_sync/heap": true,
+            "title/normal_async/counts_equal": true,
+            "title/normal_async/cpu_ms": true,
+            "title/normal_async/peak_cpu_ms": true,
+            "title/normal_async/heap": true,
+            "title/combat_sync/counts_equal": true,
+            "title/combat_sync/cpu_ms": true,
+            "title/combat_sync/peak_cpu_ms": true,
+            "title/combat_sync/heap": true,
+            "title/combat_async/counts_equal": true,
+            "title/combat_async/cpu_ms": true,
+            "title/combat_async/peak_cpu_ms": true,
+            "title/combat_async/heap": true,
+            "title/normal_refresh_sync/counts_equal": true,
+            "title/normal_refresh_sync/cpu_ms": true,
+            "title/normal_refresh_sync/peak_cpu_ms": true,
+            "title/normal_refresh_sync/heap": true,
+            "title/normal_refresh_async/counts_equal": true,
+            "title/normal_refresh_async/cpu_ms": true,
+            "title/normal_refresh_async/peak_cpu_ms": true,
+            "title/normal_refresh_async/heap": true,
+            "title/combat_refresh_sync/counts_equal": true,
+            "title/combat_refresh_sync/cpu_ms": true,
+            "title/combat_refresh_sync/peak_cpu_ms": true,
+            "title/combat_refresh_sync/heap": true,
+            "title/combat_refresh_async/counts_equal": true,
+            "title/combat_refresh_async/cpu_ms": true,
+            "title/combat_refresh_async/peak_cpu_ms": true,
+            "title/combat_refresh_async/heap": true
+          }
+        },
+        {
+          "kind": "inventory_prototype",
+          "baseline": null,
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/traversal/scope_counts": true,
+            "5000_500_100/compact/scope_counts": true,
+            "5000_500_100/compact/no_tree_enumeration": true,
+            "5000_500_100/graph/scope_counts": true,
+            "5000_500_100/graph/no_tree_enumeration": true,
+            "25000_1500_100/traversal/scope_counts": true,
+            "25000_1500_100/compact/scope_counts": true,
+            "25000_1500_100/compact/no_tree_enumeration": true,
+            "25000_1500_100/graph/scope_counts": true,
+            "25000_1500_100/graph/no_tree_enumeration": true,
+            "40000_2500_1030/traversal/scope_counts": true,
+            "40000_2500_1030/compact/scope_counts": true,
+            "40000_2500_1030/compact/no_tree_enumeration": true,
+            "40000_2500_1030/graph/scope_counts": true,
+            "40000_2500_1030/graph/no_tree_enumeration": true
+          }
+        },
+        {
+          "kind": "inventory_dynamic",
+          "baseline": null,
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/traversal/observed_and_unknown": true,
+            "5000_500_100/traversal/discovery_counts": true,
+            "5000_500_100/identity/observed_and_unknown": true,
+            "5000_500_100/identity/discovery_counts": true,
+            "25000_1500_100/traversal/observed_and_unknown": true,
+            "25000_1500_100/traversal/discovery_counts": true,
+            "25000_1500_100/identity/observed_and_unknown": true,
+            "25000_1500_100/identity/discovery_counts": true,
+            "40000_2500_1030/traversal/observed_and_unknown": true,
+            "40000_2500_1030/traversal/discovery_counts": true,
+            "40000_2500_1030/identity/observed_and_unknown": true,
+            "40000_2500_1030/identity/discovery_counts": true
+          }
+        },
+        {
+          "kind": "inventory_runtime",
+          "baseline": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/type_queries": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cpu": true,
+            "5000_500_100/peak": true,
+            "5000_500_100/heap": true,
+            "25000_1500_100/type_queries": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cpu": true,
+            "25000_1500_100/peak": true,
+            "25000_1500_100/heap": true,
+            "40000_2500_1030/type_queries": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cpu": true,
+            "40000_2500_1030/peak": true,
+            "40000_2500_1030/heap": true
+          }
+        },
+        {
+          "kind": "inventory_runtime",
+          "baseline": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/type_queries": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cpu": true,
+            "5000_500_100/peak": true,
+            "5000_500_100/heap": true,
+            "25000_1500_100/type_queries": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cpu": true,
+            "25000_1500_100/peak": true,
+            "25000_1500_100/heap": true,
+            "40000_2500_1030/type_queries": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cpu": true,
+            "40000_2500_1030/peak": true,
+            "40000_2500_1030/heap": true
+          }
+        },
+        {
+          "kind": "inventory_lifecycle_runtime",
+          "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cold_types": true,
+            "5000_500_100/new_type_queries": true,
+            "5000_500_100/cold_cpu_ms": true,
+            "5000_500_100/dynamic_cpu_ms": true,
+            "5000_500_100/peak_round_cpu_ms": true,
+            "5000_500_100/cold_heap_kib": true,
+            "5000_500_100/retained_heap_kib": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cold_types": true,
+            "25000_1500_100/new_type_queries": true,
+            "25000_1500_100/cold_cpu_ms": true,
+            "25000_1500_100/dynamic_cpu_ms": true,
+            "25000_1500_100/peak_round_cpu_ms": true,
+            "25000_1500_100/cold_heap_kib": true,
+            "25000_1500_100/retained_heap_kib": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cold_types": true,
+            "40000_2500_1030/new_type_queries": true,
+            "40000_2500_1030/cold_cpu_ms": true,
+            "40000_2500_1030/dynamic_cpu_ms": true,
+            "40000_2500_1030/peak_round_cpu_ms": true,
+            "40000_2500_1030/cold_heap_kib": true,
+            "40000_2500_1030/retained_heap_kib": true
+          }
+        },
+        {
+          "kind": "show_hotpath",
+          "baseline": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
+          "checks": {
+            "output_parity": true,
+            "font/counts_equal": true,
+            "font/cpu_ms": true,
+            "font/peak_batch_ms": true,
+            "font/heap": true,
+            "mixed/counts_equal": true,
+            "mixed/cpu_ms": true,
+            "mixed/peak_batch_ms": true,
+            "mixed/heap": true
+          },
+          "show_hotpath": {
+            "font": {
+              "samples": {
+                "baseline": [
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 70.137,
+                    "peak_batch_ms": 6.151,
+                    "heap_delta_kib": 47.771,
+                    "retained_heap_kib": -5.51
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 72.361,
+                    "peak_batch_ms": 6.941,
+                    "heap_delta_kib": 47.771,
+                    "retained_heap_kib": -5.51
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 71.701,
+                    "peak_batch_ms": 6.223,
+                    "heap_delta_kib": 47.771,
+                    "retained_heap_kib": -5.51
+                  }
+                ],
+                "candidate": [
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 56.552,
+                    "peak_batch_ms": 4.753,
+                    "heap_delta_kib": 3.893,
+                    "retained_heap_kib": -3.606
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 55.456,
+                    "peak_batch_ms": 4.695,
+                    "heap_delta_kib": 3.893,
+                    "retained_heap_kib": -3.606
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 56.733,
+                    "peak_batch_ms": 4.983,
+                    "heap_delta_kib": 3.893,
+                    "retained_heap_kib": -3.606
+                  }
+                ]
+              },
+              "medians": {
+                "baseline": {
+                  "events": 12000,
+                  "text_reads": 12000,
+                  "font_parent_reads": 36000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 71.701,
+                  "peak_batch_ms": 6.223,
+                  "heap_delta_kib": 47.771,
+                  "retained_heap_kib": -5.51
+                },
+                "candidate": {
+                  "events": 12000,
+                  "text_reads": 12000,
+                  "font_parent_reads": 36000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 56.552,
+                  "peak_batch_ms": 4.753,
+                  "heap_delta_kib": 3.893,
+                  "retained_heap_kib": -3.606
+                }
+              }
+            },
+            "mixed": {
+              "samples": {
+                "baseline": [
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 115.229,
+                    "peak_batch_ms": 9.79,
+                    "heap_delta_kib": 438.553,
+                    "retained_heap_kib": -6.76
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 115.397,
+                    "peak_batch_ms": 9.764,
+                    "heap_delta_kib": 438.553,
+                    "retained_heap_kib": -6.76
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 116.003,
+                    "peak_batch_ms": 9.929,
+                    "heap_delta_kib": 438.553,
+                    "retained_heap_kib": -6.76
+                  }
+                ],
+                "candidate": [
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 114.233,
+                    "peak_batch_ms": 11.414,
+                    "heap_delta_kib": 25.705,
+                    "retained_heap_kib": -7.021
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 111.103,
+                    "peak_batch_ms": 9.374,
+                    "heap_delta_kib": 25.705,
+                    "retained_heap_kib": -7.021
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 111.798,
+                    "peak_batch_ms": 9.372,
+                    "heap_delta_kib": 25.705,
+                    "retained_heap_kib": -7.021
+                  }
+                ]
+              },
+              "medians": {
+                "baseline": {
+                  "events": 12000,
+                  "text_reads": 30000,
+                  "font_parent_reads": 48000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 115.397,
+                  "peak_batch_ms": 9.79,
+                  "heap_delta_kib": 438.553,
+                  "retained_heap_kib": -6.76
+                },
+                "candidate": {
+                  "events": 12000,
+                  "text_reads": 30000,
+                  "font_parent_reads": 48000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 111.798,
+                  "peak_batch_ms": 9.374,
+                  "heap_delta_kib": 25.705,
+                  "retained_heap_kib": -7.021
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "job_id": 158645338975,
+      "reports": [
+        {
+          "kind": "baseline",
+          "baseline": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+          "checks": {
+            "numeric_fewer_gsub_calls": true,
+            "cache_phase_change_no_more_gsub_calls": true,
+            "cache_hits_no_more_gsub_calls": true,
+            "cache_churn_fewer_gsub_calls": true,
+            "cache_working_set_fewer_gsub_calls": true,
+            "fallback_no_more_gsub_calls": true,
+            "text_reuse_no_more_gsub_calls": true,
+            "casts_fewer_plate_lookups": true,
+            "casts_fewer_cvar_reads": true,
+            "casts_fewer_plate_lists": true,
+            "casts_no_more_tooltip_reads": true,
+            "casts_no_more_gsub_calls": true,
+            "cache_churn_cpu": true,
+            "cache_churn_retained_heap": true,
+            "cache_hits_cpu": true,
+            "cache_hits_retained_heap": true,
+            "cache_phase_change_cpu": true,
+            "cache_phase_change_retained_heap": true,
+            "cache_working_set_cpu": true,
+            "cache_working_set_retained_heap": true,
+            "casts_and_cvars_cpu": true,
+            "casts_and_cvars_retained_heap": true,
+            "fallback_queue_cpu": true,
+            "fallback_queue_retained_heap": true,
+            "numeric_cpu": true,
+            "numeric_retained_heap": true,
+            "text_reuse_cpu": true,
+            "text_reuse_retained_heap": true
+          }
+        },
+        {
+          "kind": "async",
+          "baseline": null,
+          "checks": {
+            "normal_visibility": true,
+            "normal_bounded_latency": true,
+            "normal_same_sources": true,
+            "normal_bounded_native_lookups": true,
+            "normal_empty_pending": true,
+            "normal_no_hide": true,
+            "normal_show_only_activation": true,
+            "normal_bounded_writes": true,
+            "normal_cpu": true,
+            "normal_heap": true,
+            "combat_visibility": true,
+            "combat_bounded_latency": true,
+            "combat_same_sources": true,
+            "combat_bounded_native_lookups": true,
+            "combat_empty_pending": true,
+            "combat_no_hide": true,
+            "combat_show_only_activation": true,
+            "combat_bounded_writes": true,
+            "combat_cpu": true,
+            "combat_heap": true,
+            "normal_refresh_visibility": true,
+            "normal_refresh_bounded_latency": true,
+            "normal_refresh_same_sources": true,
+            "normal_refresh_bounded_native_lookups": true,
+            "normal_refresh_empty_pending": true,
+            "normal_refresh_no_hide": true,
+            "normal_refresh_show_only_activation": true,
+            "normal_refresh_bounded_writes": true,
+            "normal_refresh_cpu": true,
+            "normal_refresh_heap": true,
+            "combat_refresh_visibility": true,
+            "combat_refresh_bounded_latency": true,
+            "combat_refresh_same_sources": true,
+            "combat_refresh_bounded_native_lookups": true,
+            "combat_refresh_empty_pending": true,
+            "combat_refresh_no_hide": true,
+            "combat_refresh_show_only_activation": true,
+            "combat_refresh_bounded_writes": true,
+            "combat_refresh_cpu": true,
+            "combat_refresh_heap": true
+          }
+        },
+        {
+          "kind": "engine",
+          "baseline": null,
+          "checks": {
+            "all_output_parity": true
+          }
+        },
+        {
+          "kind": "recent_release",
+          "baseline": "1305ce63ec843a7684eb757093c1ba218673fc96",
+          "checks": {
+            "core/numeric/counts_equal": true,
+            "core/numeric/cpu_ms": true,
+            "core/numeric/heap": true,
+            "core/cache_hits/counts_equal": true,
+            "core/cache_hits/cpu_ms": true,
+            "core/cache_hits/heap": true,
+            "core/cache_churn/counts_equal": true,
+            "core/cache_churn/cpu_ms": true,
+            "core/cache_churn/heap": true,
+            "core/cache_working_set/counts_equal": true,
+            "core/cache_working_set/cpu_ms": true,
+            "core/cache_working_set/heap": true,
+            "core/cache_phase_change/counts_equal": true,
+            "core/cache_phase_change/cpu_ms": true,
+            "core/cache_phase_change/heap": true,
+            "core/text_reuse/counts_equal": true,
+            "core/text_reuse/cpu_ms": true,
+            "core/text_reuse/heap": true,
+            "core/casts_and_cvars/counts_equal": true,
+            "core/casts_and_cvars/cpu_ms": true,
+            "core/casts_and_cvars/heap": true,
+            "core/fallback_queue/counts_equal": true,
+            "core/fallback_queue/cpu_ms": true,
+            "core/fallback_queue/heap": true,
+            "engine/18_cold/counts_equal": true,
+            "engine/18_cold/cpu_ms": true,
+            "engine/18_cold/heap": true,
+            "engine/18_mixed/counts_equal": true,
+            "engine/18_mixed/cpu_ms": true,
+            "engine/18_mixed/heap": true,
+            "engine/18_hot/counts_equal": true,
+            "engine/18_hot/cpu_ms": true,
+            "engine/18_hot/heap": true,
+            "engine/50_cold/counts_equal": true,
+            "engine/50_cold/cpu_ms": true,
+            "engine/50_cold/heap": true,
+            "engine/50_mixed/counts_equal": true,
+            "engine/50_mixed/cpu_ms": true,
+            "engine/50_mixed/heap": true,
+            "engine/50_hot/counts_equal": true,
+            "engine/50_hot/cpu_ms": true,
+            "engine/50_hot/heap": true,
+            "engine/100_cold/counts_equal": true,
+            "engine/100_cold/cpu_ms": true,
+            "engine/100_cold/heap": true,
+            "engine/100_mixed/counts_equal": true,
+            "engine/100_mixed/cpu_ms": true,
+            "engine/100_mixed/heap": true,
+            "engine/100_hot/counts_equal": true,
+            "engine/100_hot/cpu_ms": true,
+            "engine/100_hot/heap": true,
+            "title/normal_sync/counts_equal": true,
+            "title/normal_sync/cpu_ms": true,
+            "title/normal_sync/peak_cpu_ms": true,
+            "title/normal_sync/heap": true,
+            "title/normal_async/counts_equal": true,
+            "title/normal_async/cpu_ms": true,
+            "title/normal_async/peak_cpu_ms": true,
+            "title/normal_async/heap": true,
+            "title/combat_sync/counts_equal": true,
+            "title/combat_sync/cpu_ms": true,
+            "title/combat_sync/peak_cpu_ms": true,
+            "title/combat_sync/heap": true,
+            "title/combat_async/counts_equal": true,
+            "title/combat_async/cpu_ms": true,
+            "title/combat_async/peak_cpu_ms": true,
+            "title/combat_async/heap": true,
+            "title/normal_refresh_sync/counts_equal": true,
+            "title/normal_refresh_sync/cpu_ms": true,
+            "title/normal_refresh_sync/peak_cpu_ms": true,
+            "title/normal_refresh_sync/heap": true,
+            "title/normal_refresh_async/counts_equal": true,
+            "title/normal_refresh_async/cpu_ms": true,
+            "title/normal_refresh_async/peak_cpu_ms": true,
+            "title/normal_refresh_async/heap": true,
+            "title/combat_refresh_sync/counts_equal": true,
+            "title/combat_refresh_sync/cpu_ms": true,
+            "title/combat_refresh_sync/peak_cpu_ms": true,
+            "title/combat_refresh_sync/heap": true,
+            "title/combat_refresh_async/counts_equal": true,
+            "title/combat_refresh_async/cpu_ms": true,
+            "title/combat_refresh_async/peak_cpu_ms": true,
+            "title/combat_refresh_async/heap": true
+          }
+        },
+        {
+          "kind": "recent_release",
+          "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+          "checks": {
+            "core/numeric/counts_equal": true,
+            "core/numeric/cpu_ms": true,
+            "core/numeric/heap": true,
+            "core/cache_hits/counts_equal": true,
+            "core/cache_hits/cpu_ms": true,
+            "core/cache_hits/heap": true,
+            "core/cache_churn/counts_equal": true,
+            "core/cache_churn/cpu_ms": true,
+            "core/cache_churn/heap": true,
+            "core/cache_working_set/counts_equal": true,
+            "core/cache_working_set/cpu_ms": true,
+            "core/cache_working_set/heap": true,
+            "core/cache_phase_change/counts_equal": true,
+            "core/cache_phase_change/cpu_ms": true,
+            "core/cache_phase_change/heap": true,
+            "core/text_reuse/counts_equal": true,
+            "core/text_reuse/cpu_ms": true,
+            "core/text_reuse/heap": true,
+            "core/casts_and_cvars/counts_equal": true,
+            "core/casts_and_cvars/cpu_ms": true,
+            "core/casts_and_cvars/heap": true,
+            "core/fallback_queue/counts_equal": true,
+            "core/fallback_queue/cpu_ms": true,
+            "core/fallback_queue/heap": true,
+            "engine/18_cold/counts_equal": true,
+            "engine/18_cold/cpu_ms": true,
+            "engine/18_cold/heap": true,
+            "engine/18_mixed/counts_equal": true,
+            "engine/18_mixed/cpu_ms": true,
+            "engine/18_mixed/heap": true,
+            "engine/18_hot/counts_equal": true,
+            "engine/18_hot/cpu_ms": true,
+            "engine/18_hot/heap": true,
+            "engine/50_cold/counts_equal": true,
+            "engine/50_cold/cpu_ms": true,
+            "engine/50_cold/heap": true,
+            "engine/50_mixed/counts_equal": true,
+            "engine/50_mixed/cpu_ms": true,
+            "engine/50_mixed/heap": true,
+            "engine/50_hot/counts_equal": true,
+            "engine/50_hot/cpu_ms": true,
+            "engine/50_hot/heap": true,
+            "engine/100_cold/counts_equal": true,
+            "engine/100_cold/cpu_ms": true,
+            "engine/100_cold/heap": true,
+            "engine/100_mixed/counts_equal": true,
+            "engine/100_mixed/cpu_ms": true,
+            "engine/100_mixed/heap": true,
+            "engine/100_hot/counts_equal": true,
+            "engine/100_hot/cpu_ms": true,
+            "engine/100_hot/heap": true,
+            "title/normal_sync/counts_equal": true,
+            "title/normal_sync/cpu_ms": true,
+            "title/normal_sync/peak_cpu_ms": true,
+            "title/normal_sync/heap": true,
+            "title/normal_async/counts_equal": true,
+            "title/normal_async/cpu_ms": true,
+            "title/normal_async/peak_cpu_ms": true,
+            "title/normal_async/heap": true,
+            "title/combat_sync/counts_equal": true,
+            "title/combat_sync/cpu_ms": true,
+            "title/combat_sync/peak_cpu_ms": true,
+            "title/combat_sync/heap": true,
+            "title/combat_async/counts_equal": true,
+            "title/combat_async/cpu_ms": true,
+            "title/combat_async/peak_cpu_ms": true,
+            "title/combat_async/heap": true,
+            "title/normal_refresh_sync/counts_equal": true,
+            "title/normal_refresh_sync/cpu_ms": true,
+            "title/normal_refresh_sync/peak_cpu_ms": true,
+            "title/normal_refresh_sync/heap": true,
+            "title/normal_refresh_async/counts_equal": true,
+            "title/normal_refresh_async/cpu_ms": true,
+            "title/normal_refresh_async/peak_cpu_ms": true,
+            "title/normal_refresh_async/heap": true,
+            "title/combat_refresh_sync/counts_equal": true,
+            "title/combat_refresh_sync/cpu_ms": true,
+            "title/combat_refresh_sync/peak_cpu_ms": true,
+            "title/combat_refresh_sync/heap": true,
+            "title/combat_refresh_async/counts_equal": true,
+            "title/combat_refresh_async/cpu_ms": true,
+            "title/combat_refresh_async/peak_cpu_ms": true,
+            "title/combat_refresh_async/heap": true
+          }
+        },
+        {
+          "kind": "inventory_prototype",
+          "baseline": null,
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/traversal/scope_counts": true,
+            "5000_500_100/compact/scope_counts": true,
+            "5000_500_100/compact/no_tree_enumeration": true,
+            "5000_500_100/graph/scope_counts": true,
+            "5000_500_100/graph/no_tree_enumeration": true,
+            "25000_1500_100/traversal/scope_counts": true,
+            "25000_1500_100/compact/scope_counts": true,
+            "25000_1500_100/compact/no_tree_enumeration": true,
+            "25000_1500_100/graph/scope_counts": true,
+            "25000_1500_100/graph/no_tree_enumeration": true,
+            "40000_2500_1030/traversal/scope_counts": true,
+            "40000_2500_1030/compact/scope_counts": true,
+            "40000_2500_1030/compact/no_tree_enumeration": true,
+            "40000_2500_1030/graph/scope_counts": true,
+            "40000_2500_1030/graph/no_tree_enumeration": true
+          }
+        },
+        {
+          "kind": "inventory_dynamic",
+          "baseline": null,
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/traversal/observed_and_unknown": true,
+            "5000_500_100/traversal/discovery_counts": true,
+            "5000_500_100/identity/observed_and_unknown": true,
+            "5000_500_100/identity/discovery_counts": true,
+            "25000_1500_100/traversal/observed_and_unknown": true,
+            "25000_1500_100/traversal/discovery_counts": true,
+            "25000_1500_100/identity/observed_and_unknown": true,
+            "25000_1500_100/identity/discovery_counts": true,
+            "40000_2500_1030/traversal/observed_and_unknown": true,
+            "40000_2500_1030/traversal/discovery_counts": true,
+            "40000_2500_1030/identity/observed_and_unknown": true,
+            "40000_2500_1030/identity/discovery_counts": true
+          }
+        },
+        {
+          "kind": "inventory_runtime",
+          "baseline": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/type_queries": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cpu": true,
+            "5000_500_100/peak": true,
+            "5000_500_100/heap": true,
+            "25000_1500_100/type_queries": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cpu": true,
+            "25000_1500_100/peak": true,
+            "25000_1500_100/heap": true,
+            "40000_2500_1030/type_queries": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cpu": true,
+            "40000_2500_1030/peak": true,
+            "40000_2500_1030/heap": true
+          }
+        },
+        {
+          "kind": "inventory_runtime",
+          "baseline": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/type_queries": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cpu": true,
+            "5000_500_100/peak": true,
+            "5000_500_100/heap": true,
+            "25000_1500_100/type_queries": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cpu": true,
+            "25000_1500_100/peak": true,
+            "25000_1500_100/heap": true,
+            "40000_2500_1030/type_queries": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cpu": true,
+            "40000_2500_1030/peak": true,
+            "40000_2500_1030/heap": true
+          }
+        },
+        {
+          "kind": "inventory_lifecycle_runtime",
+          "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+          "checks": {
+            "output_parity": true,
+            "5000_500_100/same_coverage_counts": true,
+            "5000_500_100/cold_types": true,
+            "5000_500_100/new_type_queries": true,
+            "5000_500_100/cold_cpu_ms": true,
+            "5000_500_100/dynamic_cpu_ms": true,
+            "5000_500_100/peak_round_cpu_ms": true,
+            "5000_500_100/cold_heap_kib": true,
+            "5000_500_100/retained_heap_kib": true,
+            "25000_1500_100/same_coverage_counts": true,
+            "25000_1500_100/cold_types": true,
+            "25000_1500_100/new_type_queries": true,
+            "25000_1500_100/cold_cpu_ms": true,
+            "25000_1500_100/dynamic_cpu_ms": true,
+            "25000_1500_100/peak_round_cpu_ms": true,
+            "25000_1500_100/cold_heap_kib": true,
+            "25000_1500_100/retained_heap_kib": true,
+            "40000_2500_1030/same_coverage_counts": true,
+            "40000_2500_1030/cold_types": true,
+            "40000_2500_1030/new_type_queries": true,
+            "40000_2500_1030/cold_cpu_ms": true,
+            "40000_2500_1030/dynamic_cpu_ms": true,
+            "40000_2500_1030/peak_round_cpu_ms": true,
+            "40000_2500_1030/cold_heap_kib": true,
+            "40000_2500_1030/retained_heap_kib": true
+          }
+        },
+        {
+          "kind": "show_hotpath",
+          "baseline": "b7d213e1e8e83f6cea7a8f0a82e8981a9675ca53",
+          "checks": {
+            "output_parity": true,
+            "font/counts_equal": true,
+            "font/cpu_ms": true,
+            "font/peak_batch_ms": true,
+            "font/heap": true,
+            "mixed/counts_equal": true,
+            "mixed/cpu_ms": true,
+            "mixed/peak_batch_ms": true,
+            "mixed/heap": true
+          },
+          "show_hotpath": {
+            "font": {
+              "samples": {
+                "baseline": [
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 76.15,
+                    "peak_batch_ms": 6.586,
+                    "heap_delta_kib": 39.344,
+                    "retained_heap_kib": 2.102
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 75.168,
+                    "peak_batch_ms": 6.821,
+                    "heap_delta_kib": 39.344,
+                    "retained_heap_kib": 2.102
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 74.215,
+                    "peak_batch_ms": 6.474,
+                    "heap_delta_kib": 39.344,
+                    "retained_heap_kib": 2.102
+                  }
+                ],
+                "candidate": [
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 58.787,
+                    "peak_batch_ms": 5.59,
+                    "heap_delta_kib": 4.104,
+                    "retained_heap_kib": 2.164
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 57.069,
+                    "peak_batch_ms": 4.902,
+                    "heap_delta_kib": 4.104,
+                    "retained_heap_kib": 2.164
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 12000,
+                    "font_parent_reads": 36000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 58.351,
+                    "peak_batch_ms": 5.004,
+                    "heap_delta_kib": 4.104,
+                    "retained_heap_kib": 2.164
+                  }
+                ]
+              },
+              "medians": {
+                "baseline": {
+                  "events": 12000,
+                  "text_reads": 12000,
+                  "font_parent_reads": 36000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 75.168,
+                  "peak_batch_ms": 6.586,
+                  "heap_delta_kib": 39.344,
+                  "retained_heap_kib": 2.102
+                },
+                "candidate": {
+                  "events": 12000,
+                  "text_reads": 12000,
+                  "font_parent_reads": 36000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 58.351,
+                  "peak_batch_ms": 5.004,
+                  "heap_delta_kib": 4.104,
+                  "retained_heap_kib": 2.164
+                }
+              }
+            },
+            "mixed": {
+              "samples": {
+                "baseline": [
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 126.5,
+                    "peak_batch_ms": 10.895,
+                    "heap_delta_kib": 42.43,
+                    "retained_heap_kib": 1.758
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 135.438,
+                    "peak_batch_ms": 16.747,
+                    "heap_delta_kib": 42.43,
+                    "retained_heap_kib": 1.758
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 123.832,
+                    "peak_batch_ms": 10.679,
+                    "heap_delta_kib": 42.43,
+                    "retained_heap_kib": 1.758
+                  }
+                ],
+                "candidate": [
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 123.634,
+                    "peak_batch_ms": 10.898,
+                    "heap_delta_kib": 23.477,
+                    "retained_heap_kib": 1.758
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 128.677,
+                    "peak_batch_ms": 15.612,
+                    "heap_delta_kib": 23.477,
+                    "retained_heap_kib": 1.758
+                  },
+                  {
+                    "events": 12000,
+                    "text_reads": 30000,
+                    "font_parent_reads": 48000,
+                    "gsub_calls": 2,
+                    "cpu_ms": 120.869,
+                    "peak_batch_ms": 10.523,
+                    "heap_delta_kib": 23.477,
+                    "retained_heap_kib": 1.758
+                  }
+                ]
+              },
+              "medians": {
+                "baseline": {
+                  "events": 12000,
+                  "text_reads": 30000,
+                  "font_parent_reads": 48000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 126.5,
+                  "peak_batch_ms": 10.895,
+                  "heap_delta_kib": 42.43,
+                  "retained_heap_kib": 1.758
+                },
+                "candidate": {
+                  "events": 12000,
+                  "text_reads": 30000,
+                  "font_parent_reads": 48000,
+                  "gsub_calls": 2,
+                  "cpu_ms": 123.634,
+                  "peak_batch_ms": 10.898,
+                  "heap_delta_kib": 23.477,
+                  "retained_heap_kib": 1.758
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "client_status": "preliminary_observation",
+  "artifacts": [
+    {
+      "id": 17671565412,
+      "name": "wortfilter-inventory-lifecycle-lua-5.1",
+      "digest": "sha256:ef6cccf39fefec923088a315f22b5c16e099a39b8399f9024a0b6e1fe8f64359",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:50Z"
+    },
+    {
+      "id": 17671560419,
+      "name": "wortfilter-recent-performance-lua-5.1",
+      "digest": "sha256:37e06781558eda11715668b38fa90deb3e33f18369b4322650275189e3887190",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:56Z"
+    },
+    {
+      "id": 17671025283,
+      "name": "Wortfilter-v0.7.25",
+      "digest": "sha256:0a9c067bfcba797ee92acbeddc01df2f9e1319023edb789bb231625cfb2edb82",
+      "expired": false,
+      "expires_at": "2027-01-22T14:04:14Z"
+    },
+    {
+      "id": 17670935250,
+      "name": "wortfilter-inventory-runtime-lua-5.4",
+      "digest": "sha256:bc4eb9e82f1ea907f29941a06c5e912cd798d18aac93a350ed27ad8105b57a55",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:55Z"
+    },
+    {
+      "id": 17670731449,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.1",
+      "digest": "sha256:da82588bf78a2f8f7db7859d107751f7019ebfb3383ea2f322dc80faae1b91ef",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:51Z"
+    },
+    {
+      "id": 17670686623,
+      "name": "wortfilter-test-results-lua-5.1",
+      "digest": "sha256:01d09f1c64272f708a77305b70ef5e8d0d017fa6b6e6c2894922d38be26b1b69",
+      "expired": false,
+      "expires_at": "2027-01-06T14:04:02Z"
+    },
+    {
+      "id": 17670666753,
+      "name": "wortfilter-async-performance-lua-5.1",
+      "digest": "sha256:e4437deda0237a4bcef975b12e0a2006f4bf93f00259e3b218677fa38a452113",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:59Z"
+    },
+    {
+      "id": 17670631813,
+      "name": "wortfilter-inventory-runtime-lua-5.1",
+      "digest": "sha256:02e5170a1e8b8a9df5ad82819a537bd755c81e786688b61a02a11b0736ec22cf",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:53Z"
+    },
+    {
+      "id": 17670580836,
+      "name": "wortfilter-inventory-performance-lua-5.4",
+      "digest": "sha256:d0c781c98210645b2f3de1911651f9c6e0b0a3c784cbf8beed8b166bd5b4ea8e",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:56Z"
+    },
+    {
+      "id": 17670486326,
+      "name": "wortfilter-inventory-performance-lua-5.1",
+      "digest": "sha256:9ff7b20e1d4715dfba57d7ef2096ad150ef0e7261dbb25854672eb4cfcdfa875",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:55Z"
+    },
+    {
+      "id": 17670406140,
+      "name": "wortfilter-test-results-lua-5.4",
+      "digest": "sha256:6b36a427317b3150168b9727f3e47e3024f75d23002e07a01dd7e07319ad6988",
+      "expired": false,
+      "expires_at": "2027-01-06T14:04:01Z"
+    },
+    {
+      "id": 17670276390,
+      "name": "wortfilter-show-hotpath-lua-5.4",
+      "digest": "sha256:79f33a48cdf4f1add0ba9a08220950493a8e9fee6460488b759de4452c49ff23",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:52Z"
+    },
+    {
+      "id": 17670182933,
+      "name": "wortfilter-engine-performance-lua-5.1",
+      "digest": "sha256:8da51a2844374acb6e94aed6fa7a49427e8886450f800477347af372bf4b5e0e",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:58Z"
+    },
+    {
+      "id": 17670016844,
+      "name": "wortfilter-engine-performance-lua-5.4",
+      "digest": "sha256:d7905c1907191a1db85e7a13009b6f5aa58624660252a475b030253a4e3bbdad",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:58Z"
+    },
+    {
+      "id": 17669936889,
+      "name": "wortfilter-inventory-dynamic-lua-5.4",
+      "digest": "sha256:a35b7ba6d74a2755b2fdf442b5fb4df67404704daea0d98708b238f532fa8930",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:56Z"
+    },
+    {
+      "id": 17669857253,
+      "name": "wortfilter-async-performance-lua-5.4",
+      "digest": "sha256:957937f860bc9e00c28971210262d552391b936fff4d535bab7414aa9ec9d0c8",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:59Z"
+    },
+    {
+      "id": 17669842607,
+      "name": "wortfilter-inventory-dynamic-lua-5.1",
+      "digest": "sha256:0e591f17b5136f0ae20fa75b6d9af651c3d810872c1662da719338211409a462",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:54Z"
+    },
+    {
+      "id": 17669667473,
+      "name": "wortfilter-inventory-lifecycle-lua-5.4",
+      "digest": "sha256:7c1ff3523360a3f72104864f1701fc030f257a3b26b35a9ebf7f4955d0cf8b71",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:53Z"
+    },
+    {
+      "id": 17669403449,
+      "name": "wortfilter-inventory-baseline-lua-5.4",
+      "digest": "sha256:cec884519d92d5de549920738e5b4ca9c7e8fe05359ab7b39918c8de11927bb2",
+      "expired": false,
+      "expires_at": "2027-01-22T14:02:58Z"
+    },
+    {
+      "id": 17669393169,
+      "name": "wortfilter-recent-performance-lua-5.4",
+      "digest": "sha256:0c2e853c5f61ff762ea75c2a5524ba8255bbbef9e700c8aba0d46648f826eaae",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:57Z"
+    },
+    {
+      "id": 17669258835,
+      "name": "wortfilter-performance-lua-5.1",
+      "digest": "sha256:3215ef07f0cbe2b07ac768a32b732d643aee01e0f05dd6a7f214ee8e12ea405b",
+      "expired": false,
+      "expires_at": "2027-01-22T14:04:00Z"
+    },
+    {
+      "id": 17668783979,
+      "name": "wortfilter-inventory-baseline-lua-5.1",
+      "digest": "sha256:c07e61e3cfe36269cfe1d7488c7591d31882c0b1284cc267d817e97d28aa46df",
+      "expired": false,
+      "expires_at": "2027-01-22T14:02:55Z"
+    },
+    {
+      "id": 17668629958,
+      "name": "wortfilter-show-hotpath-lua-5.1",
+      "digest": "sha256:a25617603a63dc7126030717544f9c344cf0087bc1b8eab3c36424483ecd00bc",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:49Z"
+    },
+    {
+      "id": 17668329765,
+      "name": "wortfilter-performance-lua-5.4",
+      "digest": "sha256:411290d24a1c24506ddaf58490232d3c82a12d5360993d54fd558c3d008181d2",
+      "expired": false,
+      "expires_at": "2027-01-22T14:04:00Z"
+    },
+    {
+      "id": 17668144975,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.4",
+      "digest": "sha256:d9758a208723af63618bbefecea6016bf2157eb5065aea56bcc26b51e466d399",
+      "expired": false,
+      "expires_at": "2027-01-22T14:03:54Z"
+    }
+  ],
+  "note": "Exact push check results and Show workload samples archived; other full reports remain in identified artifacts. No client acceptance implied."
+}

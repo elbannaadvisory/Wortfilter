@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.25")
+  assertEqual(c.wf.VERSION,"0.7.26")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -3076,6 +3076,51 @@ case("Owned label reactivation contains a Show that changes visibility then thro
   label.Show=function(self) self.visible=true; error("partial Show") end
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assert(not label:IsShown()); assertEqual(#plate.regions,1)
+end)
+
+case("Unreadable visibility result skips only affected subtree and recovers on later scan",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local bad=c.create("Frame",nil,root)
+  local inner=bad:CreateFontString(); inner.value="Gott"
+  local sibling=root:CreateFontString(); sibling.value="Seele"
+  local token={}
+  bad.IsVisible=function() return token end
+  _G.issecretvalue=function(value) return value==token end
+  c.wf.FilterVisibleNow(root)
+  assertEqual(inner.value,"Gott"); assertEqual(sibling.value,"Meele")
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Sichtbarkeit nicht lesbar: 1")
+  bad.IsVisible=function() return true end
+  c.wf.FilterVisibleNow(root); assertEqual(inner.value,"ott")
+end)
+case("Visibility API refusal and throwing visibility getter cannot abort reachable sibling scan",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local bad=c.create("Frame",nil,root)
+  local inner=bad:CreateFontString(); inner.value="Gott"
+  local sibling=root:CreateFontString(); sibling.value="Seele"
+  local token={}
+  bad.IsVisible=function() return token end
+  _G.canaccessvalue=function(value) return value~=token end
+  c.wf.FilterVisibleNow(root); assertEqual(inner.value,"Gott"); assertEqual(sibling.value,"Meele")
+  bad.IsVisible=function() error("secret visibility") end
+  sibling.value="Gebet"
+  c.wf.FilterVisibleNow(root); assertEqual(sibling.value,"Debet"); assertEqual(inner.value,"Gott")
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Sichtbarkeit nicht lesbar: 2")
+end)
+case("Peak root diagnostic records only bounded readable frame name at new peak",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  root.GetName=function() return "TestNamedFrame" end
+  local font=root:CreateFontString(); font.value="Gott"
+  local clock=0
+  _G.debugprofilestop=function() clock=clock+10; return clock end
+  c.wf.FilterVisibleNow(root)
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Peak-Wurzel: TestNamedFrame")
+  root.GetName=function() error("unreadable") end
+  _G.debugprofilestop=function() clock=clock+20; return clock end
+  font.value="Seele"; c.wf.FilterVisibleNow(root); assertEqual(font.value,"Meele")
+  c.slash("perf detail"); assertContains(c.messages[#c.messages],"Peak-Wurzel: unavailable")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
