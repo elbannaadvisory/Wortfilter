@@ -16,18 +16,31 @@ end
 local lastStats = newStats()
 -- Only our own title labels participate in deferred publication.
 local pendingByPlate,pendingByUnit={},{}
-local queue,first,last={},1,0
+local normalQueue,priorityQueue={},{}
 local pendingCount=0
-local scheduled=false
+local priorityBurst=0
 local MAX_PENDING=128
 local asyncQueued,asyncPublished,asyncCancelled,asyncErrors,asyncFallback,asyncPeak=0,0,0,0,0,0
-local asyncSlices,asyncMaxSlice=0,0
+local asyncSteps,asyncPriority,asyncOverflow=0,0,0
 
+local function unlink(job)
+    local list=job.list
+    if not list then return end
+    if job.prev then job.prev.next=job.next else list.head=job.next end
+    if job.next then job.next.prev=job.prev else list.tail=job.prev end
+    job.prev,job.next,job.list=nil,nil,nil
+end
+local function enqueue(job,list)
+    job.prev,job.next,job.list=list.tail,nil,list
+    if list.tail then list.tail.next=job else list.head=job end
+    list.tail=job
+end
 local function cancel(plate)
     local job=pendingByPlate[plate]
     if not job then return end
     pendingByPlate[plate]=nil
     if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
+    unlink(job)
     job.plate,job.unit,job.title,job.source=nil,nil,nil,nil
     pendingCount=pendingCount-1
     asyncCancelled=asyncCancelled+1
@@ -282,11 +295,18 @@ end
 
 -- Deferred jobs retain only readable title data and an exact source identity.
 -- Never create or set an unfiltered label. On lifecycle changes, cancel first.
-local pump
-local function clock()
-    if type(debugprofilestop)=="function" then
-        local ok,value=pcall(debugprofilestop)
-        if ok and type(value)=="number" and ordinary(value) then return value end
+local function isTarget(unit)
+    if type(UnitIsUnit)~="function" then return false end
+    local ok,result=pcall(UnitIsUnit,unit,"target")
+    return ok and ordinary(result) and result==true
+end
+local function prioritizeTarget()
+    -- Only run on target change, never poll all pending objects per frame.
+    for _,job in pairs(pendingByPlate) do
+        if job.list then
+            local wanted=isTarget(job.unit) and priorityQueue or normalQueue
+            if job.list~=wanted then unlink(job); enqueue(job,wanted) end
+        end
     end
 end
 local function canDefer()
@@ -314,51 +334,37 @@ local function publishJob(job,plate)
     if pendingByPlate[plate]~=job or not validJob(job,plate) then return false end
     return draw(plate,job.unit,filtered)
 end
-local function schedule()
-    if scheduled then return true end
-    scheduled=true
-    local ok=pcall(C_Timer.After,0,pump)
-    if not ok then scheduled=false end
-    return ok
+local function abortPending()
+    for plate in pairs(pendingByPlate) do cancel(plate) end
+    priorityBurst=0
 end
-pump=function()
-    scheduled=false
-    asyncSlices=asyncSlices+1
-    local start=clock()
-    local combat=type(InCombatLockdown)=="function" and InCombatLockdown()
-    local limit,budget=8,1
-    if combat then limit,budget=2,0.5 end
-    for _=1,limit do
-        if first>last then break end
-        local job=queue[first]
-        queue[first]=nil
-        first=first+1
-        local plate=job and job.plate
-        if plate and pendingByPlate[plate]==job then
-            local ok,shown=pcall(publishJob,job,plate)
-            if pendingByPlate[plate]==job then
-                pendingByPlate[plate]=nil
-                if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
-                pendingCount=pendingCount-1
-                if ok and shown then asyncPublished=asyncPublished+1
-                else
-                    asyncErrors=asyncErrors+1
-                    hide(plate)
-                end
-            end
-        end
-        local now=clock()
-        if start and now and now-start>=budget then break end
+local function titleWorkStep()
+    local job
+    -- At most three target-priority jobs before serving a normal job.
+    if priorityQueue.head and (priorityBurst<3 or not normalQueue.head) then
+        job=priorityQueue.head
+        priorityBurst=math.min(3,priorityBurst+1)
+        asyncPriority=asyncPriority+1
+    else
+        job=normalQueue.head
+        priorityBurst=0
     end
-    local finish=clock()
-    if start and finish then asyncMaxSlice=math.max(asyncMaxSlice,finish-start) end
-    if first>last then first,last=1,0
-    elseif not schedule() then
-        -- Scheduler failure: leave owned labels hidden, release references.
-        for plate in pairs(pendingByPlate) do cancel(plate) end
-        queue,first,last={},1,0
+    if not job then return false end
+    unlink(job)
+    asyncSteps=asyncSteps+1
+    local plate=job.plate
+    local ok,shown=pcall(publishJob,job,plate)
+    if pendingByPlate[plate]==job then
+        pendingByPlate[plate]=nil
+        if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
+        pendingCount=pendingCount-1
+        if ok and shown then asyncPublished=asyncPublished+1
+        else asyncErrors=asyncErrors+1; hide(plate) end
     end
+    return priorityQueue.head~=nil or normalQueue.head~=nil
 end
+WF.RegisterTitleWork(titleWorkStep,abortPending)
+
 local function deferTitle(plate,unit,title,revision)
     local source=titleCache[plate]
     local existing=pendingByPlate[plate]
@@ -368,17 +374,15 @@ local function deferTitle(plate,unit,title,revision)
     hide(plate)
     local old=pendingByUnit[unit]
     if old and old~=plate then hide(old) end
-    if last-first+1>=MAX_PENDING then return false end
+    if pendingCount>=MAX_PENDING then asyncOverflow=asyncOverflow+1; return false end
     local job={plate=plate,unit=unit,title=title,revision=revision,source=source}
     pendingByPlate[plate],pendingByUnit[unit]=job,plate
-    last=last+1
-    queue[last]=job
+    enqueue(job,isTarget(unit) and priorityQueue or normalQueue)
     pendingCount=pendingCount+1
     asyncQueued=asyncQueued+1
     asyncPeak=math.max(asyncPeak,pendingCount)
-    if not schedule() then
+    if not WF.RequestTitleWork() then
         cancel(plate)
-        queue,first,last={},1,0
         return false
     end
     return true
@@ -512,8 +516,8 @@ function WF.TitleCommand(arg)
         .. "; Async offen: " .. pendingCount .. "; eingereiht: " .. asyncQueued
         .. "; freigegeben: " .. asyncPublished .. "; verworfen: " .. asyncCancelled
         .. "; Fehler/ungültig: " .. asyncErrors .. "; Sync-Fallback: " .. asyncFallback
-        .. "; Peak: " .. asyncPeak .. "; Abschnitte: " .. asyncSlices
-        .. "; max. Async-ms: " .. string.format("%.2f",asyncMaxSlice))
+        .. "; Peak: " .. asyncPeak .. "; Titel-Arbeitsschritte: " .. asyncSteps
+        .. "; Ziel-Priorität: " .. asyncPriority .. "; Überlauf: " .. asyncOverflow)
 end
 
 if type(CreateFrame) == "function" then
@@ -582,7 +586,7 @@ if type(CreateFrame) == "function" then
             titleCache=setmetatable({}, {__mode="k"})
             WF.RefreshTitleOverlays()
         elseif event=="PLAYER_TARGET_CHANGED" then
-            return
+            prioritizeTarget()
         else
             WF.RefreshTitleOverlays()
         end

@@ -35,6 +35,7 @@ local function setup(opts)
   _G.canaccessvalue = nil
   _G.GetTime = nil
   _G.UnitGUID = nil
+  _G.UnitIsUnit = nil
   _G.debugprofilestop = nil
   _G.UnitIsPlayer = nil
   _G.GetGuildInfo = nil
@@ -561,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.11")
+  assertEqual(c.wf.VERSION,"0.7.12")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2208,6 +2209,102 @@ case("Owned async title uses filtered synchronous fallback when timer scheduling
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
   assert(plate.regions[1]:IsShown())
+end)
+
+case("WF.RegisterTitleWork and WF.RequestTitleWork share one bounded callback with background work",function()
+  local c=setup()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local count=0
+  c.wf.RegisterTitleWork(function() count=count+1; return count<10 end,function() end)
+  local root=c.create("Frame",nil,UIParent)
+  local labels={}
+  for i=1,100 do labels[i]=root:CreateFontString(); labels[i].value="Gott" end
+  _G.InCombatLockdown=function() return true end
+  c.wf.QueueScanFrame(root)
+  assert(c.wf.RequestTitleWork()); assert(c.wf.RequestTitleWork())
+  assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
+  assertEqual(count,2)
+  local changed=0
+  for _,label in ipairs(labels) do if label.value=="ott" then changed=changed+1 end end
+  assertEqual(changed,13)
+  assertEqual(#callbacks,1)
+  c.slash("perf")
+  assertContains(c.messages[#c.messages-1],"max. Schritte: 16")
+  assertContains(c.messages[#c.messages-1],"max. Titel-Schritte: 2")
+  assertContains(c.messages[#c.messages-1],"Gemischte Abschnitte: 1")
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(count,10)
+  for _,label in ipairs(labels) do assertEqual(label.value,"ott") end
+end)
+case("WF.RequestTitleWork alternates with scan work under a one-step time budget",function()
+  local c=setup()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local time=0
+  _G.debugprofilestop=function() time=time+1; return time end
+  local count=0
+  c.wf.RegisterTitleWork(function() count=count+1; return count<3 end,function() end)
+  local root=c.create("Frame",nil,nil)
+  local label=root:CreateFontString(); label.value="Gott"
+  c.wf.QueueScanFrame(root)
+  c.wf.RequestTitleWork()
+  table.remove(callbacks,1)(); assertEqual(count,1)
+  table.remove(callbacks,1)(); assertEqual(count,1)
+  table.remove(callbacks,1)(); assertEqual(count,2)
+  table.remove(callbacks,1)(); assertEqual(label.value,"ott")
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(count,3)
+end)
+case("Owned title queue prioritizes current target and releases cancelled capacity",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks,plates={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local function event(name,unit) watcher.scripts.OnEvent(watcher,name,unit) end
+  local function add(i)
+    local p=c.create("Frame",nil,UIParent); p.unitToken="nameplate"..i; p:Show()
+    plates[p.unitToken]=p
+    event("NAME_PLATE_UNIT_ADDED",p.unitToken)
+    return p
+  end
+  C_NamePlate.GetNamePlateForUnit=function(unit) return plates[unit] end
+  C_TooltipInfo.GetUnit=function(unit) return {lines={{leftText="NPC"},{leftText="<Gott "..unit..">"}}} end
+  local first=add(1)
+  for i=2,128 do add(i) end
+  for i=2,128 do event("NAME_PLATE_UNIT_REMOVED","nameplate"..i) end
+  local target=add(129)
+  local another=add(130)
+  _G.UnitIsUnit=function(unit,other) return unit=="nameplate129" and other=="target" end
+  event("PLAYER_TARGET_CHANGED")
+  assertEqual(#callbacks,1); assertEqual(#target.regions,0); assertEqual(#another.regions,0)
+  _G.InCombatLockdown=function() return true end
+  local now=0
+  _G.debugprofilestop=function() now=now+1; return now end
+  table.remove(callbacks,1)()
+  assertEqual(target.regions[1]:GetText(),"<ott nameplate129>")
+  assert(target.regions[1]:IsShown()); assertEqual(#first.regions,0)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assert(first.regions[1]:IsShown()); assert(another.regions[1]:IsShown())
+end)
+case("Owned priority work cannot starve normal visible title jobs",function()
+  local c,_,watcher=titleFixture()
+  local callbacks,plates={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  _G.UnitIsUnit=function(unit) return unit~="nameplate1" end
+  C_NamePlate.GetNamePlateForUnit=function(unit) return plates[unit] end
+  C_TooltipInfo.GetUnit=function(unit) return {lines={{leftText="NPC"},{leftText="<Gott "..unit..">"}}} end
+  for i=1,8 do
+    local p=c.create("Frame",nil,UIParent); p.unitToken="nameplate"..i; p:Show(); plates[p.unitToken]=p
+    watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED",p.unitToken)
+  end
+  local now=0
+  _G.debugprofilestop=function() now=now+1; return now end
+  for i=1,3 do table.remove(callbacks,1)() end
+  assertEqual(#plates.nameplate1.regions,0)
+  table.remove(callbacks,1)()
+  assert(plates.nameplate1.regions[1]:IsShown())
+  while #callbacks>0 do table.remove(callbacks,1)() end
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

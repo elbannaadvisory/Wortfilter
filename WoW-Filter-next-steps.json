@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.11",
+  "current_version": "0.7.12",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -682,10 +682,16 @@
         "tests/regression.lua",
         "README.md"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
       }
     },
     {
@@ -708,10 +714,16 @@
         "tests/regression.lua",
         "README.md"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
       }
     },
     {
@@ -735,11 +747,12 @@
         "tests/regression.lua",
         "README.md"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Single cooperative timer callback for background scan and owned title work; shared 64/16 total and 8/2 title step caps, 1/0.5ms target; alternate classes with persistent fairness. Physical frame-time, synchronous source lookup and overflow are outside this bound; client evidence pending."
     },
     {
       "id": "CP-020",
@@ -761,11 +774,12 @@
         "tests/regression.lua",
         "README.md"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
-      }
+      },
+      "implementation_note": "Bounded live pending list with O(1) removal; target priority via UnitIsUnit on enqueue/target change, max three priority jobs before normal FIFO. No distance cutoff. Capacity overflow retains validated synchronous fallback; broad stress/latency verification CP-024/025."
     },
     {
       "id": "CP-021",
@@ -787,10 +801,16 @@
         "tests/regression.lua",
         "README.md"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
       }
     },
     {
@@ -811,7 +831,8 @@
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
-        "README.md"
+        "README.md",
+        "docs/rendering-boundary.md"
       ],
       "status": "planned",
       "verification": {
@@ -836,12 +857,19 @@
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
-        "README.md"
+        "README.md",
+        "docs/rendering-boundary.md"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
       }
     },
     {
@@ -888,7 +916,8 @@
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
-        "README.md"
+        "README.md",
+        "docs/rendering-boundary.md"
       ],
       "status": "planned",
       "verification": {
@@ -898,12 +927,12 @@
     }
   ],
   "progress": {
-    "implemented": 18,
-    "verified": 14,
+    "implemented": 20,
+    "verified": 18,
     "total": 25,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 142
+    "regression_cases": 146
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1036,31 +1065,25 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
-      "CP-017",
-      "CP-018",
       "CP-019",
       "CP-020",
-      "CP-021",
       "CP-022",
-      "CP-023",
       "CP-024",
       "CP-025"
     ],
     "pending_ci": [
-      "CP-017",
-      "CP-018",
-      "CP-021",
-      "CP-023"
+      "CP-019",
+      "CP-020"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "c132b9814c2965c7c0328d8e2337877e9dc93e91",
+      "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
       "runs": [
-        51202416291,
-        51202424918
+        51204705728,
+        51204718076
       ],
-      "evidence": "docs/performance-evidence-0.7.10.json"
+      "evidence": "docs/performance-evidence-0.7.11.json"
     },
     "last_failed_ci": {
       "commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",

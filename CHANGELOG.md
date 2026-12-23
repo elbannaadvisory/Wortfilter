@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.12 – Gemeinsamer Scheduler und Zielpriorität (CP-019, CP-020; Nachweise CP-017, CP-018, CP-021, CP-023; Renderergrenze CP-022, CP-025)
+
+- 0.7.11 vollständig CI-grün; Vergleichsberichte archiviert.
+- Ein kooperativer Timer für Hintergrundscan und eigene Titel mit gemeinsamem Zeit-/Schrittbudget und fairer Alternation. O(1)-Abbruch lebender Titelaufträge; Zielpriorität mit fairer Normal-FIFO.
+- Vier neue Tests für gemeinsame Budgets, Ein-Schritt-Fairness, Abbruchkapazität und Zielpriorität. Native Renderergrenzen dokumentiert; keine fremden UI- oder Clientänderungen.
+
 ## 0.7.11 – Kontrollierte asynchrone Titelanzeige (CP-016, CP-017, CP-018, CP-021, CP-023; Roadmap CP-019/020/022/024/025)
 
 - 0.7.10 beide CI-Läufe vollständig grün; vollständige Vergleichsberichte archiviert.

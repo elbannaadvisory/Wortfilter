@@ -1,4 +1,4 @@
--- Wortfilter 0.7.11 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.12 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -788,6 +788,10 @@ local overflow=setmetatable({}, {__mode="v"})
 local overflowRoots=setmetatable({}, {__mode="k"})
 local overflowFirst,overflowLast=1,0
 local pumpScheduled=false
+local pumpRunning=false
+local titleStep,titleAbort
+local titlePending=false
+local sharedTitleSteps,sharedMaxTitleSteps,sharedMixedSlices,sharedScheduleErrors=0,0,0,0
 local reconciliationStarted=false
 local function resetQueue()
     jobs,jobRoots={},{}
@@ -844,7 +848,10 @@ local function startReconciliation()
     if not ok then reconciliationStarted=false end
 end
 local function clock()
-    if type(debugprofilestop)=="function" then return debugprofilestop() end
+    if type(debugprofilestop)=="function" then
+        local ok,value=pcall(debugprofilestop)
+        if ok and type(value)=="number" then return value end
+    end
 end
 local function inCombat()
     if type(InCombatLockdown)~="function" then return false end
@@ -871,57 +878,108 @@ local function advanceJob(job)
     return scanStep(job)
 end
 local preferPromotion=false
-local function pump()
+local preferTitle=true
+local pump
+local function schedulePump()
+    if pumpScheduled or pumpRunning then return true end
+    pumpScheduled=true
+    local ok=pcall(C_Timer.After,0,pump)
+    if not ok then
+        pumpScheduled=false
+        sharedScheduleErrors=sharedScheduleErrors+1
+        resetQueue()
+        titlePending=false
+        if titleAbort then pcall(titleAbort) end
+    end
+    return ok
+end
+
+-- Internal owned-title integration. Registration is once at module load;
+-- one callback and one time budget are shared with the fallback scanner.
+function WF.RegisterTitleWork(step,abort)
+    titleStep,titleAbort=step,abort
+end
+
+function WF.RequestTitleWork()
+    if type(titleStep)~="function" or not C_Timer or type(C_Timer.After)~="function" then return false end
+    titlePending=true
+    return schedulePump()
+end
+
+local function scanWork()
+    if hasOverflow() and jobCount<QUEUE_LIMIT and (preferPromotion or jobCount==0) then
+        promoteOne()
+        preferPromotion=false
+    elseif jobCount>0 then
+        local job=popJob()
+        local ok,more=pcall(advanceJob,job)
+        if ok and more then pushJob(job)
+        else
+            jobRoots[job.root]=nil
+            if not ok then performance.backgroundErrors=performance.backgroundErrors+1 end
+        end
+        preferPromotion=true
+    else
+        promoteOne()
+        preferPromotion=false
+    end
+end
+
+pump=function()
     pumpScheduled=false
-    if not WF.IsEnabled() then resetQueue(); return end
+    if not WF.IsEnabled() then
+        resetQueue()
+        titlePending=false
+        if titleAbort then pcall(titleAbort) end
+        return
+    end
+    pumpRunning=true
     local start=clock()
     local combat=inCombat()
-    local limit,budget=64,1
+    local limit,budget,titleLimit=64,1,8
     if combat then
-        limit,budget=16,0.5
+        limit,budget,titleLimit=16,0.5,2
         performance.backgroundCombatSlices=performance.backgroundCombatSlices+1
     end
-    local work=0
+    local work,titles,scans=0,0,0
     performance.slices=performance.slices+1
-    -- One unit of work is a scan step or overflow promotion. Persist the
-    -- alternation across slices so even a one-step time budget is fair.
-    while work<limit and (jobCount>0 or hasOverflow()) do
-        if hasOverflow() and jobCount<QUEUE_LIMIT and (preferPromotion or jobCount==0) then
-            promoteOne()
-            preferPromotion=false
-        elseif jobCount>0 then
-            local job=popJob()
-            local ok,more=pcall(advanceJob,job)
-            if ok and more then pushJob(job)
+    while work<limit do
+        local scanPending=jobCount>0 or hasOverflow()
+        local canTitle=titlePending and titles<titleLimit
+        if not scanPending and not canTitle then break end
+        if canTitle and (preferTitle or not scanPending) then
+            -- Clear before calling; a reentrant request may set it again.
+            titlePending=false
+            local ok,more=pcall(titleStep)
+            if ok then titlePending=titlePending or more==true
             else
-                jobRoots[job.root]=nil
-                if not ok then performance.backgroundErrors=performance.backgroundErrors+1 end
+                if titleAbort then pcall(titleAbort) end
+                titlePending=false
             end
-            preferPromotion=true
+            titles=titles+1
+            preferTitle=false
         else
-            promoteOne()
-            preferPromotion=false
+            scanWork()
+            scans=scans+1
+            preferTitle=true
         end
         work=work+1
         local now=clock()
         if start and now and now-start>=budget then break end
     end
+    sharedTitleSteps=sharedTitleSteps+titles
+    sharedMaxTitleSteps=math.max(sharedMaxTitleSteps,titles)
+    if titles>0 and scans>0 then sharedMixedSlices=sharedMixedSlices+1 end
     performance.backgroundWork=performance.backgroundWork+work
     performance.backgroundMaxWork=math.max(performance.backgroundMaxWork,work)
-    local pending=jobCount>0 or hasOverflow()
-    -- Include all queue administration in the recorded slice. Scheduling
-    -- the next host callback is outside this timing (and may be synchronous
-    -- in a mock client). Individual API calls cannot be preempted.
     local finish=clock()
     if start and finish then
         local elapsed=finish-start
         performance.maxSliceMs=math.max(performance.maxSliceMs,elapsed)
         if elapsed>budget then performance.backgroundOverBudget=performance.backgroundOverBudget+1 end
     end
-    if pending then
-        pumpScheduled=true
-        C_Timer.After(0,pump)
-    end
+    pumpRunning=false
+    if titlePending or jobCount>0 or hasOverflow() then schedulePump() end
 end
 
 function WF.QueueScanFrame(root,priority)
@@ -943,10 +1001,7 @@ function WF.QueueScanFrame(root,priority)
     end
     -- The legacy priority argument remains accepted. All fallback roots
     -- share fair FIFO service; visibility-critical callers never queue.
-    if not pumpScheduled then
-        pumpScheduled=true
-        C_Timer.After(0,pump)
-    end
+    schedulePump()
     return 0
 end
 
@@ -1234,7 +1289,9 @@ local function slash(message)
             .. "; Queue-Peak: " .. performance.backgroundPeak
             .. "; Budgetüberschreitungen: " .. performance.backgroundOverBudget
             .. "; Abgebrochen: " .. performance.backgroundCancelled
-            .. "; Scanfehler: " .. performance.backgroundErrors)
+            .. "; Scanfehler: " .. performance.backgroundErrors
+            .. "; Titel-Schritte: " .. sharedTitleSteps .. "; max. Titel-Schritte: " .. sharedMaxTitleSteps
+            .. "; Gemischte Abschnitte: " .. sharedMixedSlices .. "; Timerfehler: " .. sharedScheduleErrors)
         echo("Einblendungen: " .. performance.showEvents .. "; Nachprüfungen: " .. performance.reconciliations
             .. "; Queue-Überlauf: " .. performance.overflow .. "; Sofortprüfungen: " .. performance.immediate
             .. "; max. Sofortprüfung (ms): " .. string.format("%.2f",performance.maxImmediateMs)
