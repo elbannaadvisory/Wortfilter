@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.19")
+  assertEqual(c.wf.VERSION,"0.7.20")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2660,6 +2660,87 @@ case("Inventory weak graph and compact index do not retain detached objects or r
     assertEqual(watch[1],nil); assertEqual(inv.root[1],nil)
     assertEqual(inv:scanKnown().visited,0)
   end
+end)
+
+case("Identity inventory keys survive relocation and reparent without synthetic GUID allocation",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local a=object("Frame",root); local b=object("Frame",root)
+  local font=object("FontString",a); font.value="Gott"
+  local inv=I.new(api); inv:addRoot(root); assert(inv:observeFont(font))
+  local generation=inv:bind(font,"Creature-A")
+  local g,r,guid=inv:ticket(font); assertEqual(g,generation); assertEqual(guid,"Creature-A")
+  font.position={10,20}; font.position={300,400}
+  a.regions={}; b.regions={font}; font.parent=b
+  assert(inv.fonts[font]); assert(inv:valid(font,g,r,guid)); assert(inv:inspectNow(font))
+  assertEqual(font.value,"ott")
+  local outside=object("Frame"); font.parent=outside; b.regions={}
+  assert(not inv:valid(font,g,r,guid)); assert(not inv:inspectNow(font))
+  inv:addRoot(outside); assert(inv:valid(font,g,r,guid))
+  inv:removeRoot(outside); assert(not inv:valid(font,g,r,guid))
+end)
+case("Identity inventory distinguishes recycled unit and rule revision from stable object",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local font=object("FontString",root)
+  local inv=I.new(api); inv:addRoot(root)
+  inv:bind(font,"Creature-A"); local g,r,id=inv:ticket(font)
+  assert(inv:valid(font,g,r,id))
+  inv:bind(font,"Creature-B"); assert(inv.fonts[font]); assert(not inv:valid(font,g,r,id))
+  local g2,r2,id2=inv:ticket(font); assert(g2>g); assert(inv:valid(font,g2,r2,id2))
+  inv:bind(font,"Creature-B"); assert(not inv:valid(font,g2,r2,id2))
+  local g3,r3,id3=inv:ticket(font); inv:invalidateRules(); assert(not inv:valid(font,g3,r3,id3))
+  inv:forget(font); assert(not inv.fonts[font]); assert(not inv:valid(font,g3,r3,id3))
+end)
+case("Identity inventory coalesces observed dirty hints but live visible reads are immediate",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local font=object("FontString",root); font.value="Gott"
+  local inv=I.new(api); inv:addRoot(root); assert(inv:observeFont(font))
+  for i=1,1000 do assert(inv:markDirty(font)) end
+  assertEqual(inv.dirtyCount,1)
+  local v,done=inv:drainDirty(1); assertEqual(v,1); assertEqual(done,1); assertEqual(font.value,"ott")
+  font.value="Gott"; assert(inv:inspectNow(font)); assertEqual(font.value,"ott")
+  font.denied=true; font.value="Gott"; assert(inv:markDirty(font))
+  v,done=inv:drainDirty(1); assertEqual(done,0); assertEqual(font.value,"Gott")
+  font.denied=false
+  -- Native-like update without dirty event still found on known read.
+  assertEqual(inv.dirtyCount,0); inv:scanKnown(); assertEqual(font.value,"ott")
+end)
+case("Identity inventory budgeted reconciliation finds unknown native and detached text",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local detached=object("Frame")
+  local inv=I.new(api); inv:addRoot(root); inv:addRoot(detached)
+  for i=1,100 do local p=object("Frame",root); local font=object("FontString",p); font.value="Gott" end
+  local label=object("FontString",detached); label.value="Gott"
+  assert(inv:beginDiscovery())
+  local steps=0
+  repeat
+    local n,more=inv:stepDiscovery(7); assert(n<=7); steps=steps+n
+    if not more then break end
+  until false
+  assertEqual(steps,203); assert(inv.fonts[label]); assertEqual(label.value,"ott")
+  local late=object("FontString",root); late.value="Gott"; inv:scanKnown(); assertEqual(late.value,"Gott")
+  assert(inv:beginDiscovery()); while select(2,inv:stepDiscovery(7)) do end
+  assert(inv.fonts[late]); assertEqual(late.value,"ott")
+  root.GetRegions=function() error("enumeration refused") end
+  assert(inv:beginDiscovery()); while select(2,inv:stepDiscovery(7)) do end
+  assert(inv.needsDiscovery)
+end)
+case("Identity inventory dirty overflow requests reconciliation and weak tickets retain no objects",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local inv=I.new(api); inv:addRoot(root)
+  inv.maxDirty=2; inv.needsDiscovery=false
+  local a,b,c=object("FontString",root),object("FontString",root),object("FontString",root)
+  inv:bind(a,"Creature-A"); inv:observeFont(b); inv:observeFont(c)
+  assert(inv:markDirty(a)); assert(inv:markDirty(b)); assert(not inv:markDirty(c)); assert(inv.needsDiscovery)
+  local watch=setmetatable({a,b,c,root},{__mode="v"}); root.regions={}; a=nil;b=nil;c=nil;root=nil
+  collectgarbage("collect"); collectgarbage("collect")
+  assertEqual(watch[1],nil); assertEqual(watch[2],nil); assertEqual(watch[3],nil); assertEqual(watch[4],nil)
+  assertEqual(next(inv.fonts),nil); assertEqual(next(inv.bindings),nil)
+  inv:drainDirty(2); assertEqual(inv.dirtyCount,0)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

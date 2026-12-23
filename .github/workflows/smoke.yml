@@ -67,6 +67,16 @@ jobs:
           retention-days: 30
       - name: Compare dynamic UI inventory prototypes
         run: python3 scripts/compare_inventory.py --lua lua${{ matrix.lua }} --output inventory-performance-report.json
+      - name: Compare dynamic identity inventory with lifecycle updates
+        run: python3 scripts/compare_inventory_dynamic.py --lua lua${{ matrix.lua }} --output inventory-dynamic-report.json
+      - name: Upload dynamic identity comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-dynamic-lua-${{ matrix.lua }}
+          path: inventory-dynamic-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload inventory comparison
         if: always()
         uses: actions/upload-artifact@v4

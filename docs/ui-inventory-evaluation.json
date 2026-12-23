@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "0.7.19",
-  "status": "prototype_only",
+  "version": "0.7.20",
+  "status": "compact_identity_prototype_selected_for_dynamic_evaluation",
   "baseline": {
     "version": "0.7.18",
     "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
@@ -23,10 +23,11 @@
     "hierarchy": "weak keys and weak parent values; weak child membership, observe/rebuild",
     "font_index": "weak keys; direct current text inspection",
     "visibility": "read actual live visibility, no cached approval",
-    "dirty_index": "planned, must preserve unknown native writes",
-    "lifecycle": "observe and forget explicit, reconcile reachable tree; integration not active",
+    "dirty_index": "weak coalescing set, provisional max256, bounded drain, overflow requests authoritative reconciliation; visible observed events use immediate inspection",
+    "lifecycle": "Explicit root add/remove, observe/forget, stable object identity across relocation, generation on rebinding, unknown native writes read from known index, weak nonretaining tickets",
     "protection": "current production accessible and inspection functions; no permanent approval",
-    "discovery": "full reachable snapshot including hidden accessible regions; detached roots and unobservable native creation still need existing discovery paths"
+    "discovery": "Test-only 64-object step weak traversal across explicitly registered roots, including hidden accessible regions; incomplete enumeration retains reconciliation request. Actual adaptive shared scheduling and complete event coverage remain open.",
+    "identity": "Lua reference keys, no GUID strings generated. Optional readable unit GUID and monotonic generation only for observed recycled bindings; revision and live access checks at validation."
   },
   "modes": [
     {
@@ -86,6 +87,48 @@
     "No general native inventory API or exclusive control established.",
     "Prototype graph represents observed accessible rooted hierarchy only; no guaranteed completeness of all UI or immediate discovery of unknown objects.",
     "Weak references do not imply bounded metadata for permanently live objects; graph overhead must be measured.",
-    "No additional runtime code or hooks loaded by TOC."
-  ]
+    "No additional runtime code or hooks loaded by TOC.",
+    "Identity model is test-only; no universal native GUID or lifecycle-event guarantee. Actual WoW event and budget integration remains unimplemented."
+  ],
+  "previous_evidence": "docs/performance-evidence-0.7.19.json",
+  "decision": {
+    "preferred": "compact",
+    "rejected_for_production": "full_graph",
+    "reason": "0.7.19 both runtimes show similar direct scan speed for compact and graph, but substantially higher full graph heap/build cost. Static scans not enough for promotion."
+  },
+  "dynamic_benchmark": {
+    "script": "scripts/compare_inventory_dynamic.py",
+    "workloads": [
+      {
+        "objects": 5000,
+        "fonts": 500,
+        "changed": 100
+      },
+      {
+        "objects": 25000,
+        "fonts": 1500,
+        "changed": 100
+      },
+      {
+        "objects": 40000,
+        "fonts": 2500,
+        "changed": 1030
+      }
+    ],
+    "rounds": 5,
+    "modes": [
+      "traversal",
+      "identity"
+    ],
+    "observed_updates": "native setter path charged in both",
+    "unknown_updates": "known native writes read every round; new unknown font discovered on final full pass",
+    "metrics": [
+      "initial build",
+      "maintenance and scan total CPU",
+      "peak round CPU",
+      "retained heap",
+      "visit counts",
+      "output parity"
+    ]
+  }
 }

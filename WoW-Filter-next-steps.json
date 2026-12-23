@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.19",
+  "current_version": "0.7.20",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -1370,14 +1370,24 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
       },
-      "implementation_note": "CI-only full and compact inventory snapshots; current runtime unchanged."
+      "implementation_note": "CI-only full and compact inventory snapshots; current runtime unchanged. 0.7.19 CI green; compact index chosen for dynamic evaluation; stable Lua object identity rather than generated GUID."
     },
     {
       "id": "CP-035",
@@ -1402,14 +1412,24 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
       },
-      "implementation_note": "Weak k/kv relations; test observed reparent, detached exclusion, new unknown discovery."
+      "implementation_note": "Weak k/kv relations; test observed reparent, detached exclusion, new unknown discovery. Full graph measured but not selected for production due to heap and build cost. Current live ancestry remains authoritative."
     },
     {
       "id": "CP-036",
@@ -1433,12 +1453,22 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
       },
       "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game."
     },
@@ -1465,14 +1495,18 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Await prototype evidence; no runtime activation."
+      "implementation_note": "Test-only weak coalesced dirty hints with bounded admission/drain and overflow reconciliation request; visible observed updates remain immediate, known native updates still require reads. No production event integration yet."
     },
     {
       "id": "CP-038",
@@ -1499,14 +1533,18 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Await prototype evidence; no runtime activation."
+      "implementation_note": "Test-only explicit observe/forget/root lifecycle, position-independent object identity, optional GUID/generation and revision tickets, immediate observed text path, new unknown creation and detached-root discovery tests. Actual client event integration and availability not verified."
     },
     {
       "id": "CP-039",
@@ -1532,14 +1570,24 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
       },
-      "implementation_note": "Prototype GC/reparent/current access tests added; actual integration lifetime proof remains open under CP-042."
+      "implementation_note": "Prototype GC/reparent/current access tests added; actual integration lifetime proof remains open under CP-042. 0.7.19 GC tests passed. 0.7.20 adds weak dirty/binding lifetime and same-object generation tests; new tests pending."
     },
     {
       "id": "CP-040",
@@ -1565,14 +1613,18 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json"
       ],
       "status": "planned",
       "verification": {
         "ci": "not_run",
         "client": "not_run"
       },
-      "implementation_note": "Await prototype evidence; no runtime activation."
+      "implementation_note": "Initial bounded 64-object reconciliation prototype added, enumeration failures preserve discovery request; shared adaptive scheduler and production integration remain planned."
     },
     {
       "id": "CP-041",
@@ -1599,14 +1651,24 @@
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
         "README.md",
-        "scripts/compare_recent.py"
+        "scripts/compare_recent.py",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
       },
-      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding."
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI."
     },
     {
       "id": "CP-042",
@@ -1637,23 +1699,27 @@
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
         "README.md",
-        "scripts/compare_recent.py"
+        "scripts/compare_recent.py",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json"
       ],
       "status": "planned",
       "verification": {
         "ci": "not_run",
         "client": "not_run"
       },
-      "implementation_note": "Await prototype evidence; no runtime activation."
+      "implementation_note": "Static evidence favors compact index; dynamic evidence and safe production integration or explicit measured non-selection remain outstanding."
     }
   ],
   "progress": {
-    "implemented": 36,
-    "verified": 31,
+    "implemented": 38,
+    "verified": 36,
     "total": 42,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 161
+    "regression_cases": 166
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1816,32 +1882,24 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
-      "CP-034",
-      "CP-035",
-      "CP-036",
       "CP-037",
       "CP-038",
-      "CP-039",
       "CP-040",
-      "CP-041",
       "CP-042"
     ],
     "pending_ci": [
-      "CP-034",
-      "CP-035",
-      "CP-036",
-      "CP-039",
-      "CP-041"
+      "CP-037",
+      "CP-038"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+      "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
       "runs": [
-        51212939842,
-        51212952290
+        51215325111,
+        51215336573
       ],
-      "evidence": "docs/performance-evidence-0.7.18.json"
+      "evidence": "docs/performance-evidence-0.7.19.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -1872,6 +1930,6 @@
       "comparison": "scripts/compare_recent.py",
       "additional_gate": "25 paired runtime workloads, 83 checks per Lua version; existing 0.7.17 and 0.7.0 gates unchanged"
     },
-    "inventory_status": "prototype_pending_ci"
+    "inventory_status": "dynamic_identity_prototype_pending_ci"
   }
 }

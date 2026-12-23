@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.20 – Objektidentität und dynamische Inventarprototypen (CP-034, CP-035, CP-036, CP-037, CP-038, CP-039, CP-040, CP-041, CP-042)
+
+- 0.7.19 vollständig CI-grün; kompakter Index für weitere Evaluation ausgewählt, Vollgraph wegen Speicherbedarf nicht produktiv vorgesehen.
+- Test-only stabile Referenzschlüssel, Generation/optionale UnitGUID/Revision, schwache Dirty-Hinweise, direkte beobachtete Prüfung und begrenzte Nachprüfschritte. Fünf zusätzliche Regressionstests und dynamischer Lifecycle-Lastvergleich.
+- Keine produktive Integration oder Gate-Abschwächung; adaptive Scheduler-/Abdeckungsentscheidung und Client-Abnahme ausstehend.
+
 ## 0.7.19 – Dynamische UI-Inventar-Prototypen (CP-034, CP-035, CP-036, CP-039, CP-041; Planung CP-037, CP-038, CP-040, CP-042)
 
 - Vollgraph und kompakter schwacher Textindex ausschließlich in CI. Aktuelle Zugriffs-/Sichtbarkeits-/Zugehörigkeitsprüfungen, Reparent/Rebuild und GC-Tests; keine neuen Runtime-Hooks.
