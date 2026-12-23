@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.21")
+  assertEqual(c.wf.VERSION,"0.7.22")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2804,6 +2804,56 @@ case("Identity reconciliation errors defer retry to a later slice instead of spi
   s=inv:runSlice(false); assertEqual(attempts,2); assert(s.more)
   root.GetRegions=function() return nil end
   s=inv:runSlice(false); assert(s.finished and not s.more)
+end)
+
+case("Confirmed container identity avoids repeat type queries but discovers new children and regions",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local calls=0
+  root.GetObjectType=function() calls=calls+1; return "Frame" end
+  c.wf.FilterVisibleNow(root); assertEqual(calls,1)
+  local child=c.create("Frame",nil,root)
+  local font=child:CreateFontString(); font.value="Gott"
+  local direct=root:CreateFontString(); direct.value="Seele"
+  c.wf.FilterVisibleNow(root)
+  assertEqual(calls,1); assertEqual(font.value,"ott"); assertEqual(direct.value,"Meele")
+  root.IsForbidden=function() return true end
+  font.value="Gott"; direct.value="Seele"
+  c.wf.FilterVisibleNow(root); assertEqual(font.value,"Gott"); assertEqual(direct.value,"Seele")
+  root.IsForbidden=function() return false end
+  c.wf.FilterVisibleNow(root); assertEqual(calls,1); assertEqual(font.value,"ott"); assertEqual(direct.value,"Meele")
+end)
+case("Unknown and secret type observations are retried rather than permanently classified",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local label=root:CreateFontString(); label.value="Gott"
+  local calls=0
+  label.GetObjectType=function()
+    calls=calls+1
+    if calls==1 then return nil elseif calls==2 then return "" elseif calls==3 then return "secret-kind" end
+    return "FontString"
+  end
+  _G.issecretvalue=function(value) return value=="secret-kind" end
+  for i=1,3 do c.wf.FilterVisibleNow(root); assertEqual(calls,i); assertEqual(label.value,"Gott") end
+  c.wf.FilterVisibleNow(root); assertEqual(calls,4); assertEqual(label.value,"ott")
+  c.wf.FilterVisibleNow(root); assertEqual(calls,4)
+end)
+case("Reusable access and visibility checks still fail closed and recover from changing ancestry",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local label=root:CreateFontString(); label.value="Gott"
+  c.wf.FilterVisibleNow(root); assertEqual(label.value,"ott")
+  label.value="Seele"; root.IsForbidden=function() error("denied") end
+  c.wf.FilterVisibleNow(label); assertEqual(label.value,"Seele")
+  root.IsForbidden=function() return false end
+  _G.InCombatLockdown=function() return true end
+  root.IsProtected=function() return true end
+  c.wf.FilterVisibleNow(label); assertEqual(label.value,"Seele")
+  root.IsProtected=function() return false end
+  label.IsVisible=function() error("visibility unavailable") end
+  c.wf.FilterVisibleNow(label); assertEqual(label.value,"Seele")
+  label.IsVisible=function() return true end
+  c.wf.FilterVisibleNow(label); assertEqual(label.value,"Meele")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

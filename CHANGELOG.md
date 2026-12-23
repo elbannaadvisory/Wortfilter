@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.22 – Stabile Typinformation und allokationsarme Live-Prüfungen (CP-016, CP-036, CP-040, CP-041, CP-042)
+
+- 0.7.21 CI grün, aber keine durchgängige CPU-Beschleunigung trotz weniger Typabfragen; Rohwerte archiviert.
+- Wiederverwendung bestätigter Typinformation auch für Nicht-Textobjekte in vorhandener schwacher Registry. Unbekannte Typen weiter abfragen, Container weiter enumerieren. Wiederverwendbare pcall-Körper für aktuelle Schutz-/Sichtbarkeitsprüfung. Drei neue Regressionen.
+- Zusätzlicher direkter Vergleich gegen 0.7.21, bisheriger 0.7.20-Vergleich mit stärkerem Zähler-Gate; keine gelockerten Ressourcen-Gates. Keine Abschaltung der Erkennung oder neue Timer. CI/Client-Abnahme offen.
+
 ## 0.7.21 – Begrenzte produktive Objektidentitätsoptimierung und adaptive Prototyp-Slices (CP-036, CP-037, CP-038, CP-040, CP-041, CP-042)
 
 - 0.7.20 CI grün; dynamische Inventarevidenz archiviert. Stabile positive FontString-Typinformation in bestehender schwacher Registry wiederverwenden. Keine Änderung der Schutzprüfung, Vollerkennung oder Timerintervalle.

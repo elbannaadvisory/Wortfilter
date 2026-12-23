@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.21",
+  "current_version": "0.7.22",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -698,7 +698,9 @@
         "tests/performance.lua",
         "docs/performance-evidence-0.7.8.json",
         "docs/performance-evidence-0.7.9.json",
-        "docs/performance-evidence-0.7.10.json"
+        "docs/performance-evidence-0.7.10.json",
+        "docs/performance-evidence-0.7.21.json",
+        "scripts/compare_inventory_runtime.py"
       ],
       "status": "verified",
       "verification": {
@@ -1466,7 +1468,8 @@
         "scripts/compare_inventory_dynamic.py",
         "docs/performance-evidence-0.7.20.json",
         "scripts/compare_inventory_runtime.py",
-        "Wortfilter/Wortfilter_Core.lua"
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json"
       ],
       "status": "implemented",
       "verification": {
@@ -1474,16 +1477,15 @@
         "client": "not_run",
         "previous_verification": {
           "ci": "passed",
-          "client": "not_run",
-          "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+          "commit": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
           "runs": [
-            51215325111,
-            51215336573
+            51217486265,
+            51217494735
           ],
-          "evidence": "docs/performance-evidence-0.7.19.json"
+          "evidence": "docs/performance-evidence-0.7.21.json"
         }
       },
-      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game. 0.7.21 actual runtime reuses positively confirmed FontString type in the existing weak visibilitySeen registry; no new object tables, no permission caching, same live visibility and full discovery. Paired 0.7.20 benchmark pending."
+      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game. 0.7.21 actual runtime reuses positively confirmed FontString type in the existing weak visibilitySeen registry; no new object tables, no permission caching, same live visibility and full discovery. Paired 0.7.20 benchmark pending. 0.7.21 count gates passed but PR largest CPU medians rose. 0.7.22 extends stable type reuse to confirmed non-font objects in same weak registry, unknown types retried, shared access/visibility pcall bodies. Exact zero warm type queries and unchanged coverage gates pending."
     },
     {
       "id": "CP-037",
@@ -1654,18 +1656,21 @@
         "docs/performance-evidence-0.7.19.json",
         "docs/performance-evidence-0.7.20.json",
         "scripts/compare_inventory_runtime.py",
-        "Wortfilter/Wortfilter_Core.lua"
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
-        "previous_verification": {
-          "ci": "not_run",
-          "client": "not_run"
-        }
+        "commit": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
+        "runs": [
+          51217486265,
+          51217494735
+        ],
+        "evidence": "docs/performance-evidence-0.7.21.json"
       },
-      "implementation_note": "CI-only adaptive cooperative slice alternating dirty hints and discovery, 64/1ms normal,16/0.5ms combat, errors defer retry to later slice; no separate timer. Existing production scheduler and five-second discovery unchanged. Production integration or measured non-selection remains CP-042."
+      "implementation_note": "CI-only adaptive cooperative slice alternating dirty hints and discovery, 64/1ms normal,16/0.5ms combat, errors defer retry to later slice; no separate timer. Existing production scheduler and five-second discovery unchanged. Production integration or measured non-selection remains CP-042. 0.7.21 cooperative prototype tests verified in CI. Existing production scheduler and discovery cadence preserved."
     },
     {
       "id": "CP-041",
@@ -1699,7 +1704,8 @@
         "scripts/compare_inventory_dynamic.py",
         "docs/performance-evidence-0.7.20.json",
         "scripts/compare_inventory_runtime.py",
-        "Wortfilter/Wortfilter_Core.lua"
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json"
       ],
       "status": "verified",
       "verification": {
@@ -1712,7 +1718,7 @@
         ],
         "evidence": "docs/performance-evidence-0.7.19.json"
       },
-      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI. 0.7.20 dynamic prototype passed; archived. 0.7.21 adds actual-runtime paired type-query test and CPU/peak/heap gates."
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI. 0.7.20 dynamic prototype passed; archived. 0.7.21 adds actual-runtime paired type-query test and CPU/peak/heap gates. 0.7.21 runtime paired evidence archived; 0.7.22 adds paired recent 0.7.21 baseline in addition to 0.7.20, strengthened type-query gate, no relaxed resource checks."
     },
     {
       "id": "CP-042",
@@ -1750,23 +1756,24 @@
         "docs/performance-evidence-0.7.19.json",
         "docs/performance-evidence-0.7.20.json",
         "scripts/compare_inventory_runtime.py",
-        "Wortfilter/Wortfilter_Core.lua"
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json"
       ],
       "status": "planned",
       "verification": {
         "ci": "not_run",
         "client": "not_run"
       },
-      "implementation_note": "Dynamic prototype favorable including build cost but full-pass peak high. Limited safe runtime type identity reuse chosen; broader known-only replacement not activated because unknown native creation/coverage and actual scheduler integration not yet proven. Evaluate new runtime evidence and final selection."
+      "implementation_note": "0.7.21 count reduction not sufficient to demonstrate CPU improvement. 0.7.22 removes repeated confirmed type calls and per-visit access/visibility closures without changing discovery. Final selection awaits both runtime comparisons. Known-only path remains prototype because equal unknown-creation detection latency not established."
     }
   ],
   "progress": {
     "implemented": 39,
-    "verified": 37,
+    "verified": 38,
     "total": 42,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 170
+    "regression_cases": 173
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1930,22 +1937,20 @@
       "CP-011",
       "CP-015",
       "CP-036",
-      "CP-040",
       "CP-042"
     ],
     "pending_ci": [
-      "CP-036",
-      "CP-040"
+      "CP-036"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+      "commit": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
       "runs": [
-        51216401517,
-        51216408724
+        51217486265,
+        51217494735
       ],
-      "evidence": "docs/performance-evidence-0.7.20.json"
+      "evidence": "docs/performance-evidence-0.7.21.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -1976,6 +1981,6 @@
       "comparison": "scripts/compare_recent.py",
       "additional_gate": "25 paired runtime workloads, 83 checks per Lua version; existing 0.7.17 and 0.7.0 gates unchanged"
     },
-    "inventory_status": "limited_runtime_identity_reuse_pending_ci"
+    "inventory_status": "broader_type_reuse_pending_ci"
   }
 }

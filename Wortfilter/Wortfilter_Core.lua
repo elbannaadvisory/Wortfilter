@@ -1,4 +1,4 @@
--- Wortfilter 0.7.21 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.22 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -100,21 +100,23 @@ end
 
 -- Respect forbidden regions and protected frame ancestry in combat.
 -- Never request forbidden nameplates or modify secure attributes.
+-- Reuse the protected-call body; do not cache live security state.
+local function checkAccess(object)
+    local locked = type(InCombatLockdown) == "function" and InCombatLockdown()
+    local node = object
+    for _ = 1, 32 do
+        if node == nil then return true end
+        if type(issecretvalue) == "function" and issecretvalue(node) then return false end
+        if type(node) ~= "table" and type(node) ~= "userdata" then return false end
+        if type(node.IsForbidden) == "function" and node:IsForbidden() then return false end
+        if locked and type(node.IsProtected) == "function" and node:IsProtected() then return false end
+        if type(node.GetParent) ~= "function" then return true end
+        node = node:GetParent()
+    end
+    return node == nil
+end
 local function accessible(object)
-    local ok, allowed = pcall(function()
-        local locked = type(InCombatLockdown) == "function" and InCombatLockdown()
-        local node = object
-        for _ = 1, 32 do
-            if node == nil then return true end
-            if type(issecretvalue) == "function" and issecretvalue(node) then return false end
-            if type(node) ~= "table" and type(node) ~= "userdata" then return false end
-            if type(node.IsForbidden) == "function" and node:IsForbidden() then return false end
-            if locked and type(node.IsProtected) == "function" and node:IsProtected() then return false end
-            if type(node.GetParent) ~= "function" then return true end
-            node = node:GetParent()
-        end
-        return node == nil
-    end)
+    local ok, allowed = pcall(checkAccess,object)
     return ok and allowed == true
 end
 
@@ -628,11 +630,13 @@ end
 
 -- Visible-only traversal is used automatically. Explicit manual scans can
 -- still inspect hidden regions. Each queued work item is a frame or region.
+-- Reuse the protected-call body; do not cache live security state.
+local function checkVisibility(object)
+    if type(object.IsVisible) == "function" then return object:IsVisible() end
+    return true
+end
 local function visible(object)
-    local ok, result = pcall(function()
-        if type(object.IsVisible) == "function" then return object:IsVisible() end
-        return true
-    end)
+    local ok, result = pcall(checkVisibility,object)
     return ok and result == true
 end
 
@@ -707,6 +711,14 @@ local function appendChildren(stack,ok,...)
     end
 end
 
+-- Cache only readable, confirmed stable object types, never access.
+local function classifyObject(object)
+    if type(object.GetObjectType) ~= "function" then return nil end
+    local kind=object:GetObjectType()
+    if not safeString(kind) or kind=="" then return nil end
+    return kind=="FontString" and "FontString" or "Other"
+end
+
 local function scanStep(job)
     -- Only explicit synchronous scans retain the total-object safety cap.
     -- Deferred scans have a per-slice budget and finish the whole reachable
@@ -726,20 +738,17 @@ local function scanStep(job)
         if job.visibleOnly and not visible(frame) then
             return #job.stack>0
         end
-        -- CP-036: the existing weak visibility registry can also remember
-        -- a positively identified FontString. Its object type is invariant
-        -- during its lifetime; position, parent and displayed unit are not.
-        -- Do not cache permission or visibility, and do not infer type from
-        -- text values or arbitrary SetText calls. No additional registry.
-        local isFont=visibilitySeen[frame]=="FontString"
-        if not isFont then
-            local okType, objectType = pcall(function()
-                if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
-            end)
-            isFont=okType and objectType=="FontString"
-            if isFont then visibilitySeen[frame]="FontString" end
+        -- CP-036: confirmed types use the existing weak object registry.
+        -- Even known containers are enumerated again for new children.
+        local kind=visibilitySeen[frame]
+        if kind~="FontString" and kind~="Other" then
+            local ok,classified=pcall(classifyObject,frame)
+            if ok and classified then
+                kind=classified
+                visibilitySeen[frame]=kind
+            end
         end
-        if isFont then
+        if kind=="FontString" then
             pcall(inspectFontString,frame,true)
         else
             if type(frame.GetChildren)=="function" then appendChildren(job.stack,pcall(frame.GetChildren,frame)) end

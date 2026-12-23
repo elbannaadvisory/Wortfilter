@@ -71,6 +71,16 @@ jobs:
         run: python3 scripts/compare_inventory_dynamic.py --lua lua${{ matrix.lua }} --output inventory-dynamic-report.json
       - name: Compare actual runtime object-type reuse against 0.7.20
         run: python3 scripts/compare_inventory_runtime.py --lua lua${{ matrix.lua }} --output inventory-runtime-report.json
+      - name: Compare runtime traversal against 0.7.21
+        run: python3 scripts/compare_inventory_runtime.py --lua lua${{ matrix.lua }} --baseline 0.7.21 --output inventory-runtime-recent-report.json
+      - name: Upload recent runtime inventory comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-runtime-recent-lua-${{ matrix.lua }}
+          path: inventory-runtime-recent-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload runtime inventory comparison
         if: always()
         uses: actions/upload-artifact@v4
