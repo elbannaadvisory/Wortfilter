@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "version": "0.7.19",
+  "status": "prototype_only",
+  "baseline": {
+    "version": "0.7.18",
+    "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "evidence": "docs/performance-evidence-0.7.18.json"
+  },
+  "architecture": {
+    "registry": "weak object identity, type only in full graph",
+    "hierarchy": "weak keys and weak parent values; weak child membership, observe/rebuild",
+    "font_index": "weak keys; direct current text inspection",
+    "visibility": "read actual live visibility, no cached approval",
+    "dirty_index": "planned, must preserve unknown native writes",
+    "lifecycle": "observe and forget explicit, reconcile reachable tree; integration not active",
+    "protection": "current production accessible and inspection functions; no permanent approval",
+    "discovery": "full reachable snapshot including hidden accessible regions; detached roots and unobservable native creation still need existing discovery paths"
+  },
+  "modes": [
+    {
+      "id": "traversal",
+      "runtime": "existing",
+      "role": "reference"
+    },
+    {
+      "id": "compact",
+      "runtime": "test_only",
+      "role": "weak font index"
+    },
+    {
+      "id": "graph",
+      "runtime": "test_only",
+      "role": "weak bidirectional graph and text index"
+    }
+  ],
+  "workloads": [
+    {
+      "objects": 5000,
+      "fonts": 500,
+      "changed": 100
+    },
+    {
+      "objects": 25000,
+      "fonts": 1500,
+      "changed": 100
+    },
+    {
+      "objects": 40000,
+      "fonts": 2500,
+      "changed": 1030
+    }
+  ],
+  "rounds": 5,
+  "samples_per_mode": 3,
+  "runtimes": [
+    "lua5.1",
+    "lua5.4"
+  ],
+  "metrics": [
+    "setup CPU",
+    "scan CPU and peak",
+    "retained Lua heap",
+    "visits",
+    "GetChildren",
+    "GetRegions",
+    "GetObjectType",
+    "GetParent",
+    "GetText",
+    "IsVisible",
+    "output parity"
+  ],
+  "promotion_policy": "Require measured net CPU/heap benefit including build/update/GC cost, same runtime cache, coverage of native writes/new objects and protection/recycling. No production activation from diagnostic alone; retain full discovery and synchronous visible paths until parity established.",
+  "limitations": [
+    "No general native inventory API or exclusive control established.",
+    "Prototype graph represents observed accessible rooted hierarchy only; no guaranteed completeness of all UI or immediate discovery of unknown objects.",
+    "Weak references do not imply bounded metadata for permanently live objects; graph overhead must be measured.",
+    "No additional runtime code or hooks loaded by TOC."
+  ]
+}

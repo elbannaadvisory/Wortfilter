@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.19 – Dynamische UI-Inventar-Prototypen (CP-034, CP-035, CP-036, CP-039, CP-041; Planung CP-037, CP-038, CP-040, CP-042)
+
+- Vollgraph und kompakter schwacher Textindex ausschließlich in CI. Aktuelle Zugriffs-/Sichtbarkeits-/Zugehörigkeitsprüfungen, Reparent/Rebuild und GC-Tests; keine neuen Runtime-Hooks.
+- Drei Lastfälle bis 40.000 UI-Objekte, Aufbau-/Scan-CPU, Heap, API-Aufrufzahlen und Ausgabegleichheit. Bestehende Gates bleiben. Keine produktive Aktivierung oder gemessene Verbesserung behauptet.
+- Roadmap CP-034 bis CP-042; 0.7.18 bleibt fixierter Spieltestkandidat.
+
 ## 0.7.18 – Engine-Auswahl, Runtime-Abhängigkeiten und direkter Versionsvergleich (CP-029, CP-030, CP-031, CP-032, CP-033)
 
 - 0.7.17 vollständig CI-grün; Engine-Mediane, Baseline-/Async-Nachweise und Artefakt-IDs archiviert. Bestehende Hybrid-Engine ausgewählt, keine externe Bibliothek und keine produktive Engine-Änderung.

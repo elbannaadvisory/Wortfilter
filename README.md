@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.18 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.18 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.19 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.19 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -143,6 +143,10 @@ Version 0.7.9 bearbeitet CP-016 weiter: 0.7.8 reduzierte die Musteraufrufe, best
 
 Version 0.7.10 bearbeitet CP-016 anhand der [Rohmessungen und Stufenprofile von 0.7.9](docs/performance-evidence-0.7.9.json). Die instrumentierten Zeiten legen den Schwerpunkt auf die Aufnahme vollständiger Textergebnisse. Bei Kapazitätsdruck wird ein kurzer ASCII-Text mit exakt bekanntem Standard-Regelplan zunächst nur in einem begrenzten, schlüsselbasierten Aufnahmeverlauf vermerkt. Erst die Wiederholung im Verlauf führt zur üblichen LRU-Aufnahme. Der Text wird bei jedem Miss vollständig und synchron übersetzt; keine Filterausnahme. Unbekannte Muster, abweichende Ersetzungen, Nicht-ASCII und lange Schlüssel behalten den bisherigen LRU-Aufnahmepfad. Der Verlauf hält höchstens zwei Generationen mit je 128 Schlüsseln und 8 KiB Schlüsselnutzlast; beide werden bei Regelrevision verworfen. Einmaltexte können vorhandene Ergebnisse nicht durch fortgesetzte Verdrängung belasten. Dies ist eine bewusste Änderung der Cache-Aufnahmepolitik bei Kapazitätsdruck, keine Änderung der LRU-Verdrängung selbst. Zusätzliche Tests prüfen Aufnahme, Generationengrenzen, Revisionen und den unveränderten allgemeinen LRU; ein weiterer CI-Lastfall prüft den Wechsel der wiederkehrenden Arbeitsmenge. Keine Änderung der bestehenden Ressourcen-Gates; tatsächliche Verbesserung bleibt bis zur CI offen.
 
+## Dynamische UI-Inventarisierung ab 0.7.19
+
+CP-034 bis CP-042 untersuchen einen dynamischen UI-Graphen und einen kompakten FontString-Index. Die ersten Prototypen sind ausschließlich in den Tests: schwache Referenzen, beobachtete bidirektionale Eltern-/Kind-Beziehungen, direkte bekannte Textprüfung mit aktuell geprüfter Sichtbarkeit, Zugehörigkeit und Zugriffsrechten. Keine Annahme, dass alle nativen Schreibvorgänge Ereignisse auslösen. Vollständige aktuelle Erkennung bleibt nötig; fremde und detached Oberflächen, dynamische Ereignisse und adaptiver Abgleich sind noch nicht integriert. Drei Vergleichsmodi (bestehende Traversierung, kompakter Index, Vollgraph) auf 5.000/25.000/40.000 Objekten, einschließlich zusätzlichem Aufbau, fünf Aktualisierungsrunden, CPU/Heap/API-Zählern und vollständiger Ausgabeparität. Vier Lebenszyklus-/GC-Regressionstests; bestehende Gates unverändert. [Maschinenlesbarer Inventarplan](docs/ui-inventory-evaluation.json). Die produktive Laufzeit bleibt bis auf Versionsmetadaten unverändert; 0.7.18 bleibt der bereits technisch bestätigte Spieltestkandidat. Keine FPS- oder globale Vollständigkeitsgarantie.
+
 ## Technisch verifizierter Testkandidat 0.7.18
 
 Beide 0.7.18-CI-Läufe vollständig grün: 157 Regressionstests, alle bisherigen Gates und 166 zusätzliche direkte Versionsprüfungen in Lua 5.1/5.4. [Archivierte Nachweise](docs/performance-evidence-0.7.18.json) enthalten die gepaarten Rohmessungen; keine retained-Heap-Zunahme in 50 Runtime-/Lastfallkombinationen. Alle 31 technischen CPs sind CI-bestätigt. CP-011 und CP-015 bleiben wegen fehlender tatsächlicher Spielmessung und Abnahme blockiert. [Getestetes ZIP-Artefakt](https://github.com/elbannaadvisory/Wortfilter/actions/runs/51212939842/artifacts/17612663422) und [Kandidatennachweis](docs/client-acceptance-0.7.18.json) sind auf den erfolgreichen Commit fixiert. Der [Client-Testplan](docs/client-performance-protocol.md) enthält einen Kurztest und getrennte AddOn-, Nameplate- und Async/Sync-Vergleiche. Keine Änderung der Laufzeitdateien; keine Freigabe von 0.8.0.
@@ -230,7 +234,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 157 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 161 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

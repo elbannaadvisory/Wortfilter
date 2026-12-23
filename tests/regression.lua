@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.18")
+  assertEqual(c.wf.VERSION,"0.7.19")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2567,6 +2567,99 @@ case("Production engine preserves 100-rule sequential parity across revisions an
   verify()
   c.wf.SetEnabled(false); assertEqual(c.wf.Replace("alpha beta"),"alpha beta")
   c.wf.SetEnabled(true); verify()
+end)
+
+-- Inventory candidates are CI-only; production fixture prefix unchanged.
+local function inventoryFixture()
+  local function object(kind,parent)
+    local o={kind=kind,parent=parent,children={},regions={},shown=true}
+    function o:GetObjectType() return self.kind end
+    function o:GetParent() return self.parent end
+    function o:GetChildren() return (table.unpack or unpack)(self.children) end
+    function o:GetRegions() return (table.unpack or unpack)(self.regions) end
+    if parent then
+      local list=kind=="FontString" and parent.regions or parent.children
+      list[#list+1]=o
+    end
+    return o
+  end
+  local api={
+    accessible=function(o) return not o.denied end,
+    visible=function(o)
+      while o do if not o.shown then return false end; o=o.parent end
+      return true
+    end,
+    inspect=function(o) o.value=(o.value or ""):gsub("Gott","ott") end
+  }
+  return dofile("tests/inventory_candidates.lua"),object,api
+end
+case("Inventory full graph records both directions and compact index only text",function()
+  local I,object,api=inventoryFixture()
+  local root=object("Frame")
+  local child=object("Frame",root)
+  local font=object("FontString",child)
+  local hidden=object("Frame",root); hidden.shown=false
+  local hiddenFont=object("FontString",hidden)
+  local denied=object("Frame",root); denied.denied=true
+  local inaccessible=object("FontString",denied)
+  for _,mode in ipairs({"graph","compact"}) do
+    local inv=I.new(root,mode,api)
+    local s=inv:discover()
+    assertEqual(s.visited,6); assertEqual(s.fonts,2); assertEqual(s.inaccessible,1)
+    assert(inv.fonts[font] and inv.fonts[hiddenFont] and not inv.fonts[inaccessible])
+    if mode=="graph" then
+      assertEqual(inv.types[child],"Frame")
+      assertEqual(inv.parents[font],child); assert(inv.children[child][font])
+      assertEqual(inv.parents[child],root); assert(inv.children[root][child])
+    else assertEqual(inv.types,nil); assertEqual(inv.parents,nil) end
+    font.value="Gott"; hiddenFont.value="Gott"
+    local visited=inv:scanKnown()
+    assertEqual(visited.inspected,1); assertEqual(font.value,"ott"); assertEqual(hiddenFont.value,"Gott")
+  end
+end)
+case("Inventory observed reparent and reconciliation update both edges and live scope",function()
+  local I,object,api=inventoryFixture()
+  local root=object("Frame")
+  local a,b=object("Frame",root),object("Frame",root)
+  local font=object("FontString",a); font.value="Gott"
+  local inv=I.new(root,"graph",api); inv:discover()
+  a.regions={}; b.regions={font}; font.parent=b
+  assert(inv:observe(font)); assert(not inv.children[a][font])
+  assert(inv.children[b][font]); assertEqual(inv.parents[font],b)
+  local outside=object("Frame"); b.regions={}; font.parent=outside
+  font.value="Gott"
+  assertEqual(inv:scanKnown().inspected,0); assertEqual(font.value,"Gott")
+  local late=object("FontString",a); late.value="Gott"
+  assertEqual(inv:scanKnown().inspected,0); assertEqual(late.value,"Gott")
+  inv:discover()
+  assert(not inv.fonts[font]); assert(inv.fonts[late])
+  assertEqual(inv:scanKnown().inspected,1); assertEqual(late.value,"ott")
+  inv:forget(late); assert(not inv.fonts[late]); assert(not inv.children[a][late])
+end)
+case("Inventory direct reads recheck visibility and access without cached approval",function()
+  local I,object,api=inventoryFixture()
+  local root=object("Frame"); local font=object("FontString",root); font.value="Gott"
+  local inv=I.new(root,"compact",api); inv:discover()
+  font.denied=true
+  assertEqual(inv:scanKnown().inspected,0); assertEqual(font.value,"Gott")
+  font.denied=false; root.shown=false
+  assertEqual(inv:scanKnown().inspected,0); assertEqual(font.value,"Gott")
+  root.shown=true
+  assertEqual(inv:scanKnown().inspected,1); assertEqual(font.value,"ott")
+end)
+case("Inventory weak graph and compact index do not retain detached objects or roots",function()
+  local I,object,api=inventoryFixture()
+  for _,mode in ipairs({"graph","compact"}) do
+    local root=object("Frame"); local child=object("Frame",root); local font=object("FontString",child)
+    local watch=setmetatable({root,child,font},{__mode="v"})
+    local inv=I.new(root,mode,api); inv:discover()
+    root.children={}; child=nil; font=nil
+    collectgarbage("collect"); collectgarbage("collect")
+    assertEqual(watch[2],nil); assertEqual(watch[3],nil); assertEqual(next(inv.fonts),nil)
+    root=nil; collectgarbage("collect"); collectgarbage("collect")
+    assertEqual(watch[1],nil); assertEqual(inv.root[1],nil)
+    assertEqual(inv:scanKnown().visited,0)
+  end
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

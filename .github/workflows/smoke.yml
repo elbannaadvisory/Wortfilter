@@ -55,6 +55,16 @@ jobs:
         run: python3 scripts/compare_engines.py --lua lua${{ matrix.lua }} --output engine-performance-report.json
       - name: Compare directly against successful 0.7.17
         run: python3 scripts/compare_recent.py --lua lua${{ matrix.lua }} --output recent-performance-report.json
+      - name: Compare dynamic UI inventory prototypes
+        run: python3 scripts/compare_inventory.py --lua lua${{ matrix.lua }} --output inventory-performance-report.json
+      - name: Upload inventory comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-performance-lua-${{ matrix.lua }}
+          path: inventory-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload recent-version comparison
         if: always()
         uses: actions/upload-artifact@v4

@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.18",
+  "current_version": "0.7.19",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -149,6 +149,33 @@
         "CP-033"
       ],
       "description": "engine-selection"
+    },
+    {
+      "id": "inventory-foundation",
+      "checkpoints": [
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-039"
+      ],
+      "description": "inventory-foundation"
+    },
+    {
+      "id": "inventory-integration",
+      "checkpoints": [
+        "CP-037",
+        "CP-038",
+        "CP-040"
+      ],
+      "description": "inventory-integration"
+    },
+    {
+      "id": "inventory-verification",
+      "checkpoints": [
+        "CP-041",
+        "CP-042"
+      ],
+      "description": "inventory-verification"
     }
   ],
   "checkpoints": [
@@ -613,7 +640,8 @@
         "CP-014",
         "CP-016",
         "CP-025",
-        "CP-033"
+        "CP-033",
+        "CP-042"
       ],
       "acceptance": [
         "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
@@ -636,7 +664,7 @@
         "candidate_commit": "a156b368624756d1a9a93cf37dc771abe084694e",
         "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "blocker": "CP-011 client evidence and explicit acceptance outstanding; 0.8.0 is not released.",
+      "blocker": "Inventory evaluation CP-034 through CP-042 and actual client measurement/acceptance CP-011 remain outstanding; existing 0.7.18 test candidate remains available.",
       "implementation_note": "Pinned fully CI-tested 0.7.18 artifact, prefilled client evidence record with empty measurement arrays, updated A/B/C/D protocol including sync versus async. No runtime change or instrumentation; no user approval inferred."
     },
     {
@@ -1315,15 +1343,314 @@
         "evidence": "docs/performance-evidence-0.7.18.json"
       },
       "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
+    },
+    {
+      "id": "CP-034",
+      "package_id": "inventory-foundation",
+      "title": "Dynamisches UI-Inventar",
+      "findings": [
+        "PERF-01",
+        "PERF-02",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-007",
+        "CP-013",
+        "CP-033"
+      ],
+      "acceptance": [
+        "Prototype full reachable accessible inventory including hidden objects; explicitly distinguish unknown native and detached roots; no production activation until coverage proven."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "CI-only full and compact inventory snapshots; current runtime unchanged."
+    },
+    {
+      "id": "CP-035",
+      "package_id": "inventory-foundation",
+      "title": "Bidirektionaler UI-Hierarchiegraph",
+      "findings": [
+        "PERF-02",
+        "PERF-04",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034"
+      ],
+      "acceptance": [
+        "Weak parent/child edges, observed reparent and removal, reconciliation; actual live ancestry remains authoritative."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Weak k/kv relations; test observed reparent, detached exclusion, new unknown discovery."
+    },
+    {
+      "id": "CP-036",
+      "package_id": "inventory-foundation",
+      "title": "Direkter FontString-Index",
+      "findings": [
+        "PERF-02",
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-034"
+      ],
+      "acceptance": [
+        "Weak text index; same existing filter and current visibility/access checks; direct known scans compared to full traversal."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game."
+    },
+    {
+      "id": "CP-037",
+      "package_id": "inventory-integration",
+      "title": "Dirty-Object-Verarbeitung",
+      "findings": [
+        "PERF-01",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-035",
+        "CP-036"
+      ],
+      "acceptance": [
+        "Coalesce observed changes without missing native unobserved writes; no intentional delay in visible paths; include queue cost."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Await prototype evidence; no runtime activation."
+    },
+    {
+      "id": "CP-038",
+      "package_id": "inventory-integration",
+      "title": "Ereignisbasierte Inventaraktualisierung",
+      "findings": [
+        "PERF-01",
+        "PERF-03",
+        "PERF-13"
+      ],
+      "depends_on": [
+        "CP-035",
+        "CP-036",
+        "CP-037"
+      ],
+      "acceptance": [
+        "Verify supported creation, show/hide, reparent, text and detached-root events; no unsupported hooks or blanket guarantee."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Await prototype evidence; no runtime activation."
+    },
+    {
+      "id": "CP-039",
+      "package_id": "inventory-foundation",
+      "title": "Recycling, Weak References und Garbage Collection",
+      "findings": [
+        "PERF-03",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034",
+        "CP-035",
+        "CP-036"
+      ],
+      "acceptance": [
+        "Weak registry and edges do not retain detached objects/roots in Lua 5.1 or 5.4; test reparent, lost protection and recycling; measure production lifetime overhead before promotion."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Prototype GC/reparent/current access tests added; actual integration lifetime proof remains open under CP-042."
+    },
+    {
+      "id": "CP-040",
+      "package_id": "inventory-integration",
+      "title": "Adaptive Inventar-Nachprüfung",
+      "findings": [
+        "PERF-09",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-037",
+        "CP-038",
+        "CP-039"
+      ],
+      "acceptance": [
+        "Budgeted authoritative reconciliation preserves unknown native discovery, fairness and current coverage; do not remove fallback blindly."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Await prototype evidence; no runtime activation."
+    },
+    {
+      "id": "CP-041",
+      "package_id": "inventory-verification",
+      "title": "Vergleichsbenchmark gegen 0.7.18",
+      "findings": [
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-039"
+      ],
+      "acceptance": [
+        "Compare actual production full scan and prototypes with same inspector, 5k/25k/40k objects, initial build, CPU peak, visits, API counts, retained heap and parity; later integration costs under CP-042."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged."
+    },
+    {
+      "id": "CP-042",
+      "package_id": "inventory-verification",
+      "title": "Vollständige Abdeckungs- und Performance-Verifikation",
+      "findings": [
+        "PERF-02",
+        "PERF-04",
+        "PERF-09",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-037",
+        "CP-038",
+        "CP-039",
+        "CP-040",
+        "CP-041"
+      ],
+      "acceptance": [
+        "Choose only measured net benefit; verify all visible/hidden/detached/recycled surfaces and native unobserved writes, CPU/heap/update/GC costs versus pinned 0.7.18; production or explicit measured non-selection decision. Actual client acceptance separate."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Await prototype evidence; no runtime activation."
     }
   ],
   "progress": {
-    "implemented": 31,
+    "implemented": 36,
     "verified": 31,
-    "total": 33,
-    "ci": "passed",
+    "total": 42,
+    "ci": "pending",
     "client": "not_run",
-    "regression_cases": 157
+    "regression_cases": 161
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1337,7 +1664,10 @@
       "checkpoints": [
         "CP-005",
         "CP-017",
-        "CP-022"
+        "CP-022",
+        "CP-034",
+        "CP-037",
+        "CP-038"
       ]
     },
     {
@@ -1349,7 +1679,13 @@
         "CP-017",
         "CP-018",
         "CP-019",
-        "CP-020"
+        "CP-020",
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-037",
+        "CP-040",
+        "CP-042"
       ]
     },
     {
@@ -1359,7 +1695,9 @@
       "checkpoints": [
         "CP-008",
         "CP-020",
-        "CP-021"
+        "CP-021",
+        "CP-038",
+        "CP-039"
       ]
     },
     {
@@ -1368,7 +1706,10 @@
       "risk": "high",
       "checkpoints": [
         "CP-006",
-        "CP-023"
+        "CP-023",
+        "CP-035",
+        "CP-036",
+        "CP-042"
       ]
     },
     {
@@ -1412,7 +1753,9 @@
       "risk": "medium_high",
       "checkpoints": [
         "CP-012",
-        "CP-019"
+        "CP-019",
+        "CP-040",
+        "CP-042"
       ]
     },
     {
@@ -1438,7 +1781,12 @@
         "CP-013",
         "CP-016",
         "CP-026",
-        "CP-031"
+        "CP-031",
+        "CP-034",
+        "CP-035",
+        "CP-039",
+        "CP-041",
+        "CP-042"
       ]
     },
     {
@@ -1454,7 +1802,8 @@
       "title": "Overlapping visibility hooks across modules",
       "risk": "medium",
       "checkpoints": [
-        "CP-005"
+        "CP-005",
+        "CP-038"
       ]
     }
   ],
@@ -1463,7 +1812,16 @@
     "status": "blocked",
     "blocking_checkpoints": [
       "CP-011",
-      "CP-015"
+      "CP-015",
+      "CP-034",
+      "CP-035",
+      "CP-036",
+      "CP-037",
+      "CP-038",
+      "CP-039",
+      "CP-040",
+      "CP-041",
+      "CP-042"
     ],
     "pending_ci": [],
     "client_protocol": "docs/client-performance-protocol.md",
@@ -1497,6 +1855,12 @@
       "client_status": "not_run",
       "release_0_8_0_approved": false
     },
-    "client_evidence_record": "docs/client-acceptance-0.7.18.json"
+    "client_evidence_record": "docs/client-acceptance-0.7.18.json",
+    "inventory_baseline": {
+      "version": "0.7.18",
+      "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+      "evidence": "docs/performance-evidence-0.7.18.json"
+    },
+    "inventory_status": "prototype_pending_ci"
   }
 }
