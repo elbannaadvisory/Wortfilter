@@ -54,5 +54,14 @@
     ],
     "actual_client_acceptance": "not_run"
   },
-  "verification": "Manifest allowlist and loader scan in CI; exact package contents enforced by existing build_zip.py. Static checks do not establish authorship or full legal clearance."
+  "verification": "Manifest allowlist and loader scan in CI; exact package contents enforced by existing build_zip.py. Static checks do not establish authorship or full legal clearance.",
+  "ci_verification": {
+    "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "runs": [
+      51212939842,
+      51212952290
+    ],
+    "status": "passed",
+    "evidence": "docs/performance-evidence-0.7.18.json"
+  }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "0.7.18",
-  "status": "selection_complete_pending_final_ci",
+  "status": "selection_ci_verified_client_pending",
   "policy": {
     "production_engine": "unchanged",
     "promotion": "Only after output parity, representative paired CPU and heap tests on both supported runtimes, and no existing gate regression. No new native binary or runtime dependency.",
@@ -114,6 +114,15 @@
     "reason": "0.7.17 current engine fastest across all six cold scenarios in both runtimes and all mixed scenarios; occasional hot candidate wins do not establish robust advantage. Cached table adds heap/native calls. DFA/trie/Aho not competitive with native guard. No external runtime engine chosen.",
     "evidence": "docs/performance-evidence-0.7.17.json",
     "dependency_audit": "docs/runtime-dependency-audit.json",
-    "final_comparison": "scripts/compare_recent.py"
+    "final_comparison": "scripts/compare_recent.py",
+    "final_evidence": "docs/performance-evidence-0.7.18.json",
+    "verified_commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "recent_version_checks": {
+      "recent_checks_passed": 166,
+      "recent_workload_runtime_pairs": 50,
+      "retained_heap_increases": 0,
+      "client_measured": false
+    },
+    "client_status": "not_run"
   }
 }

@@ -481,15 +481,19 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "README.md",
         "docs/client-performance-protocol.md",
-        "docs/client-performance-evidence.template.json"
+        "docs/client-performance-evidence.template.json",
+        "docs/performance-evidence-0.7.18.json",
+        "docs/client-acceptance-0.7.18.json"
       ],
       "status": "blocked",
       "verification": {
-        "ci": "not_run",
-        "client": "not_run"
+        "ci": "passed_candidate_preparation",
+        "client": "not_run",
+        "candidate_commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "blocker": "Actual WoW client measurements and user acceptance unavailable in this environment.",
-      "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
+      "blocker": "Actual comparable WoW client measurements and coverage observations are not available in this environment.",
+      "implementation_note": "Pinned fully CI-tested 0.7.18 artifact, prefilled client evidence record with empty measurement arrays, updated A/B/C/D protocol including sync versus async. No runtime change or instrumentation; no user approval inferred."
     },
     {
       "id": "CP-012",
@@ -621,15 +625,19 @@
         "README.md",
         "CHANGELOG.md",
         "docs/client-performance-protocol.md",
-        "docs/client-performance-evidence.template.json"
+        "docs/client-performance-evidence.template.json",
+        "docs/performance-evidence-0.7.18.json",
+        "docs/client-acceptance-0.7.18.json"
       ],
       "status": "blocked",
       "verification": {
-        "ci": "not_run",
-        "client": "not_run"
+        "ci": "passed_candidate_preparation",
+        "client": "not_run",
+        "candidate_commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "blocker": "Final engine CI CP-031/032/033 and actual client measurements and acceptance CP-011 remain outstanding.",
-      "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
+      "blocker": "CP-011 client evidence and explicit acceptance outstanding; 0.8.0 is not released.",
+      "implementation_note": "Pinned fully CI-tested 0.7.18 artifact, prefilled client evidence record with empty measurement arrays, updated A/B/C/D protocol including sync versus async. No runtime change or instrumentation; no user approval inferred."
     },
     {
       "id": "CP-016",
@@ -1214,14 +1222,21 @@
         "docs/runtime-dependency-audit.json",
         "scripts/check_runtime_dependencies.py",
         "scripts/compare_recent.py",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "runs": [
+          51212939842,
+          51212952290
+        ],
+        "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "implementation_note": "Final selection retain deployed production hybrid engine: all cold and mixed medians favor it in both runtimes; occasional hot candidate wins insufficient. No runtime engine switch. Evidence and machine-readable selection archived."
+      "implementation_note": "Final selection retain deployed production hybrid engine: all cold and mixed medians favor it in both runtimes; occasional hot candidate wins insufficient. No runtime engine switch. Evidence and machine-readable selection archived. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
     },
     {
       "id": "CP-032",
@@ -1245,14 +1260,21 @@
         "docs/runtime-dependency-audit.json",
         "scripts/check_runtime_dependencies.py",
         "scripts/compare_recent.py",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "runs": [
+          51212939842,
+          51212952290
+        ],
+        "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "implementation_note": "No external candidate selected/imported; runtime manifest allowlist and external-loader guard. No upstream license approval asserted, no repository license added without authorization. Public repository and absent license file documented; actual client compatibility separate."
+      "implementation_note": "No external candidate selected/imported; runtime manifest allowlist and external-loader guard. No upstream license approval asserted, no repository license added without authorization. Public repository and absent license file documented; actual client compatibility separate. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
     },
     {
       "id": "CP-033",
@@ -1278,21 +1300,28 @@
         "docs/runtime-dependency-audit.json",
         "scripts/check_runtime_dependencies.py",
         "scripts/compare_recent.py",
-        "tests/regression.lua"
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "runs": [
+          51212939842,
+          51212952290
+        ],
+        "evidence": "docs/performance-evidence-0.7.18.json"
       },
-      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version."
+      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
     }
   ],
   "progress": {
     "implemented": 31,
-    "verified": 28,
+    "verified": 31,
     "total": 33,
-    "ci": "pending",
+    "ci": "passed",
     "client": "not_run",
     "regression_cases": 157
   },
@@ -1434,25 +1463,18 @@
     "status": "blocked",
     "blocking_checkpoints": [
       "CP-011",
-      "CP-015",
-      "CP-031",
-      "CP-032",
-      "CP-033"
+      "CP-015"
     ],
-    "pending_ci": [
-      "CP-031",
-      "CP-032",
-      "CP-033"
-    ],
+    "pending_ci": [],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+      "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
       "runs": [
-        51212029893,
-        51212037015
+        51212939842,
+        51212952290
       ],
-      "evidence": "docs/performance-evidence-0.7.17.json"
+      "evidence": "docs/performance-evidence-0.7.18.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -1461,6 +1483,20 @@
         51209259026
       ],
       "evidence": "docs/ci-evidence-0.7.15.json"
-    }
+    },
+    "client_candidate": {
+      "version": "0.7.18",
+      "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+      "run": 51212939842,
+      "artifact_id": 17612663422,
+      "artifact_name": "Wortfilter-v0.7.18",
+      "artifact_archive_digest": "sha256:2122fdcafab3c6c4d1b889138a7f1e3e73c9c4fcaa9d072fa9582346df7f3525",
+      "artifact_expires_at": "2027-01-22T00:55:24Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51212939842/artifacts/17612663422",
+      "evidence": "docs/performance-evidence-0.7.18.json",
+      "client_status": "not_run",
+      "release_0_8_0_approved": false
+    },
+    "client_evidence_record": "docs/client-acceptance-0.7.18.json"
   }
 }
