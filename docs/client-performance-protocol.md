@@ -53,3 +53,7 @@ Nutzerautorisierte einmalige Anforderung mindestens 60 Yards über reguläre CVa
 ## Chat-Konfiguration ab 0.7.29
 
 Vor A/B `/wf config list` sichern; Soll/Ist getrennt protokollieren. Während Messung keine Änderungen. Auto-Modus kann über `/wf config auto off` ausgeschaltet werden; individuelle CVar-Änderungen außerhalb des Kampfes. Bei deaktiviertem AddOn persistente Client-CVars unverändert berücksichtigen. Keine Gleichsetzung einer gewünschten Distanz mit tatsächlicher Reichweite. Regeltextänderungen weiter über vorhandenes UI; technische Budgets fix.
+
+## B03 – 0.7.29
+
+[Client-Beobachtung](client-observation-0.7.29-B03.json): CVar-Readback 60/60, acht fehlende Quellen/acht Loading-Anzeigen, null Scan-/Sofortfehler. Show-Peak 53,62 ms (2686 Objekte); kumulierte 1971 Budgetüberschreitungen. Die gemeldeten Perzentile p95=25 ms/p99=23 ms sind nicht als geordnetes Sample gültig. Nicht tauschen oder als akzeptierte Messung eintragen. Neue Messung mit nachweislich beendetem OnUpdate, Wandzeit, Framezahl, Summe und sortierter Auswertung im selben Befehl; prüfen p99>=p95. Danach A/B mit vollständig deaktiviertem AddOn nach Reload und gleichen sonstigen Einstellungen. Die bisherige Laufzeit bleibt unverändert. Tatsächlicher Titelauftrag und Sichtweite getrennt bestätigen.

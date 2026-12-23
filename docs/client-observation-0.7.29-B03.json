@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "version": "0.7.29",
+  "version_confirmed_in_screenshot": true,
+  "status": "preliminary_not_acceptance",
+  "configuration": "intended_B; master and async mode not visible in submitted config screenshot",
+  "source": "Six user-supplied screenshots; manually transcribed only diagnostic numbers and settings, no screenshot, personal or unrelated chat content committed.",
+  "reported_installation": "User confirmed installation of previously supplied 0.7.29 ZIP; installed bytes not independently verified in client.",
+  "display": {
+    "auto": "on",
+    "enemies": {
+      "requested": 1,
+      "effective": 1
+    },
+    "friends": {
+      "requested": 1,
+      "effective": null
+    },
+    "all": {
+      "requested": 1,
+      "effective": 1
+    },
+    "friendlynpc": {
+      "requested": 1,
+      "effective": 1
+    },
+    "onlynames": {
+      "requested": 0,
+      "effective": null
+    },
+    "range": {
+      "requested": "auto >=60",
+      "effective": 60,
+      "result": "unchanged"
+    },
+    "playerrange": {
+      "requested": "auto >=60",
+      "effective": 60,
+      "result": "accepted"
+    },
+    "note": "CVar readback is not proof of actual world visibility or effective rendering distance."
+  },
+  "session_snapshots": {
+    "peak": {
+      "max_immediate_ms": 53.62,
+      "origin": "show",
+      "objects": 2686,
+      "roots": 1,
+      "root_name": "anonymous",
+      "immediate_errors": 0,
+      "scan_errors": 0,
+      "last_failure": "none"
+    },
+    "perf": {
+      "show_events": 18836,
+      "reconciliations": 39,
+      "immediate_checks": 18900,
+      "unchanged": 41780,
+      "duplicates": 882,
+      "on_show_hooks": 10027,
+      "plate_lookups": 4,
+      "plate_index_hits": 0,
+      "scan_starts": 269,
+      "queue_peak": 8,
+      "budget_exceeded": 1971,
+      "cancelled": 0,
+      "queue_overflow": 0,
+      "scan_errors": 0,
+      "timer_errors": 0,
+      "title_steps": 0
+    },
+    "visibility_snapshots": [
+      {
+        "direct_font_shows": 3217,
+        "unreadable": 264
+      },
+      {
+        "direct_font_shows": 3471,
+        "unreadable": 328
+      }
+    ],
+    "enumeration_errors": 0,
+    "invalid_children": 0,
+    "hook_errors": 0,
+    "titles": {
+      "label_errors": 0,
+      "last_failure": "none",
+      "initialization_loading_fallbacks": 0,
+      "render_exceptions": 0,
+      "async_errors": 0,
+      "pending": 0,
+      "queued": 0,
+      "published": 0,
+      "missing_sources": 8,
+      "loading_displays": 8
+    }
+  },
+  "frame_sample": {
+    "reported_median_fps": 55.6,
+    "reported_p95_ms": 25,
+    "reported_p99_ms": 23,
+    "valid": false,
+    "reason": "p99 < p95 impossible for ordered quantiles of same sorted sample. Actual frame count, wall time, elapsed sum, completion and maximum unavailable. Do not repair by swapping values or infer a controlled improvement.",
+    "actual_wall_seconds": null,
+    "frame_count": null,
+    "mean_fps": null,
+    "elapsed_sum_seconds": null,
+    "max_frame_ms": null
+  },
+  "interpretation": [
+    "No immediate or background scan errors reported in observed session; visibility refusals now separately counted. No proof all native sources covered.",
+    "Eight missing-source and eight loading-display events observed; counts are not necessarily unique labels or one-to-one trace. Zero async work means valid-title async path not exercised.",
+    "Large anonymous Show traversal remains 53.62 ms. Budget exceeded count cumulative and not per-window. Cannot compare session peaks as controlled FPS improvement.",
+    "Repeat with completed sample, sort and calculate in one command, require p99 >= p95, wall duration and frame count, then full addon-off baseline with unchanged other settings."
+  ],
+  "checkpoints": [
+    "CP-007",
+    "CP-010",
+    "CP-011",
+    "CP-012",
+    "CP-015",
+    "CP-016",
+    "CP-017",
+    "CP-024",
+    "CP-025"
+  ]
+}

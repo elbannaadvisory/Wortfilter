@@ -142,13 +142,15 @@
     "CP-025"
   ],
   "performance_verification": {
-    "status": "ci_pending",
+    "status": "ci_passed",
     "review": "docs/quality-performance-review-0.7.29-count-contract.json",
     "contract": "scripts/recent_count_contract.py",
     "unsupported_startup_reads": 8,
     "supported_two_changes_startup_reads": 10,
     "auto_off_startup_reads": 1,
     "warm_additional_cvar_reads": 0,
-    "warm_cycles": 1000
+    "warm_cycles": 1000,
+    "evidence": "docs/ci-evidence-0.7.29.json",
+    "client_observation": "docs/client-observation-0.7.29-B03.json"
   }
 }
