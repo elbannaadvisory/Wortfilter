@@ -215,25 +215,18 @@ function WF.ReadUnitTitle(unit)
     if ok then return title end
 end
 
-local function hide(plate,clearPending)
+-- Visibility belongs to the unit lifecycle, not to filter calculation.
+local function hide(plate)
     cancel(plate)
     local state=overlays[plate]
     if not state then return true end
     if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
-    if state.unit or state.hideFailed or clearPending then
+    if state.unit or state.hideFailed then
         local ok,hidden=pcall(function()
             local label=state.label
             if not allowed(label) then return false end
             label:Hide()
-            if type(label.IsShown)~="function" or label:IsShown() then return false end
-            -- Only our own pending labels are blanked. A third party showing
-            -- the old label cannot thereby reveal the previous cached title.
-            if clearPending then
-                if label:GetText()~="" then label:SetText("") end
-                state.text=nil
-                if label:GetText()~="" or label:IsShown() then return false end
-            end
-            return true
+            return type(label.IsShown)=="function" and not label:IsShown()
         end)
         state.hideFailed=not (ok and hidden)
         state.unit=nil
@@ -253,51 +246,73 @@ local function hasCast(fn,unit)
     return not ordinary(value) or value~=nil
 end
 local function isCasting(unit)
-    -- No temporary table for each title/cast check.
     return hasCast(UnitCastingInfo,unit) or hasCast(UnitChannelInfo,unit)
 end
 
-local function draw(plate, unit, text)
-    if not allowed(plate) then return false end
-    if type(plate.IsShown) == "function" and not plate:IsShown() then return false end
-    local frame = plate.UnitFrame
-    if frame and not allowed(frame) then return false end
-    local state = overlays[plate]
+local function ensureLabel(plate)
+    if not allowed(plate) then return nil end
+    if type(plate.IsShown)=="function" and not plate:IsShown() then return nil end
+    local frame=plate.UnitFrame
+    if frame and not allowed(frame) then return nil end
+    local anchor=frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
+    if not anchor or not allowed(anchor) then return nil end
+    local state=overlays[plate]
     if not state then
-        if type(plate.CreateFontString) ~= "function" then return false end
-        local label = plate:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        if not allowed(label) then return false end
-        label:Hide()
+        if type(plate.CreateFontString)~="function" then return nil end
+        local label=plate:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        if not allowed(label) then return nil end
         WF.IgnoreFontString(label)
-        state = {label=label}
-        overlays[plate] = state
+        -- The owned label starts empty; never seed it with a raw title.
+        label:SetText("")
+        local observed=label:GetText()
+        if not ordinary(observed) or observed~="" then return nil end
+        state={label=label,text=""}
+        overlays[plate]=state
     end
-    local anchor = frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
-    if not anchor or not allowed(anchor) then return false end
-    if not allowed(state.label) then return false end
-    if state.hideFailed and not hide(plate,true) then return false end
+    if not allowed(state.label) then return nil end
     if state.anchor~=anchor then
         state.label:ClearAllPoints()
         state.label:SetPoint("TOP",anchor,"BOTTOM",0,-2)
         state.label:SetTextColor(0.9,0.9,0.9)
         state.anchor=anchor
     end
-    -- Observe owned label contents rather than assuming no external write.
-    -- Do not overwrite foreign alpha, color, or visibility attributes.
-    local observed=state.label:GetText()
-    if not ordinary(observed) then return false end
-    if state.text~=text or observed~=text then
-        state.label:SetText(text)
-        if state.label:GetText()~=text then return false end
-        state.text=text
+    return state
+end
+
+local function activate(state,plate,unit)
+    if state.unit and state.unit~=unit and overlayByUnit[state.unit]==plate then
+        overlayByUnit[state.unit]=nil
     end
-    if state.unit~=unit then
-        if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
-        state.label:Show()
-    end
+    -- Initial activation / lifecycle reactivation only. No Show on every
+    -- pending-to-ready transition, and no alpha mutation.
+    if not state.label:IsShown() then state.label:Show() end
+    if not state.label:IsShown() then return false end
     state.unit=unit
+    state.hideFailed=false
     overlayByUnit[unit]=plate
     return true
+end
+
+local function draw(plate,unit,text)
+    local state=ensureLabel(plate)
+    if not state then return false end
+    local label=state.label
+    local observed=label:GetText()
+    if not ordinary(observed) then return false end
+    if observed~=text then
+        label:SetText(text)
+        observed=label:GetText()
+        if not ordinary(observed) or observed~=text then return false end
+    end
+    state.text=text
+    return activate(state,plate,unit)
+end
+
+local function prepareEmpty(plate,unit)
+    -- Same controlled producer as draw, with empty content. Existing
+    -- visible labels remain visible. Failure blocks new publication;
+    -- a lifecycle Hide is only an exceptional containment fallback.
+    return draw(plate,unit,"")
 end
 
 local function cachedTitle(plate,unit)
@@ -355,9 +370,12 @@ end
 local function publishJob(job,plate)
     if not validJob(job,plate) then return false end
     local filtered,revision,status=WF.TitleFilterResult(job.title,true)
-    if status~="ready" or revision~=job.revision or not readable(filtered) then return false end
     -- Revalidate after computation (including reentrant callbacks).
     if pendingByPlate[plate]~=job or not validJob(job,plate) then return false end
+    if status~="ready" or revision~=job.revision or not readable(filtered) then
+        if prepareEmpty(plate,job.unit) then return "empty" end
+        return false
+    end
     return draw(plate,job.unit,filtered)
 end
 local function abortPending()
@@ -384,7 +402,8 @@ local function titleWorkStep()
         pendingByPlate[plate]=nil
         if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
         pendingCount=pendingCount-1
-        if ok and shown then asyncPublished=asyncPublished+1
+        if ok and shown==true then asyncPublished=asyncPublished+1
+        elseif ok and shown=="empty" then asyncErrors=asyncErrors+1
         else asyncErrors=asyncErrors+1; hide(plate) end
     end
     return priorityQueue.head~=nil or normalQueue.head~=nil
@@ -396,12 +415,14 @@ local function deferTitle(plate,unit,title,revision)
     local existing=pendingByPlate[plate]
     if existing and existing.unit==unit and existing.title==title
         and existing.revision==revision and existing.source==source then return true end
-    -- Admission requires proof that an existing owned label is hidden
-    -- and blank. If permission changed or hiding failed, do not release.
-    if not hide(plate,true) then asyncErrors=asyncErrors+1; return true end
-    local old=pendingByUnit[unit]
+    cancel(plate)
+    local old=pendingByUnit[unit] or overlayByUnit[unit]
     if old and old~=plate then hide(old) end
     if pendingCount>=MAX_PENDING then asyncOverflow=asyncOverflow+1; return false end
+    -- The empty state is established before enqueue. Never intentionally
+    -- hide a healthy label just because its new text is being calculated.
+    local ok,empty=pcall(prepareEmpty,plate,unit)
+    if not ok or not empty then asyncErrors=asyncErrors+1; hide(plate); return true end
     local job={plate=plate,unit=unit,title=title,revision=revision,source=source}
     pendingByPlate[plate],pendingByUnit[unit]=job,plate
     enqueue(job,isTarget(unit) and priorityQueue or normalQueue)
@@ -437,7 +458,10 @@ local function render(plate, drawAllowed, unitHint)
         filtered,revision,status=WF.TitleFilterResult(title,true)
     end
     cancel(plate)
-    if status~="ready" or not readable(filtered) then hide(plate); return end
+    if status~="ready" or not readable(filtered) then
+        if not prepareEmpty(plate,unit) then hide(plate) end
+        return
+    end
     if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 else hide(plate) end
 end
 

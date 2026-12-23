@@ -1,0 +1,2926 @@
+{
+  "schema_version": 3,
+  "source": "GitHub Actions job logs, push run 51206960277",
+  "commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+  "run": 51206960277,
+  "successful_runs": [
+    51206960277,
+    51206968726
+  ],
+  "reports": [
+    {
+      "job_id": 158163769187,
+      "baseline_comparison": {
+        "schema_version": 2,
+        "baseline_commit": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+        "candidate_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+        "lua": "lua5.1",
+        "baseline": {
+          "version": "0.7.0",
+          "workloads": {
+            "cache_churn": {
+              "gsub_calls": 72036,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 19.698,
+              "heap_delta_kib": 634.485,
+              "retained_delta_kib": 341.95
+            },
+            "cache_hits": {
+              "gsub_calls": 1152,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 8.467,
+              "heap_delta_kib": 11.8,
+              "retained_delta_kib": 9.702
+            },
+            "cache_phase_change": {
+              "gsub_calls": 38016,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 10.396,
+              "heap_delta_kib": 317.048,
+              "retained_delta_kib": 26.014
+            },
+            "cache_working_set": {
+              "gsub_calls": 112320,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 32.871,
+              "heap_delta_kib": 341.49,
+              "retained_delta_kib": 15.014
+            },
+            "casts_and_cvars": {
+              "gsub_calls": 18,
+              "plate_lookups": 2000,
+              "tooltip_reads": 1,
+              "cvar_reads": 4006,
+              "plate_lists": 1001,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 17.692,
+              "heap_delta_kib": 78.613,
+              "retained_delta_kib": 25.16
+            },
+            "fallback_queue": {
+              "gsub_calls": 18,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 10,
+              "cpu_ms": 2.529,
+              "heap_delta_kib": 939.371,
+              "retained_delta_kib": 373.57
+            },
+            "numeric": {
+              "gsub_calls": 54000,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 13.376,
+              "heap_delta_kib": 140.362,
+              "retained_delta_kib": 90.779
+            },
+            "text_reuse": {
+              "gsub_calls": 54054,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 1001,
+              "timer_callbacks": 0,
+              "cpu_ms": 18.282,
+              "heap_delta_kib": 499.911,
+              "retained_delta_kib": 163.317
+            }
+          }
+        },
+        "candidate": {
+          "version": "0.7.13",
+          "workloads": {
+            "cache_churn": {
+              "gsub_calls": 4002,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 7.4,
+              "heap_delta_kib": 797.962,
+              "retained_delta_kib": 508.173
+            },
+            "cache_hits": {
+              "gsub_calls": 65,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 10.356,
+              "heap_delta_kib": 20.652,
+              "retained_delta_kib": 18.28
+            },
+            "cache_phase_change": {
+              "gsub_calls": 2177,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 5.687,
+              "heap_delta_kib": 432.727,
+              "retained_delta_kib": 400.991
+            },
+            "cache_working_set": {
+              "gsub_calls": 6065,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 12.497,
+              "heap_delta_kib": 1171.924,
+              "retained_delta_kib": 476.427
+            },
+            "casts_and_cvars": {
+              "gsub_calls": 3,
+              "plate_lookups": 0,
+              "tooltip_reads": 1,
+              "cvar_reads": 6,
+              "plate_lists": 1,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 9.245,
+              "heap_delta_kib": 176.496,
+              "retained_delta_kib": 27.149
+            },
+            "fallback_queue": {
+              "gsub_calls": 1,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 11,
+              "cpu_ms": 2.991,
+              "heap_delta_kib": 854.821,
+              "retained_delta_kib": 396.645
+            },
+            "numeric": {
+              "gsub_calls": 0,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 1.999,
+              "heap_delta_kib": 249.075,
+              "retained_delta_kib": 17.577
+            },
+            "text_reuse": {
+              "gsub_calls": 3003,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 1001,
+              "timer_callbacks": 0,
+              "cpu_ms": 7.733,
+              "heap_delta_kib": 1185.661,
+              "retained_delta_kib": 509.97
+            }
+          }
+        },
+        "deterministic_checks": {
+          "numeric_fewer_gsub_calls": true,
+          "cache_phase_change_no_more_gsub_calls": true,
+          "cache_hits_no_more_gsub_calls": true,
+          "cache_churn_fewer_gsub_calls": true,
+          "cache_working_set_fewer_gsub_calls": true,
+          "fallback_no_more_gsub_calls": true,
+          "text_reuse_no_more_gsub_calls": true,
+          "casts_fewer_plate_lookups": true,
+          "casts_fewer_cvar_reads": true,
+          "casts_fewer_plate_lists": true,
+          "casts_no_more_tooltip_reads": true,
+          "casts_no_more_gsub_calls": true
+        },
+        "resource_checks": {
+          "cache_churn_cpu": true,
+          "cache_churn_retained_heap": true,
+          "cache_hits_cpu": true,
+          "cache_hits_retained_heap": true,
+          "cache_phase_change_cpu": true,
+          "cache_phase_change_retained_heap": true,
+          "cache_working_set_cpu": true,
+          "cache_working_set_retained_heap": true,
+          "casts_and_cvars_cpu": true,
+          "casts_and_cvars_retained_heap": true,
+          "fallback_queue_cpu": true,
+          "fallback_queue_retained_heap": true,
+          "numeric_cpu": true,
+          "numeric_retained_heap": true,
+          "text_reuse_cpu": true,
+          "text_reuse_retained_heap": true
+        },
+        "resource_gate": {
+          "samples": 3,
+          "cpu_ratio": 1.5,
+          "cpu_absolute_margin_ms": 10,
+          "retained_heap_absolute_margin_kib": 512,
+          "user_approved": false
+        },
+        "samples": {
+          "baseline": [
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 13.376,
+                  "heap_delta_kib": 140.362,
+                  "retained_delta_kib": 90.779
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.467,
+                  "heap_delta_kib": 11.8,
+                  "retained_delta_kib": 9.702
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.645,
+                  "heap_delta_kib": 634.485,
+                  "retained_delta_kib": 341.95
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 32.287,
+                  "heap_delta_kib": 341.49,
+                  "retained_delta_kib": 15.014
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.099,
+                  "heap_delta_kib": 317.048,
+                  "retained_delta_kib": 26.014
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 18.265,
+                  "heap_delta_kib": 499.911,
+                  "retained_delta_kib": 163.317
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 17.346,
+                  "heap_delta_kib": 78.613,
+                  "retained_delta_kib": 25.16
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 2.411,
+                  "heap_delta_kib": 939.371,
+                  "retained_delta_kib": 373.57
+                }
+              }
+            },
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 13.078,
+                  "heap_delta_kib": 140.362,
+                  "retained_delta_kib": 90.779
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.232,
+                  "heap_delta_kib": 11.8,
+                  "retained_delta_kib": 9.702
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.698,
+                  "heap_delta_kib": 634.485,
+                  "retained_delta_kib": 341.95
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 32.871,
+                  "heap_delta_kib": 341.49,
+                  "retained_delta_kib": 15.014
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.504,
+                  "heap_delta_kib": 317.048,
+                  "retained_delta_kib": 26.014
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 18.409,
+                  "heap_delta_kib": 499.911,
+                  "retained_delta_kib": 163.317
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 17.692,
+                  "heap_delta_kib": 78.613,
+                  "retained_delta_kib": 25.16
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 2.658,
+                  "heap_delta_kib": 939.371,
+                  "retained_delta_kib": 373.57
+                }
+              }
+            },
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 13.615,
+                  "heap_delta_kib": 140.362,
+                  "retained_delta_kib": 90.779
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.569,
+                  "heap_delta_kib": 11.8,
+                  "retained_delta_kib": 9.702
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 20.412,
+                  "heap_delta_kib": 634.485,
+                  "retained_delta_kib": 341.95
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 33.064,
+                  "heap_delta_kib": 341.49,
+                  "retained_delta_kib": 15.014
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.396,
+                  "heap_delta_kib": 317.048,
+                  "retained_delta_kib": 26.014
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 18.282,
+                  "heap_delta_kib": 499.911,
+                  "retained_delta_kib": 163.317
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 17.797,
+                  "heap_delta_kib": 78.613,
+                  "retained_delta_kib": 25.16
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 2.529,
+                  "heap_delta_kib": 939.371,
+                  "retained_delta_kib": 373.57
+                }
+              }
+            }
+          ],
+          "candidate": [
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 1.992,
+                  "heap_delta_kib": 249.075,
+                  "retained_delta_kib": 17.577
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.321,
+                  "heap_delta_kib": 20.652,
+                  "retained_delta_kib": 18.28
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.221,
+                  "heap_delta_kib": 797.962,
+                  "retained_delta_kib": 508.173
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 12.497,
+                  "heap_delta_kib": 1171.924,
+                  "retained_delta_kib": 476.427
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 5.596,
+                  "heap_delta_kib": 432.727,
+                  "retained_delta_kib": 400.991
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.733,
+                  "heap_delta_kib": 1185.661,
+                  "retained_delta_kib": 509.97
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 9.245,
+                  "heap_delta_kib": 176.496,
+                  "retained_delta_kib": 27.149
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 2.991,
+                  "heap_delta_kib": 854.821,
+                  "retained_delta_kib": 396.645
+                }
+              }
+            },
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 1.999,
+                  "heap_delta_kib": 249.075,
+                  "retained_delta_kib": 17.577
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.356,
+                  "heap_delta_kib": 20.652,
+                  "retained_delta_kib": 18.28
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.401,
+                  "heap_delta_kib": 797.962,
+                  "retained_delta_kib": 508.173
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 12.425,
+                  "heap_delta_kib": 1171.924,
+                  "retained_delta_kib": 476.427
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 5.687,
+                  "heap_delta_kib": 432.727,
+                  "retained_delta_kib": 400.991
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.723,
+                  "heap_delta_kib": 1185.661,
+                  "retained_delta_kib": 509.97
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.698,
+                  "heap_delta_kib": 176.496,
+                  "retained_delta_kib": 27.149
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 2.937,
+                  "heap_delta_kib": 854.821,
+                  "retained_delta_kib": 396.645
+                }
+              }
+            },
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 2.062,
+                  "heap_delta_kib": 249.075,
+                  "retained_delta_kib": 17.577
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.652,
+                  "heap_delta_kib": 20.652,
+                  "retained_delta_kib": 18.28
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.4,
+                  "heap_delta_kib": 797.962,
+                  "retained_delta_kib": 508.173
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 13.009,
+                  "heap_delta_kib": 1171.924,
+                  "retained_delta_kib": 476.427
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 5.854,
+                  "heap_delta_kib": 432.727,
+                  "retained_delta_kib": 400.991
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.997,
+                  "heap_delta_kib": 1185.661,
+                  "retained_delta_kib": 509.97
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 9.301,
+                  "heap_delta_kib": 176.496,
+                  "retained_delta_kib": 27.149
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 3.062,
+                  "heap_delta_kib": 854.821,
+                  "retained_delta_kib": 396.645
+                }
+              }
+            }
+          ]
+        },
+        "diagnostic_stage_profiles": {
+          "baseline": {
+            "numeric": {
+              "safeString": {
+                "calls": 3036,
+                "inclusive_cpu_ms": 2.195
+              }
+            },
+            "cache_hits": {
+              "safeString": {
+                "calls": 20100,
+                "inclusive_cpu_ms": 13.471
+              }
+            },
+            "cache_churn": {
+              "safeString": {
+                "calls": 8037,
+                "inclusive_cpu_ms": 5.697
+              }
+            },
+            "cache_working_set": {
+              "safeString": {
+                "calls": 12100,
+                "inclusive_cpu_ms": 8.657
+              }
+            },
+            "cache_phase_change": {
+              "safeString": {
+                "calls": 2404,
+                "inclusive_cpu_ms": 1.7
+              }
+            },
+            "text_reuse": {
+              "safeString": {
+                "calls": 7040,
+                "inclusive_cpu_ms": 4.832
+              }
+            },
+            "casts_and_cvars": {
+              "safeString": {
+                "calls": 2037,
+                "inclusive_cpu_ms": 1.436
+              }
+            },
+            "fallback_queue": {
+              "safeString": {
+                "calls": 636,
+                "inclusive_cpu_ms": 0.427
+              }
+            }
+          },
+          "candidate": {
+            "numeric": {
+              "translateSequential": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "rememberResult": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "admitCheapResult": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.078
+              },
+              "translateTokens": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "touchCache": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "safeString": {
+                "calls": 3036,
+                "inclusive_cpu_ms": 2.148
+              }
+            },
+            "cache_hits": {
+              "translateSequential": {
+                "calls": 2,
+                "inclusive_cpu_ms": 0.006
+              },
+              "rememberResult": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.056
+              },
+              "admitCheapResult": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.045
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.074
+              },
+              "translateTokens": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.075
+              },
+              "touchCache": {
+                "calls": 20000,
+                "inclusive_cpu_ms": 13.724
+              },
+              "safeString": {
+                "calls": 20100,
+                "inclusive_cpu_ms": 13.536
+              }
+            },
+            "cache_churn": {
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.008
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 1.702
+              },
+              "admitCheapResult": {
+                "calls": 4001,
+                "inclusive_cpu_ms": 2.82
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.113
+              },
+              "translateTokens": {
+                "calls": 4001,
+                "inclusive_cpu_ms": 4.58
+              },
+              "touchCache": {
+                "calls": 4000,
+                "inclusive_cpu_ms": 2.664
+              },
+              "safeString": {
+                "calls": 8037,
+                "inclusive_cpu_ms": 5.664
+              }
+            },
+            "cache_working_set": {
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.007
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 1.757
+              },
+              "admitCheapResult": {
+                "calls": 6064,
+                "inclusive_cpu_ms": 4.363
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.077
+              },
+              "translateTokens": {
+                "calls": 6064,
+                "inclusive_cpu_ms": 7.047
+              },
+              "touchCache": {
+                "calls": 6000,
+                "inclusive_cpu_ms": 4.404
+              },
+              "safeString": {
+                "calls": 12100,
+                "inclusive_cpu_ms": 8.634
+              }
+            },
+            "cache_phase_change": {
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.008
+              },
+              "rememberResult": {
+                "calls": 2112,
+                "inclusive_cpu_ms": 4.113
+              },
+              "admitCheapResult": {
+                "calls": 2176,
+                "inclusive_cpu_ms": 1.43
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.077
+              },
+              "translateTokens": {
+                "calls": 2176,
+                "inclusive_cpu_ms": 2.361
+              },
+              "touchCache": {
+                "calls": 192,
+                "inclusive_cpu_ms": 0.131
+              },
+              "safeString": {
+                "calls": 2404,
+                "inclusive_cpu_ms": 1.756
+              }
+            },
+            "text_reuse": {
+              "translateSequential": {
+                "calls": 4,
+                "inclusive_cpu_ms": 0.014
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 1.635
+              },
+              "admitCheapResult": {
+                "calls": 3002,
+                "inclusive_cpu_ms": 2.017
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.078
+              },
+              "translateTokens": {
+                "calls": 3002,
+                "inclusive_cpu_ms": 3.385
+              },
+              "touchCache": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "safeString": {
+                "calls": 5040,
+                "inclusive_cpu_ms": 3.535
+              }
+            },
+            "casts_and_cvars": {
+              "translateSequential": {
+                "calls": 2,
+                "inclusive_cpu_ms": 0.008
+              },
+              "rememberResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              },
+              "admitCheapResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.079
+              },
+              "translateTokens": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.011
+              },
+              "touchCache": {
+                "calls": 1000,
+                "inclusive_cpu_ms": 0.61
+              },
+              "safeString": {
+                "calls": 5041,
+                "inclusive_cpu_ms": 3.357
+              }
+            },
+            "fallback_queue": {
+              "translateSequential": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.004
+              },
+              "rememberResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              },
+              "admitCheapResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.088
+              },
+              "translateTokens": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.006
+              },
+              "touchCache": {
+                "calls": 299,
+                "inclusive_cpu_ms": 0.176
+              },
+              "safeString": {
+                "calls": 636,
+                "inclusive_cpu_ms": 0.428
+              }
+            }
+          }
+        },
+        "limitations": [
+          "Both versions use the identical candidate mock harness and workload assertions.",
+          "CPU ms and Lua heap deltas include workload/mock overhead. Provisional material-regression tripwires use medians of three paired runs; these are not client FPS thresholds.",
+          "Heap deltas are not total allocations; retained delta is after garbage collection.",
+          "Global string.gsub counts include compiler and harness calls, not just substitutions.",
+          "No real client rendering, FPS, GPU or protected API behavior is measured.",
+          "Fallback callback counts may increase because overflow administration shares the work budget.",
+          "Stage profiles are separate instrumented passes of direct Replace upvalues; inclusive timings overlap and include instrumentation overhead, and are not gate measurements."
+        ]
+      },
+      "async_comparison": {
+        "schema_version": 1,
+        "lua": "lua5.1",
+        "candidate_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+        "workloads": {
+          "normal": {
+            "samples": {
+              "sync": [
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.407,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.407,
+                  "total_cpu_ms": 1.407,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.387,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.387,
+                  "total_cpu_ms": 1.387,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.386,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.386,
+                  "total_cpu_ms": 1.386,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                }
+              ],
+              "async": [
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.766,
+                  "callback_cpu_ms": 1.38,
+                  "peak_batch_cpu_ms": 0.766,
+                  "total_cpu_ms": 2.146,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 141.951
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.748,
+                  "callback_cpu_ms": 1.344,
+                  "peak_batch_cpu_ms": 0.748,
+                  "total_cpu_ms": 2.092,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 141.951
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.774,
+                  "callback_cpu_ms": 1.358,
+                  "peak_batch_cpu_ms": 0.774,
+                  "total_cpu_ms": 2.132,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 141.951
+                }
+              ]
+            },
+            "medians": {
+              "sync": {
+                "titles": 96,
+                "shown_initially": 96,
+                "raw_publications": 0,
+                "callbacks": 0,
+                "plate_lookups": 96,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 1.387,
+                "callback_cpu_ms": 0,
+                "peak_batch_cpu_ms": 1.387,
+                "total_cpu_ms": 1.387,
+                "mean_hidden_callback_ticks": 0,
+                "max_hidden_callback_ticks": 0,
+                "retained_heap_kib": 131.857
+              },
+              "async": {
+                "titles": 96,
+                "shown_initially": 0,
+                "raw_publications": 0,
+                "callbacks": 12,
+                "plate_lookups": 288,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 0.766,
+                "callback_cpu_ms": 1.358,
+                "peak_batch_cpu_ms": 0.766,
+                "total_cpu_ms": 2.132,
+                "mean_hidden_callback_ticks": 6.5,
+                "max_hidden_callback_ticks": 12,
+                "retained_heap_kib": 141.951
+              }
+            }
+          },
+          "combat": {
+            "samples": {
+              "sync": [
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.459,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.459,
+                  "total_cpu_ms": 1.459,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.451,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.451,
+                  "total_cpu_ms": 1.451,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.487,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.487,
+                  "total_cpu_ms": 1.487,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 131.857
+                }
+              ],
+              "async": [
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.822,
+                  "callback_cpu_ms": 1.572,
+                  "peak_batch_cpu_ms": 0.822,
+                  "total_cpu_ms": 2.394,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 141.951
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.808,
+                  "callback_cpu_ms": 1.524,
+                  "peak_batch_cpu_ms": 0.808,
+                  "total_cpu_ms": 2.332,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 141.951
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.797,
+                  "callback_cpu_ms": 1.544,
+                  "peak_batch_cpu_ms": 0.797,
+                  "total_cpu_ms": 2.341,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 141.951
+                }
+              ]
+            },
+            "medians": {
+              "sync": {
+                "titles": 96,
+                "shown_initially": 96,
+                "raw_publications": 0,
+                "callbacks": 0,
+                "plate_lookups": 96,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 1.459,
+                "callback_cpu_ms": 0,
+                "peak_batch_cpu_ms": 1.459,
+                "total_cpu_ms": 1.459,
+                "mean_hidden_callback_ticks": 0,
+                "max_hidden_callback_ticks": 0,
+                "retained_heap_kib": 131.857
+              },
+              "async": {
+                "titles": 96,
+                "shown_initially": 0,
+                "raw_publications": 0,
+                "callbacks": 48,
+                "plate_lookups": 288,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 0.808,
+                "callback_cpu_ms": 1.544,
+                "peak_batch_cpu_ms": 0.808,
+                "total_cpu_ms": 2.341,
+                "mean_hidden_callback_ticks": 24.5,
+                "max_hidden_callback_ticks": 48,
+                "retained_heap_kib": 141.951
+              }
+            }
+          }
+        },
+        "checks": {
+          "normal_visibility": true,
+          "normal_bounded_latency": true,
+          "normal_same_sources": true,
+          "normal_cpu": true,
+          "normal_heap": true,
+          "combat_visibility": true,
+          "combat_bounded_latency": true,
+          "combat_same_sources": true,
+          "combat_cpu": true,
+          "combat_heap": true
+        },
+        "limits": {
+          "samples": 3,
+          "cpu_ratio": 1.5,
+          "cpu_absolute_margin_ms": 10,
+          "heap_delta_kib": 512,
+          "user_approved": false
+        },
+        "limitations": [
+          "One simulated 96-nameplate event burst per workload; no real client or GPU frame evidence.",
+          "Hidden callback ticks are logical scheduler steps, not milliseconds or physical frames.",
+          "Peak is max(event-burst CPU, individual callback CPU); excludes snapshot checks and host wait time.",
+          "Retained heap includes test fixture and bookkeeping. The existing pinned 0.7.0 comparison remains a separate required gate."
+        ]
+      }
+    },
+    {
+      "job_id": 158163768793,
+      "baseline_comparison": {
+        "schema_version": 2,
+        "baseline_commit": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+        "candidate_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+        "lua": "lua5.4",
+        "baseline": {
+          "version": "0.7.0",
+          "workloads": {
+            "cache_churn": {
+              "gsub_calls": 72036,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 21.435,
+              "heap_delta_kib": 253.005,
+              "retained_delta_kib": 245.13
+            },
+            "cache_hits": {
+              "gsub_calls": 1152,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 6.533,
+              "heap_delta_kib": 10.081,
+              "retained_delta_kib": 8.193
+            },
+            "cache_phase_change": {
+              "gsub_calls": 38016,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 10.965,
+              "heap_delta_kib": 271.873,
+              "retained_delta_kib": 24.193
+            },
+            "cache_working_set": {
+              "gsub_calls": 112320,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 34.668,
+              "heap_delta_kib": 258.587,
+              "retained_delta_kib": 12.193
+            },
+            "casts_and_cvars": {
+              "gsub_calls": 18,
+              "plate_lookups": 2000,
+              "tooltip_reads": 1,
+              "cvar_reads": 4006,
+              "plate_lists": 1001,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 19.637,
+              "heap_delta_kib": 100.151,
+              "retained_delta_kib": 35.433
+            },
+            "fallback_queue": {
+              "gsub_calls": 18,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 10,
+              "cpu_ms": 3.097,
+              "heap_delta_kib": 805.395,
+              "retained_delta_kib": 267.945
+            },
+            "numeric": {
+              "gsub_calls": 54000,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 14.625,
+              "heap_delta_kib": 257.853,
+              "retained_delta_kib": 85.555
+            },
+            "text_reuse": {
+              "gsub_calls": 54054,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 1001,
+              "timer_callbacks": 0,
+              "cpu_ms": 19.51,
+              "heap_delta_kib": 122.091,
+              "retained_delta_kib": 114.528
+            }
+          }
+        },
+        "candidate": {
+          "version": "0.7.13",
+          "workloads": {
+            "cache_churn": {
+              "gsub_calls": 4002,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 7.51,
+              "heap_delta_kib": 742.152,
+              "retained_delta_kib": 487.431
+            },
+            "cache_hits": {
+              "gsub_calls": 65,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 8.654,
+              "heap_delta_kib": 19.855,
+              "retained_delta_kib": 16.162
+            },
+            "cache_phase_change": {
+              "gsub_calls": 2177,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 6.189,
+              "heap_delta_kib": 388.533,
+              "retained_delta_kib": 366.405
+            },
+            "cache_working_set": {
+              "gsub_calls": 6065,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 12.278,
+              "heap_delta_kib": 881.568,
+              "retained_delta_kib": 439.716
+            },
+            "casts_and_cvars": {
+              "gsub_calls": 3,
+              "plate_lookups": 0,
+              "tooltip_reads": 1,
+              "cvar_reads": 6,
+              "plate_lists": 1,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 9.798,
+              "heap_delta_kib": 38.879,
+              "retained_delta_kib": 19.204
+            },
+            "fallback_queue": {
+              "gsub_calls": 1,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 11,
+              "cpu_ms": 3.586,
+              "heap_delta_kib": 724.603,
+              "retained_delta_kib": 285.848
+            },
+            "numeric": {
+              "gsub_calls": 0,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 0,
+              "timer_callbacks": 0,
+              "cpu_ms": 2.089,
+              "heap_delta_kib": 66.029,
+              "retained_delta_kib": 28.777
+            },
+            "text_reuse": {
+              "gsub_calls": 3003,
+              "plate_lookups": 0,
+              "tooltip_reads": 0,
+              "cvar_reads": 0,
+              "plate_lists": 0,
+              "font_reads": 1001,
+              "timer_callbacks": 0,
+              "cpu_ms": 8.697,
+              "heap_delta_kib": 625.255,
+              "retained_delta_kib": 473.181
+            }
+          }
+        },
+        "deterministic_checks": {
+          "numeric_fewer_gsub_calls": true,
+          "cache_phase_change_no_more_gsub_calls": true,
+          "cache_hits_no_more_gsub_calls": true,
+          "cache_churn_fewer_gsub_calls": true,
+          "cache_working_set_fewer_gsub_calls": true,
+          "fallback_no_more_gsub_calls": true,
+          "text_reuse_no_more_gsub_calls": true,
+          "casts_fewer_plate_lookups": true,
+          "casts_fewer_cvar_reads": true,
+          "casts_fewer_plate_lists": true,
+          "casts_no_more_tooltip_reads": true,
+          "casts_no_more_gsub_calls": true
+        },
+        "resource_checks": {
+          "cache_churn_cpu": true,
+          "cache_churn_retained_heap": true,
+          "cache_hits_cpu": true,
+          "cache_hits_retained_heap": true,
+          "cache_phase_change_cpu": true,
+          "cache_phase_change_retained_heap": true,
+          "cache_working_set_cpu": true,
+          "cache_working_set_retained_heap": true,
+          "casts_and_cvars_cpu": true,
+          "casts_and_cvars_retained_heap": true,
+          "fallback_queue_cpu": true,
+          "fallback_queue_retained_heap": true,
+          "numeric_cpu": true,
+          "numeric_retained_heap": true,
+          "text_reuse_cpu": true,
+          "text_reuse_retained_heap": true
+        },
+        "resource_gate": {
+          "samples": 3,
+          "cpu_ratio": 1.5,
+          "cpu_absolute_margin_ms": 10,
+          "retained_heap_absolute_margin_kib": 512,
+          "user_approved": false
+        },
+        "samples": {
+          "baseline": [
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 14.599,
+                  "heap_delta_kib": 257.853,
+                  "retained_delta_kib": 85.555
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 6.71,
+                  "heap_delta_kib": 10.081,
+                  "retained_delta_kib": 8.193
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 21.663,
+                  "heap_delta_kib": 253.005,
+                  "retained_delta_kib": 245.13
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 35.053,
+                  "heap_delta_kib": 258.587,
+                  "retained_delta_kib": 12.193
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.965,
+                  "heap_delta_kib": 271.873,
+                  "retained_delta_kib": 24.193
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 20.285,
+                  "heap_delta_kib": 122.091,
+                  "retained_delta_kib": 114.528
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.569,
+                  "heap_delta_kib": 100.151,
+                  "retained_delta_kib": 35.433
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 3.026,
+                  "heap_delta_kib": 805.395,
+                  "retained_delta_kib": 267.945
+                }
+              }
+            },
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 14.725,
+                  "heap_delta_kib": 257.853,
+                  "retained_delta_kib": 85.555
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 6.491,
+                  "heap_delta_kib": 10.081,
+                  "retained_delta_kib": 8.193
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 21.435,
+                  "heap_delta_kib": 253.005,
+                  "retained_delta_kib": 245.13
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 34.651,
+                  "heap_delta_kib": 258.587,
+                  "retained_delta_kib": 12.193
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.884,
+                  "heap_delta_kib": 271.873,
+                  "retained_delta_kib": 24.193
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.458,
+                  "heap_delta_kib": 122.091,
+                  "retained_delta_kib": 114.528
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.637,
+                  "heap_delta_kib": 100.151,
+                  "retained_delta_kib": 35.433
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 3.239,
+                  "heap_delta_kib": 805.395,
+                  "retained_delta_kib": 267.945
+                }
+              }
+            },
+            {
+              "version": "0.7.0",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 54000,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 14.625,
+                  "heap_delta_kib": 257.853,
+                  "retained_delta_kib": 85.555
+                },
+                "cache_hits": {
+                  "gsub_calls": 1152,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 6.533,
+                  "heap_delta_kib": 10.081,
+                  "retained_delta_kib": 8.193
+                },
+                "cache_churn": {
+                  "gsub_calls": 72036,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 21.354,
+                  "heap_delta_kib": 253.005,
+                  "retained_delta_kib": 245.13
+                },
+                "cache_working_set": {
+                  "gsub_calls": 112320,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 34.668,
+                  "heap_delta_kib": 258.587,
+                  "retained_delta_kib": 12.193
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 38016,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 11.008,
+                  "heap_delta_kib": 271.873,
+                  "retained_delta_kib": 24.193
+                },
+                "text_reuse": {
+                  "gsub_calls": 54054,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.51,
+                  "heap_delta_kib": 122.091,
+                  "retained_delta_kib": 114.528
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 2000,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 4006,
+                  "plate_lists": 1001,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 19.785,
+                  "heap_delta_kib": 100.151,
+                  "retained_delta_kib": 35.433
+                },
+                "fallback_queue": {
+                  "gsub_calls": 18,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 10,
+                  "cpu_ms": 3.097,
+                  "heap_delta_kib": 805.395,
+                  "retained_delta_kib": 267.945
+                }
+              }
+            }
+          ],
+          "candidate": [
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 2.104,
+                  "heap_delta_kib": 66.029,
+                  "retained_delta_kib": 28.777
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.654,
+                  "heap_delta_kib": 19.855,
+                  "retained_delta_kib": 16.162
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.51,
+                  "heap_delta_kib": 742.152,
+                  "retained_delta_kib": 487.431
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 12.278,
+                  "heap_delta_kib": 881.568,
+                  "retained_delta_kib": 439.716
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 6.09,
+                  "heap_delta_kib": 388.533,
+                  "retained_delta_kib": 366.405
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.641,
+                  "heap_delta_kib": 625.255,
+                  "retained_delta_kib": 473.181
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 9.798,
+                  "heap_delta_kib": 38.879,
+                  "retained_delta_kib": 19.204
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 3.609,
+                  "heap_delta_kib": 724.603,
+                  "retained_delta_kib": 285.848
+                }
+              }
+            },
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 2.056,
+                  "heap_delta_kib": 66.029,
+                  "retained_delta_kib": 28.777
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.557,
+                  "heap_delta_kib": 19.855,
+                  "retained_delta_kib": 16.162
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.451,
+                  "heap_delta_kib": 742.152,
+                  "retained_delta_kib": 487.431
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 12.213,
+                  "heap_delta_kib": 881.568,
+                  "retained_delta_kib": 439.716
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.029,
+                  "heap_delta_kib": 388.533,
+                  "retained_delta_kib": 366.405
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.731,
+                  "heap_delta_kib": 625.255,
+                  "retained_delta_kib": 473.181
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 9.738,
+                  "heap_delta_kib": 38.879,
+                  "retained_delta_kib": 19.204
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 3.586,
+                  "heap_delta_kib": 724.603,
+                  "retained_delta_kib": 285.848
+                }
+              }
+            },
+            {
+              "version": "0.7.13",
+              "workloads": {
+                "numeric": {
+                  "gsub_calls": 0,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 2.089,
+                  "heap_delta_kib": 66.029,
+                  "retained_delta_kib": 28.777
+                },
+                "cache_hits": {
+                  "gsub_calls": 65,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.679,
+                  "heap_delta_kib": 19.855,
+                  "retained_delta_kib": 16.162
+                },
+                "cache_churn": {
+                  "gsub_calls": 4002,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 7.574,
+                  "heap_delta_kib": 742.152,
+                  "retained_delta_kib": 487.431
+                },
+                "cache_working_set": {
+                  "gsub_calls": 6065,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 12.63,
+                  "heap_delta_kib": 881.568,
+                  "retained_delta_kib": 439.716
+                },
+                "cache_phase_change": {
+                  "gsub_calls": 2177,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 6.189,
+                  "heap_delta_kib": 388.533,
+                  "retained_delta_kib": 366.405
+                },
+                "text_reuse": {
+                  "gsub_calls": 3003,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 1001,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 8.697,
+                  "heap_delta_kib": 625.255,
+                  "retained_delta_kib": 473.181
+                },
+                "casts_and_cvars": {
+                  "gsub_calls": 3,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 1,
+                  "cvar_reads": 6,
+                  "plate_lists": 1,
+                  "font_reads": 0,
+                  "timer_callbacks": 0,
+                  "cpu_ms": 10.119,
+                  "heap_delta_kib": 38.879,
+                  "retained_delta_kib": 19.204
+                },
+                "fallback_queue": {
+                  "gsub_calls": 1,
+                  "plate_lookups": 0,
+                  "tooltip_reads": 0,
+                  "cvar_reads": 0,
+                  "plate_lists": 0,
+                  "font_reads": 0,
+                  "timer_callbacks": 11,
+                  "cpu_ms": 3.578,
+                  "heap_delta_kib": 724.603,
+                  "retained_delta_kib": 285.848
+                }
+              }
+            }
+          ]
+        },
+        "diagnostic_stage_profiles": {
+          "baseline": {
+            "numeric": {
+              "safeString": {
+                "calls": 3036,
+                "inclusive_cpu_ms": 2.724
+              }
+            },
+            "cache_hits": {
+              "safeString": {
+                "calls": 20100,
+                "inclusive_cpu_ms": 16.577
+              }
+            },
+            "cache_churn": {
+              "safeString": {
+                "calls": 8037,
+                "inclusive_cpu_ms": 6.846
+              }
+            },
+            "cache_working_set": {
+              "safeString": {
+                "calls": 12100,
+                "inclusive_cpu_ms": 10.545
+              }
+            },
+            "cache_phase_change": {
+              "safeString": {
+                "calls": 2404,
+                "inclusive_cpu_ms": 2.206
+              }
+            },
+            "text_reuse": {
+              "safeString": {
+                "calls": 7040,
+                "inclusive_cpu_ms": 5.959
+              }
+            },
+            "casts_and_cvars": {
+              "safeString": {
+                "calls": 2037,
+                "inclusive_cpu_ms": 1.895
+              }
+            },
+            "fallback_queue": {
+              "safeString": {
+                "calls": 636,
+                "inclusive_cpu_ms": 0.558
+              }
+            }
+          },
+          "candidate": {
+            "numeric": {
+              "safeString": {
+                "calls": 3036,
+                "inclusive_cpu_ms": 2.595
+              },
+              "translateSequential": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "translateTokens": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.103
+              },
+              "rememberResult": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "touchCache": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "admitCheapResult": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              }
+            },
+            "cache_hits": {
+              "safeString": {
+                "calls": 20100,
+                "inclusive_cpu_ms": 16.778
+              },
+              "translateSequential": {
+                "calls": 2,
+                "inclusive_cpu_ms": 0.015
+              },
+              "translateTokens": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.103
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.093
+              },
+              "rememberResult": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.075
+              },
+              "touchCache": {
+                "calls": 20000,
+                "inclusive_cpu_ms": 16.769
+              },
+              "admitCheapResult": {
+                "calls": 64,
+                "inclusive_cpu_ms": 0.052
+              }
+            },
+            "cache_churn": {
+              "safeString": {
+                "calls": 8037,
+                "inclusive_cpu_ms": 6.609
+              },
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.007
+              },
+              "translateTokens": {
+                "calls": 4001,
+                "inclusive_cpu_ms": 5.455
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.093
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 2.206
+              },
+              "touchCache": {
+                "calls": 4000,
+                "inclusive_cpu_ms": 3.28
+              },
+              "admitCheapResult": {
+                "calls": 4001,
+                "inclusive_cpu_ms": 3.537
+              }
+            },
+            "cache_working_set": {
+              "safeString": {
+                "calls": 12100,
+                "inclusive_cpu_ms": 10.046
+              },
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.008
+              },
+              "translateTokens": {
+                "calls": 6064,
+                "inclusive_cpu_ms": 8.309
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.095
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 2.067
+              },
+              "touchCache": {
+                "calls": 6000,
+                "inclusive_cpu_ms": 5.245
+              },
+              "admitCheapResult": {
+                "calls": 6064,
+                "inclusive_cpu_ms": 5.487
+              }
+            },
+            "cache_phase_change": {
+              "safeString": {
+                "calls": 2404,
+                "inclusive_cpu_ms": 2.049
+              },
+              "translateSequential": {
+                "calls": 3,
+                "inclusive_cpu_ms": 0.011
+              },
+              "translateTokens": {
+                "calls": 2176,
+                "inclusive_cpu_ms": 2.959
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.094
+              },
+              "rememberResult": {
+                "calls": 2112,
+                "inclusive_cpu_ms": 4.653
+              },
+              "touchCache": {
+                "calls": 192,
+                "inclusive_cpu_ms": 0.162
+              },
+              "admitCheapResult": {
+                "calls": 2176,
+                "inclusive_cpu_ms": 1.793
+              }
+            },
+            "text_reuse": {
+              "safeString": {
+                "calls": 5040,
+                "inclusive_cpu_ms": 4.34
+              },
+              "translateSequential": {
+                "calls": 4,
+                "inclusive_cpu_ms": 0.013
+              },
+              "translateTokens": {
+                "calls": 3002,
+                "inclusive_cpu_ms": 4.082
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.092
+              },
+              "rememberResult": {
+                "calls": 2048,
+                "inclusive_cpu_ms": 2.048
+              },
+              "touchCache": {
+                "calls": 0,
+                "inclusive_cpu_ms": 0
+              },
+              "admitCheapResult": {
+                "calls": 3002,
+                "inclusive_cpu_ms": 2.553
+              }
+            },
+            "casts_and_cvars": {
+              "safeString": {
+                "calls": 5041,
+                "inclusive_cpu_ms": 4.384
+              },
+              "translateSequential": {
+                "calls": 2,
+                "inclusive_cpu_ms": 0.009
+              },
+              "translateTokens": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.014
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.136
+              },
+              "rememberResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              },
+              "touchCache": {
+                "calls": 1000,
+                "inclusive_cpu_ms": 0.797
+              },
+              "admitCheapResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              }
+            },
+            "fallback_queue": {
+              "safeString": {
+                "calls": 636,
+                "inclusive_cpu_ms": 0.559
+              },
+              "translateSequential": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.004
+              },
+              "translateTokens": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.008
+              },
+              "compileRules": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.097
+              },
+              "rememberResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.002
+              },
+              "touchCache": {
+                "calls": 299,
+                "inclusive_cpu_ms": 0.229
+              },
+              "admitCheapResult": {
+                "calls": 1,
+                "inclusive_cpu_ms": 0.001
+              }
+            }
+          }
+        },
+        "limitations": [
+          "Both versions use the identical candidate mock harness and workload assertions.",
+          "CPU ms and Lua heap deltas include workload/mock overhead. Provisional material-regression tripwires use medians of three paired runs; these are not client FPS thresholds.",
+          "Heap deltas are not total allocations; retained delta is after garbage collection.",
+          "Global string.gsub counts include compiler and harness calls, not just substitutions.",
+          "No real client rendering, FPS, GPU or protected API behavior is measured.",
+          "Fallback callback counts may increase because overflow administration shares the work budget.",
+          "Stage profiles are separate instrumented passes of direct Replace upvalues; inclusive timings overlap and include instrumentation overhead, and are not gate measurements."
+        ]
+      },
+      "async_comparison": {
+        "schema_version": 1,
+        "lua": "lua5.4",
+        "candidate_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+        "workloads": {
+          "normal": {
+            "samples": {
+              "sync": [
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.487,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.487,
+                  "total_cpu_ms": 1.487,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.485,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.485,
+                  "total_cpu_ms": 1.485,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.525,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.525,
+                  "total_cpu_ms": 1.525,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                }
+              ],
+              "async": [
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.864,
+                  "callback_cpu_ms": 1.511,
+                  "peak_batch_cpu_ms": 0.864,
+                  "total_cpu_ms": 2.375,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 106.448
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.843,
+                  "callback_cpu_ms": 1.509,
+                  "peak_batch_cpu_ms": 0.843,
+                  "total_cpu_ms": 2.352,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 106.448
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 12,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.847,
+                  "callback_cpu_ms": 1.486,
+                  "peak_batch_cpu_ms": 0.847,
+                  "total_cpu_ms": 2.333,
+                  "mean_hidden_callback_ticks": 6.5,
+                  "max_hidden_callback_ticks": 12,
+                  "retained_heap_kib": 106.448
+                }
+              ]
+            },
+            "medians": {
+              "sync": {
+                "titles": 96,
+                "shown_initially": 96,
+                "raw_publications": 0,
+                "callbacks": 0,
+                "plate_lookups": 96,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 1.487,
+                "callback_cpu_ms": 0,
+                "peak_batch_cpu_ms": 1.487,
+                "total_cpu_ms": 1.487,
+                "mean_hidden_callback_ticks": 0,
+                "max_hidden_callback_ticks": 0,
+                "retained_heap_kib": 100.386
+              },
+              "async": {
+                "titles": 96,
+                "shown_initially": 0,
+                "raw_publications": 0,
+                "callbacks": 12,
+                "plate_lookups": 288,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 0.847,
+                "callback_cpu_ms": 1.509,
+                "peak_batch_cpu_ms": 0.847,
+                "total_cpu_ms": 2.352,
+                "mean_hidden_callback_ticks": 6.5,
+                "max_hidden_callback_ticks": 12,
+                "retained_heap_kib": 106.448
+              }
+            }
+          },
+          "combat": {
+            "samples": {
+              "sync": [
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.532,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.532,
+                  "total_cpu_ms": 1.532,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.54,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.54,
+                  "total_cpu_ms": 1.54,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 96,
+                  "raw_publications": 0,
+                  "callbacks": 0,
+                  "plate_lookups": 96,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 1.545,
+                  "callback_cpu_ms": 0,
+                  "peak_batch_cpu_ms": 1.545,
+                  "total_cpu_ms": 1.545,
+                  "mean_hidden_callback_ticks": 0,
+                  "max_hidden_callback_ticks": 0,
+                  "retained_heap_kib": 100.386
+                }
+              ],
+              "async": [
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.869,
+                  "callback_cpu_ms": 1.687,
+                  "peak_batch_cpu_ms": 0.869,
+                  "total_cpu_ms": 2.556,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 106.448
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.877,
+                  "callback_cpu_ms": 1.679,
+                  "peak_batch_cpu_ms": 0.877,
+                  "total_cpu_ms": 2.556,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 106.448
+                },
+                {
+                  "titles": 96,
+                  "shown_initially": 0,
+                  "raw_publications": 0,
+                  "callbacks": 48,
+                  "plate_lookups": 288,
+                  "tooltip_reads": 96,
+                  "event_cpu_ms": 0.893,
+                  "callback_cpu_ms": 1.724,
+                  "peak_batch_cpu_ms": 0.893,
+                  "total_cpu_ms": 2.617,
+                  "mean_hidden_callback_ticks": 24.5,
+                  "max_hidden_callback_ticks": 48,
+                  "retained_heap_kib": 106.448
+                }
+              ]
+            },
+            "medians": {
+              "sync": {
+                "titles": 96,
+                "shown_initially": 96,
+                "raw_publications": 0,
+                "callbacks": 0,
+                "plate_lookups": 96,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 1.54,
+                "callback_cpu_ms": 0,
+                "peak_batch_cpu_ms": 1.54,
+                "total_cpu_ms": 1.54,
+                "mean_hidden_callback_ticks": 0,
+                "max_hidden_callback_ticks": 0,
+                "retained_heap_kib": 100.386
+              },
+              "async": {
+                "titles": 96,
+                "shown_initially": 0,
+                "raw_publications": 0,
+                "callbacks": 48,
+                "plate_lookups": 288,
+                "tooltip_reads": 96,
+                "event_cpu_ms": 0.877,
+                "callback_cpu_ms": 1.687,
+                "peak_batch_cpu_ms": 0.877,
+                "total_cpu_ms": 2.556,
+                "mean_hidden_callback_ticks": 24.5,
+                "max_hidden_callback_ticks": 48,
+                "retained_heap_kib": 106.448
+              }
+            }
+          }
+        },
+        "checks": {
+          "normal_visibility": true,
+          "normal_bounded_latency": true,
+          "normal_same_sources": true,
+          "normal_cpu": true,
+          "normal_heap": true,
+          "combat_visibility": true,
+          "combat_bounded_latency": true,
+          "combat_same_sources": true,
+          "combat_cpu": true,
+          "combat_heap": true
+        },
+        "limits": {
+          "samples": 3,
+          "cpu_ratio": 1.5,
+          "cpu_absolute_margin_ms": 10,
+          "heap_delta_kib": 512,
+          "user_approved": false
+        },
+        "limitations": [
+          "One simulated 96-nameplate event burst per workload; no real client or GPU frame evidence.",
+          "Hidden callback ticks are logical scheduler steps, not milliseconds or physical frames.",
+          "Peak is max(event-burst CPU, individual callback CPU); excludes snapshot checks and host wait time.",
+          "Retained heap includes test fixture and bookkeeping. The existing pinned 0.7.0 comparison remains a separate required gate."
+        ]
+      }
+    }
+  ]
+}

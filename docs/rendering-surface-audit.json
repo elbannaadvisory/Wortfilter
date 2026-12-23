@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.7.13",
+  "version": "0.7.14",
   "checkpoints": [
     "CP-022",
     "CP-023",
@@ -14,9 +14,9 @@
       "source": "Wortfilter/Wortfilter_Titles.lua",
       "ownership": "addon",
       "mode": "async-default",
-      "gate": "Hide and verify blank when pending; observe actual label value before publication; failure blocks new release",
-      "attributes": "No alpha changes; own anchor/color only",
-      "limitations": "An external writer or inaccessible renderer can defeat visibility; cannot guarantee hiding previously visible label if permission denied."
+      "gate": "Initialize shown label with empty text; blank current text before queueing; verify validated content before publishing. No Hide/Show during healthy pending-to-ready transition. Lifecycle hides and exceptional containment retained.",
+      "attributes": "No alpha changes; existing own visibility remains stable during calculation; own anchor/color only.",
+      "limitations": "Exclusive producer assumption; external direct writes can defeat empty state; inaccessible labels cannot be guaranteed empty. Empty text may alter measured layout; actual client evidence pending."
     },
     {
       "id": "rule-editor",

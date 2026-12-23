@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.14 – Empty-Until-Ready (CP-017, CP-022, CP-024, CP-025)
+
+- 0.7.13 vollständig CI-grün einschließlich Async-A/B; Messberichte archiviert.
+- Eigene Titel leer initialisieren, im gesunden Pending-Pfad sichtbar lassen und validierten Text ohne zusätzliche Sichtbarkeitswechsel veröffentlichen. Lifecycle-Hide und außergewöhnliche Fehlerbegrenzung bleiben.
+- Zwei zusätzliche Regressionstests, Cold-/Warm-Burst-Vergleich und deterministische Hide-/Show-/Textwrite-Gates. Keine Abschwächung der CPU-/Heap-Grenzen, keine native oder fremde UI-Änderung. Erneute Verifikation erforderlich.
+
 ## 0.7.13 – Kontrollierte Oberflächen und Async-A/B (CP-022, CP-024, CP-025; Nachweise CP-019, CP-020)
 
 - 0.7.12 vollständig CI-grün; Vergleichsberichte archiviert.

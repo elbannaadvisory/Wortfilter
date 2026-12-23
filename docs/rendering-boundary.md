@@ -6,3 +6,7 @@
 - Gemeinsamer Scheduler bedeutet ein kooperatives Callback-Budget, nicht eine garantierte physische Framezeit. C_Timer.After(0) kann nichtpräemptive API-/Lua-Kosten nicht begrenzen. Sichtbarkeitskritische synchrone Hooks, Quellenabfragen und gefilterter Überlauf-Fallback bleiben außerhalb des Budgets.
 - Keine künstliche Entfernungsgrenze. Aktuelles Ziel hat Vorrang, falls die unterstützte UnitIsUnit-API eine gewöhnliche wahre Antwort liefert; andere tatsächlich sichtbare Einheiten bleiben FIFO und erhalten spätestens nach drei priorisierten Titelaufträgen Dienst, solange Titelarbeit ausgeführt wird.
 - Weitere Freigabe erfordert CP-022 Oberflächenprüfung, CP-024 Lebenszyklus-/Sichtbarkeitstests, CP-025 vergleichbare Latenz-/CPU-Messung sowie Client-Abnahme CP-011/015.
+
+## 0.7.14: Empty-Until-Ready
+
+Owned labels start empty and remain shown while pending. Validated text replaces empty content without a visibility toggle. Lifecycle hide, failed-clear containment and synchronous overflow fallback remain. This is a producer-side guarantee under exclusive control, not a native renderer or third-party write guarantee. Empty text can influence automatic size/layout; verify in the actual client.

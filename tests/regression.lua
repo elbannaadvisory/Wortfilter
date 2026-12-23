@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.13")
+  assertEqual(c.wf.VERSION,"0.7.14")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1428,12 +1428,12 @@ case("Quest and castbar events filter the active surface without deferred timers
   assertEqual(a:GetText(),"Debet")
   assertEqual(callbacks,0)
 end)
-case("Reconstructed titles remain hidden until deferred filtering and recycle safely",function()
+case("Reconstructed titles remain visible but empty until deferred filtering and recycle safely",function()
   local c,plate,watcher=titleFixture()
   local callbacks={}
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
-  assertEqual(#plate.regions,0)
+  assertEqual(#plate.regions,1); assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"")
   assertEqual(#callbacks,1)
   table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
@@ -1442,7 +1442,7 @@ case("Reconstructed titles remain hidden until deferred filtering and recycle sa
   assert(not plate.regions[1]:IsShown())
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
-  assert(not plate.regions[1]:IsShown())
+  assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"")
   assertEqual(#callbacks,1)
   table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),"<Debet>")
@@ -2160,7 +2160,7 @@ case("Owned async title cache hit is immediate and no queued title is published 
   assert(label:IsShown()); assertEqual(#callbacks,0)
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
-  assert(not label:IsShown())
+  assert(label:IsShown()); assertEqual(label:GetText(),"")
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
   table.remove(callbacks,1)()
   assert(not label:IsShown())
@@ -2180,7 +2180,7 @@ case("Owned async title coalesces changed text and rule revisions and stays hidd
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
   assert(c.wf.UpdateRule(6,{pattern="[Gg]ebet",replacement="Eigen",usePattern=true}))
-  assertEqual(#callbacks,1); assertEqual(#plate.regions,0)
+  assertEqual(#callbacks,1); assertEqual(plate.regions[1]:GetText(),""); assert(plate.regions[1]:IsShown())
   while #callbacks>0 do table.remove(callbacks,1)() end
   assertEqual(plate.regions[1]:GetText(),"<Eigen>")
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Heilig>"}}} end
@@ -2196,12 +2196,12 @@ case("Owned async title validates recycled plate and protection again before pub
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   plate.unitToken="nameplate2"
   table.remove(callbacks,1)()
-  assertEqual(#plate.regions,0)
+  assertEqual(plate.regions[1]:GetText(),""); assert(not plate.regions[1]:IsShown())
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate2")
   plate.IsProtected=function() return true end
   _G.InCombatLockdown=function() return true end
   table.remove(callbacks,1)()
-  assertEqual(#plate.regions,0)
+  assertEqual(plate.regions[1]:GetText(),"")
 end)
 case("Owned async title uses filtered synchronous fallback when timer scheduling fails",function()
   local c,plate,watcher=titleFixture()
@@ -2277,13 +2277,13 @@ case("Owned title queue prioritizes current target and releases cancelled capaci
   local another=add(130)
   _G.UnitIsUnit=function(unit,other) return unit=="nameplate129" and other=="target" end
   event("PLAYER_TARGET_CHANGED")
-  assertEqual(#callbacks,1); assertEqual(#target.regions,0); assertEqual(#another.regions,0)
+  assertEqual(#callbacks,1); assertEqual(target.regions[1]:GetText(),""); assertEqual(another.regions[1]:GetText(),"")
   _G.InCombatLockdown=function() return true end
   local now=0
   _G.debugprofilestop=function() now=now+1; return now end
   table.remove(callbacks,1)()
   assertEqual(target.regions[1]:GetText(),"<ott nameplate129>")
-  assert(target.regions[1]:IsShown()); assertEqual(#first.regions,0)
+  assert(target.regions[1]:IsShown()); assertEqual(first.regions[1]:GetText(),"")
   while #callbacks>0 do table.remove(callbacks,1)() end
   assert(first.regions[1]:IsShown()); assert(another.regions[1]:IsShown())
 end)
@@ -2301,13 +2301,13 @@ case("Owned priority work cannot starve normal visible title jobs",function()
   local now=0
   _G.debugprofilestop=function() now=now+1; return now end
   for i=1,3 do table.remove(callbacks,1)() end
-  assertEqual(#plates.nameplate1.regions,0)
+  assertEqual(plates.nameplate1.regions[1]:GetText(),"")
   table.remove(callbacks,1)()
-  assert(plates.nameplate1.regions[1]:IsShown())
+  assert(plates.nameplate1.regions[1]:IsShown()); assertEqual(plates.nameplate1.regions[1]:GetText(),"<ott nameplate1>")
   while #callbacks>0 do table.remove(callbacks,1)() end
 end)
 
-case("Owned pending title is blank and hidden, external content is checked before release, foreign attributes untouched",function()
+case("Owned pending title is visible and blank, external content is checked before release, foreign attributes untouched",function()
   local c,plate,watcher=titleFixture()
   c.wf.RefreshTitleOverlays()
   local label=plate.regions[1]
@@ -2317,9 +2317,11 @@ case("Owned pending title is blank and hidden, external content is checked befor
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
-  assert(not label:IsShown()); assertEqual(label:GetText(),"")
+  assert(label:IsShown()); assertEqual(label:GetText(),"")
+  -- External writes are outside exclusive producer control. The next
+  -- publication must still verify and restore the correct value.
   label.value="external stale"
-  assert(not label:IsShown())
+  assert(label:IsShown())
   table.remove(callbacks,1)()
   assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
   assert(foreign:IsShown()); assertEqual(foreign.alpha,0.37)
@@ -2327,22 +2329,21 @@ case("Owned pending title is blank and hidden, external content is checked befor
   c.wf.RefreshTitleOverlays()
   assertEqual(label:GetText(),"<Debet>")
 end)
-case("Owned async publication rejects failed hiding and does not change protected or foreign labels",function()
+case("Owned async publication rejects failed blanking and does not change protected or foreign labels",function()
   local c,plate,watcher=titleFixture()
   c.wf.RefreshTitleOverlays()
   local label=plate.regions[1]
-  local originalHide=label.Hide
-  label.Hide=function() error("mock hide denied") end
+  local originalSetter=label.SetText
+  label.SetText=function(self,text) if text=="" then error("mock blank denied") end; originalSetter(self,text) end
   local callbacks={}
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
   assertEqual(#callbacks,0); assertEqual(label:GetText(),"<Untüte Meele>")
-  -- The old label may remain visible if the client refuses Hide. Never
-  -- write the raw new text, and retry once the owned label is writable.
-  label.Hide=originalHide
+  assert(not label:IsShown()) -- exceptional containment, not normal pending
+  label.SetText=originalSetter
   watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
-  assert(not label:IsShown()); assertEqual(label:GetText(),"")
+  assert(label:IsShown()); assertEqual(label:GetText(),"")
   table.remove(callbacks,1)()
   assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
 end)
@@ -2358,20 +2359,20 @@ case("Owned async queue overflow publishes only filtered results and drains all 
     watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED",p.unitToken)
   end
   assertEqual(#callbacks,1)
-  for i=1,128 do assertEqual(#plates["nameplate"..i].regions,0) end
+  for i=1,128 do assertEqual(plates["nameplate"..i].regions[1]:GetText(),""); assert(plates["nameplate"..i].regions[1]:IsShown()) end
   assertEqual(plates.nameplate129.regions[1]:GetText(),"<ott nameplate129>")
   local slices=0
   while #callbacks>0 do
     table.remove(callbacks,1)(); slices=slices+1; assert(slices<=128)
     for unit,p in pairs(plates) do
       for _,label in ipairs(p.regions) do
-        if label:IsShown() then assertEqual(label:GetText(),"<ott "..unit..">") end
+        if label:IsShown() and label:GetText()~="" then assertEqual(label:GetText(),"<ott "..unit..">") end
       end
     end
   end
   for _,p in pairs(plates) do assert(p.regions[1]:IsShown()) end
 end)
-case("Owned async title remains hidden on rule error and rejects revision change during calculation",function()
+case("Owned async title remains empty on rule error and rejects revision change during calculation",function()
   local c,plate,watcher=titleFixture()
   local callbacks={}
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
@@ -2381,7 +2382,7 @@ case("Owned async title remains hidden on rule error and rejects revision change
   rules[#rules].pattern="["
   c.wf.Reapply()
   while #callbacks>0 do table.remove(callbacks,1)() end
-  assertEqual(#plate.regions,0)
+  assertEqual(plate.regions[1]:GetText(),""); assert(plate.regions[1]:IsShown())
   local original=c.wf.Replace
   c.wf.Replace=function(text) c.wf.Replace=original; c.wf.Reapply(); return text end
   local value,_,status=c.wf.TitleFilterResult("Gott unique",true)
@@ -2392,7 +2393,7 @@ case("WF.TitleCommand switches owned title comparison mode and cancels pending p
   local callbacks={}
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
-  assertEqual(#plate.regions,0); assertEqual(#callbacks,1)
+  assertEqual(plate.regions[1]:GetText(),""); assert(plate.regions[1]:IsShown()); assertEqual(#callbacks,1)
   c.wf.TitleCommand("sync")
   assertEqual(WortfilterDB.asyncTitles,false)
   assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>"); assert(plate.regions[1]:IsShown())
@@ -2400,6 +2401,52 @@ case("WF.TitleCommand switches owned title comparison mode and cancels pending p
   c.wf.TitleCommand("async")
   assertEqual(WortfilterDB.asyncTitles,true)
   assert(plate.regions[1]:IsShown()); assertEqual(#callbacks,0)
+end)
+
+case("Empty-until-ready performs no Hide Show or alpha transition on a healthy visible title update",function()
+  local c,plate,watcher=titleFixture()
+  c.wf.RefreshTitleOverlays()
+  local label=plate.regions[1]
+  label.alpha=0.42
+  local hides,shows,writes=0,0,{}
+  local hide,show,set=label.Hide,label.Show,label.SetText
+  label.Hide=function(self) hides=hides+1; hide(self) end
+  label.Show=function(self) shows=shows+1; show(self) end
+  label.SetText=function(self,text) writes[#writes+1]=text; set(self,text) end
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(label:GetText(),""); assert(label:IsShown())
+  assertEqual(hides,0); assertEqual(shows,0); assertEqual(#writes,1)
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+  assertEqual(hides,0); assertEqual(shows,0); assertEqual(label.alpha,0.42)
+  assertEqual(#writes,2); assertEqual(writes[1],""); assertEqual(writes[2],"<Debet>")
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(#callbacks,0); assertEqual(#writes,2)
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1")
+  assertEqual(hides,1); assert(not label:IsShown())
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1")
+  assertEqual(shows,1); assert(label:IsShown()); assertEqual(#writes,2)
+end)
+case("Empty-until-ready first activation never writes raw text or hides for calculation",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local raw,empty,filtered,hides=0,0,0,0
+  local set,hide=c.fsMethods.SetText,c.fsMethods.Hide
+  c.fsMethods.SetText=function(self,text)
+    if text=="" then empty=empty+1 elseif text=="<Untüte Meele>" then filtered=filtered+1 else raw=raw+1 end
+    return set(self,text)
+  end
+  c.fsMethods.Hide=function(self) hides=hides+1; return hide(self) end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(empty,1); assertEqual(filtered,0); assertEqual(raw,0); assertEqual(hides,0)
+  assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"")
+  table.remove(callbacks,1)()
+  assertEqual(empty,1); assertEqual(filtered,1); assertEqual(raw,0); assertEqual(hides,0)
+  assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.
