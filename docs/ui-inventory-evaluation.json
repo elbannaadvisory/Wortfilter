@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "0.7.22",
-  "status": "broader_type_reuse_pending_ci",
+  "status": "runtime_type_reuse_verified_final_lifecycle_gate_pending",
   "baseline": {
     "version": "0.7.18",
     "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
@@ -19,7 +19,7 @@
     }
   },
   "architecture": {
-    "registry": "weak object identity, type only in full graph",
+    "registry": "Production: weak stable type identity in existing visibilitySeen; no additional graph. Test-only compact font index and full graph remain comparison candidates.",
     "hierarchy": "weak keys and weak parent values; weak child membership, observe/rebuild",
     "font_index": "weak keys; direct current text inspection",
     "visibility": "read actual live visibility, no cached approval",
@@ -92,13 +92,19 @@
     "No additional runtime code or hooks loaded by TOC.",
     "Identity model is test-only; no universal native GUID or lifecycle-event guarantee. Actual WoW event and budget integration remains unimplemented."
   ],
-  "previous_evidence": "docs/performance-evidence-0.7.21.json",
+  "previous_evidence": "docs/performance-evidence-0.7.22.json",
   "decision": {
     "preferred": "compact",
     "rejected_for_production": "full_graph",
     "reason": "0.7.19 both runtimes show similar direct scan speed for compact and graph, but substantially higher full graph heap/build cost. Static scans not enough for promotion.",
     "dynamic": "0.7.20 both runtimes pass dynamic parity; largest Lua5.1 workload total including build 417.449 ms vs 911.125 ms traversal. Full-pass peak remains high. Preserve current discovery cadence and synchronous surface paths; do not activate known-only scheduling without coverage evidence.",
-    "runtime_observation": "0.7.21 all gates passed; exact fewer type calls but PR large-workload CPU medians increased. Counts alone not evidence of speedup. Push evidence archived separately."
+    "runtime_observation": "0.7.22 both push/PR green; 0.7.20 paired full scan CPU reduced in all six workload/runtime combinations. Largest Lua5.1 953.830 ->816.512 ms; Lua5.4 693.841 ->571.831 ms. Zero repeat type queries on warm fixture, unchanged text and traversal counts.",
+    "selected_production": "Confirmed weak object type registry and reusable live access/visibility call bodies; preserve full traversal, current discovery cadence, synchronous visible paths, and shared scheduler.",
+    "not_selected": {
+      "full_graph": "High retained heap and construction cost; little scan advantage over compact index.",
+      "known_only_dirty_scheduler": "Prototype is faster on chosen synthetic cadence but cannot guarantee same unknown-native discovery latency and protected/detached coverage; no production adoption.",
+      "reason": "No production substitution of the current authoritative traversal until equivalent coverage and net benefit are demonstrated."
+    }
   },
   "dynamic_benchmark": {
     "script": "scripts/compare_inventory_dynamic.py",
@@ -166,5 +172,26 @@
       "unchanged CPU/peak/heap tripwires"
     ],
     "promotion": "Assess actual CPU medians in both runtimes. Broader known-only reconciliation remains test-only, because replacing discovery would delay unknown native detection."
+  },
+  "final_runtime_gate": {
+    "script": "scripts/compare_inventory_lifecycle.py",
+    "harness": "tests/inventory_lifecycle_runtime.lua",
+    "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "samples": 3,
+    "runtimes": [
+      "lua5.1",
+      "lua5.4"
+    ],
+    "includes": [
+      "cold classification",
+      "observed and native-like writes",
+      "new unknown objects each round",
+      "relocation",
+      "explicit detached scope",
+      "hidden and denied then recovery",
+      "full traversal",
+      "retained heap"
+    ],
+    "status": "pending_ci"
   }
 }

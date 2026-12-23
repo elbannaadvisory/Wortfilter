@@ -1,10 +1,10 @@
 # CP-011 / CP-015 – Client-Abnahme vor 0.8.0
 
-Status: **BLOCKED – echte WoW-Client-Messungen fehlen**. Technischer Testkandidat 0.7.18, Commit a156b368624756d1a9a93cf37dc771abe084694e. [Installierbares Actions-Artefakt](https://github.com/elbannaadvisory/Wortfilter/actions/runs/51212939842/artifacts/17612663422), [CI-Nachweise](performance-evidence-0.7.18.json), [vorbefüllter Client-Nachweis](client-acceptance-0.7.18.json). Eine erfolgreiche CI mit simulierten APIs ersetzt diese Abnahme nicht. Keine Änderung der Anzeigeoptionen durch dieses Arbeitspaket.
+Status: **BLOCKED – echte WoW-Client-Messungen fehlen**. Technischer Testkandidat 0.7.22, Commit a287ec59917caeb6e47f660fe807b70f4f38b991. [Installierbares Actions-Artefakt](https://github.com/elbannaadvisory/Wortfilter/actions/runs/51218533867/artifacts/17615412068), [CI-Nachweise](performance-evidence-0.7.22.json), [vorbefüllter Client-Nachweis](client-acceptance-0.7.22.json). Der direkte Inventarvergleich kann den zuvor bestätigten 0.7.18-Kandidaten als Referenz nutzen. Eine erfolgreiche CI mit simulierten APIs ersetzt diese Abnahme nicht. Keine Änderung der Anzeigeoptionen durch dieses Arbeitspaket.
 
 ## Kurzer erster Funktionstest (noch keine formelle Abnahme)
 
-- Spiel schließen, vorhandenen AddOns/Wortfilter-Ordner sichern und vollständig durch den inneren Wortfilter-Ordner des CI-ZIP ersetzen. WTF/SavedVariables nicht löschen. Version 0.7.18 im Spiel prüfen.
+- Spiel schließen, vorhandenen AddOns/Wortfilter-Ordner sichern und vollständig durch den inneren Wortfilter-Ordner des CI-ZIP ersetzen. WTF/SavedVariables nicht löschen. Version 0.7.22 im Spiel prüfen.
 - Vor der Messung einmal `/wf titles async` setzen. Bei normalen NPCs, Zielwechseln, Casts und neuen Fenstern prüfen: persönliche Regeln erhalten, keine ungefilterten neuen eigenen Titel, keine veralteten Titel nach Recycling, korrekte Position/Größe des leeren bzw. gefüllten Labels.
 - Bei auffälligen FPS oder Layoutproblemen dieselbe Situation mit `/wf titles sync` nachstellen; danach Async-Modus wiederherstellen. `/wf perf` und `/wf titles status` erst nach der Messung aufrufen.
 - Beobachtungen, Client-Build und ggf. Screenshots oder Video notieren. Dieser Kurztest ersetzt nicht die Messreihen unten.
@@ -18,6 +18,8 @@ Status: **BLOCKED – echte WoW-Client-Messungen fehlen**. Technischer Testkandi
 5. Konfiguration C: optionaler separater Anzeigeoptionen-Vergleich (Wortfilter aktiv; dokumentierte abweichende Nameplate-Optionen, nur über reguläre Client-Einstellungen außerhalb des Kampfes). Nicht mit dem AddOn-only-A/B vermischen. Die automatische Konfiguration kann Einstellungen beim Laden ändern, daher effektive Werte nach dem Laden prüfen. Keine Option dauerhaft übernehmen, wenn Untertitel-Ausblendung oder sichtbare Abdeckung beeinträchtigt werden. Nachher Ausgangsoptionen wiederherstellen.
 
 6. Konfiguration D: Wortfilter aktiv, `/wf titles sync`, exakt dieselben effektiven Nameplate-CVars, Regeln und Grafikoptionen wie B (B ausdrücklich `/wf titles async`). D/B separat alternierend messen; Modewechsel und Warm-up außerhalb der Messzeit. Die Unterschiede betreffen die eigenen Untertitel, nicht sämtliche fremden Textflächen. Anschließend den ursprünglichen Modus wiederherstellen. Für C die tatsächlich wirksamen Einstellungen prüfen; falls keine sinnvolle abweichende Einstellung vergleichbar ist, Grund dokumentieren und CP-011 offen lassen.
+
+7. Konfiguration E: optional 0.7.18 als direkte Inventar-Referenz zu B (0.7.22). Beide AddOns vollständig ersetzen bei geschlossenem Spiel; SavedVariables erhalten, gleiche Regeln und effektive CVars, identische Async-Einstellung und Messbedingungen. Beim Erstscan und wiederholten Öffnen/Schließen von UI-Fenstern, neuen Texten und verschobenen/wiederverwendeten Anzeigeobjekten auf Unterschiede achten. Kein Mischbetrieb beider Versionen.
 
 ## Szenarien
 
@@ -38,4 +40,4 @@ Die Abdeckung anhand realer Anzeige prüfen, insbesondere die bisherige Untertit
 - CP-015: grüne CI für den konkreten Release-Kandidaten, integritätsgeprüftes installierbares ZIP, dokumentierte SavedVariables-Kompatibilität, abgeschlossene CP-Abhängigkeiten und Nutzerabnahme der Client-Evidenz.
 - Ohne diese Evidenz bleibt die Zielversion 0.8.0 nicht freigegeben. Keine simulierten Messwerte als echte Spielmessung ausgeben.
 
-Die generische JSON-Vorlage und der für 0.7.18 vorbefüllte Kandidatennachweis enthalten bewusst keine Client-Messwerte. Nur CI-Metadaten sind bereits belegt. Für tatsächliche Evidenz die Kandidatendatei als separate Kopie ausfüllen, mit dem getesteten Commit und realen Nachweisen verbinden. Artefakt-Archiv-Digest und innerer Installations-ZIP-Digest getrennt erfassen. Der technische Kandidat ist keine Freigabe von 0.8.0.
+Die generische JSON-Vorlage und der für 0.7.22 vorbefüllte Kandidatennachweis enthalten bewusst keine Client-Messwerte. Nur CI-Metadaten sind bereits belegt. Für tatsächliche Evidenz die Kandidatendatei als separate Kopie ausfüllen, mit dem getesteten Commit und realen Nachweisen verbinden. Artefakt-Archiv-Digest und innerer Installations-ZIP-Digest getrennt erfassen. Der technische Kandidat ist keine Freigabe von 0.8.0.
