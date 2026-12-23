@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.26")
+  assertEqual(c.wf.VERSION,"0.7.27")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -961,7 +961,7 @@ case("Title overlay hides recycled units and cast overlays and never duplicates 
   assert(label:IsShown())
   assertEqual(#plate.regions,1)
 end)
-case("Title overlay skips forbidden plates protected combat and opaque tooltip data",function()
+case("Title overlay skips forbidden plates protected combat and uses loading for opaque tooltip data",function()
   local c,plate=titleFixture()
   plate.IsForbidden=function() return true end
   assertEqual(c.wf.RefreshTitleOverlays(),0)
@@ -974,7 +974,8 @@ case("Title overlay skips forbidden plates protected combat and opaque tooltip d
   _G.issecretvalue=function(value) return type(value)=="table" and value.opaque==true end
   C_TooltipInfo.GetUnit=function() return {opaque=true} end
   assertEqual(c.wf.RefreshTitleOverlays(),0)
-  assertEqual(#plate.regions,0)
+  assertEqual(#plate.regions,1)
+  assertEqual(plate.regions[1]:GetText(),"text loading"); assert(plate.regions[1]:IsShown())
 end)
 case("WF.TitleCommand supports diagnostics and optional retry after manual mode change",function()
   local c,plate,_,setMode,writes=titleFixture()
@@ -2377,7 +2378,7 @@ case("Owned async queue overflow publishes only filtered results and drains all 
   end
   for _,p in pairs(plates) do assert(p.regions[1]:IsShown()) end
 end)
-case("Owned async title remains empty on rule error and rejects revision change during calculation",function()
+case("Owned async title uses loading on rule error and rejects revision change during calculation",function()
   local c,plate,watcher=titleFixture()
   local callbacks={}
   _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
@@ -2387,7 +2388,7 @@ case("Owned async title remains empty on rule error and rejects revision change 
   rules[#rules].pattern="["
   c.wf.Reapply()
   while #callbacks>0 do table.remove(callbacks,1)() end
-  assertEqual(plate.regions[1]:GetText(),""); assert(plate.regions[1]:IsShown())
+  assertEqual(plate.regions[1]:GetText(),"text loading"); assert(plate.regions[1]:IsShown())
   local original=c.wf.Replace
   c.wf.Replace=function(text) c.wf.Replace=original; c.wf.Reapply(); return text end
   local value,_,status=c.wf.TitleFilterResult("Gott unique",true)
@@ -2907,7 +2908,7 @@ case("Owned title rejects nil readback for nonempty publication",function()
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
   assertEqual(#callbacks,1)
   table.remove(callbacks,1)()
-  assert(not plate.regions[1]:IsShown())
+  assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"text loading")
   c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"text-readback")
 end)
 case("Performance detail reports timed immediate traversal size without rescanning",function()
@@ -3121,6 +3122,85 @@ case("Peak root diagnostic records only bounded readable frame name at new peak"
   _G.debugprofilestop=function() clock=clock+20; return clock end
   font.value="Seele"; c.wf.FilterVisibleNow(root); assertEqual(font.value,"Meele")
   c.slash("perf detail"); assertContains(c.messages[#c.messages],"Peak-Wurzel: unavailable")
+end)
+
+case("Missing title source uses loading without fake filter jobs and recovers on name update",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local reads,writes,filters=0,0,0
+  local set=c.fsMethods.SetText
+  c.fsMethods.SetText=function(self,text) writes=writes+1; return set(self,text) end
+  local filter=c.wf.TitleFilterResult
+  c.wf.TitleFilterResult=function(...) filters=filters+1; return filter(...) end
+  C_TooltipInfo.GetUnit=function() reads=reads+1; return nil end
+  _G.GetTime=function() return 100 end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]
+  assertEqual(label:GetText(),"text loading"); assert(label:IsShown())
+  assertEqual(#callbacks,0); assertEqual(filters,0); assertEqual(reads,1)
+  local initialWrites=writes
+  for i=1,1000 do c.wf.RefreshTitleOverlays() end
+  assertEqual(writes,initialWrites); assertEqual(reads,1); assertEqual(filters,0)
+  assertEqual(#plate.regions,1); assertEqual(#callbacks,0)
+  c.wf.TitleCommand("diag"); assertContains(c.messages[#c.messages],"fehlende Quellen: 1")
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(#callbacks,1); assertEqual(label:GetText(),"")
+  table.remove(callbacks,1)(); assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+end)
+case("Missing title placeholders respect cast removal disabled and names-only lifecycle",function()
+  local c,plate,watcher,mode=titleFixture()
+  C_TooltipInfo.GetUnit=function() error("unavailable") end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]; assertEqual(label:GetText(),"text loading"); assert(label:IsShown())
+  _G.UnitCastingInfo=function() return "cast" end
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1"); assert(not label:IsShown())
+  c.wf.RefreshTitleOverlays(); assert(not label:IsShown())
+  _G.UnitCastingInfo=nil
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1"); assert(label:IsShown())
+  mode("1"); c.wf.RefreshTitleOverlays(); assert(not label:IsShown())
+  mode("0"); c.wf.RefreshTitleOverlays(); assert(label:IsShown())
+  c.wf.SetEnabled(false); assert(not label:IsShown())
+  c.wf.SetEnabled(true); assert(label:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  assert(not label:IsShown()); assertEqual(#plate.regions,1)
+end)
+case("Synchronous invalid or throwing title calculation uses loading without filtering the placeholder",function()
+  local c,plate,watcher=titleFixture()
+  WortfilterDB.asyncTitles=false
+  local old=c.wf.TitleFilterResult
+  c.wf.TitleFilterResult=function(text) assert(text~="text loading"); return nil,nil,"error" end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]; assertEqual(label:GetText(),"text loading"); assert(label:IsShown())
+  c.wf.TitleFilterResult=function() error("calculation unavailable") end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(label:GetText(),"text loading"); assertEqual(#plate.regions,1)
+  c.wf.TitleFilterResult=old
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(label:GetText(),"<Untüte Meele>")
+end)
+case("Failed final setter replaces result with loading but never writes to a lost-access label",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  local set=c.fsMethods.SetText
+  c.fsMethods.SetText=function(self,text)
+    if text=="<Untüte Meele>" then error("publication refused") end
+    return set(self,text)
+  end
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#callbacks,1); table.remove(callbacks,1)()
+  local label=plate.regions[1]; assert(label:IsShown()); assertEqual(label:GetText(),"text loading")
+  local attempted=0
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  c.fsMethods.SetText=function(self,text)
+    if text=="<Debet>" then self.IsForbidden=function() return true end; error("access lost") end
+    if text=="text loading" then attempted=attempted+1 end
+    return set(self,text)
+  end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  table.remove(callbacks,1)(); assertEqual(attempted,0)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

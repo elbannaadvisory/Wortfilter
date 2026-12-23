@@ -25,7 +25,7 @@ local asyncSteps,asyncPriority,asyncOverflow=0,0,0
 -- Fixed diagnostic categories only; no raw client error, text or unit data.
 local labelFailures,renderExceptions=0,0
 local lastLabelFailure="none"
-local loadingRecoveries=0
+local loadingRecoveries,loadingDisplays,missingSources=0,0,0
 local LOADING_TEXT="text loading"
 local function labelFailure(reason)
     labelFailures=labelFailures+1
@@ -377,8 +377,64 @@ local function cachedTitle(plate,unit)
     end
     titleQueries=titleQueries+1
     local title=WF.ReadUnitTitle(unit)
+    if not title then missingSources=missingSources+1 end
     titleCache[plate]={unit=unit,guid=guid,title=title,expires=(now or 0)+(title and 30 or 2)}
     return title
+end
+
+-- Error-only producer: never interpret missing/secret source text as a
+-- title. Validate the current binding before writing a fixed literal.
+-- No retry timer, synthetic filter job, or placeholder in the result cache.
+local function drawLoading(plate,unit,source)
+    if not source or titleCache[plate]~=source or source.unit~=unit
+        or not enabled() or retired[unit] or not getDrawAllowed(false)
+        or not allowed(plate) or isCasting(unit) then return false end
+    if WF.NameplateUnit(plate)~=unit then return false end
+    if source.guid and type(UnitGUID)=="function" then
+        local guid=UnitGUID(unit)
+        if not readable(guid) or guid~=source.guid then return false end
+    end
+    if titleCache[plate]~=source or not enabled() or retired[unit] then return false end
+    local state=ensureLabel(plate)
+    if not state then return false end
+    local label=state.label
+    local ok,same=pcall(function()
+        local value=label:GetText()
+        return ordinary(value) and value==LOADING_TEXT
+    end)
+    if not ok or not same then
+        if not initializeText(label,LOADING_TEXT) then return labelFailure("loading-readback") end
+    end
+    state.text=LOADING_TEXT
+    if titleCache[plate]~=source or not enabled() or retired[unit] then return false end
+    return activate(state,plate,unit)
+end
+
+local function showLoading(plate,unit,source)
+    local ok,shown=pcall(drawLoading,plate,unit,source)
+    if ok and shown==true then
+        loadingDisplays=loadingDisplays+1
+        return true
+    end
+    if not ok then labelFailure("loading-exception") end
+    return false
+end
+
+local function filterResult(title,calculate)
+    local ok,filtered,revision,status=pcall(WF.TitleFilterResult,title,calculate)
+    if not ok then return nil,nil,"error" end
+    return filtered,revision,status
+end
+
+local function drawResult(plate,unit,text,source)
+    local ok,shown=pcall(draw,plate,unit,text)
+    if ok and shown==true then return true end
+    if not ok then renderExceptions=renderExceptions+1 end
+    -- If setup failed, ensureLabel already attempted loading. Do not retry
+    -- both initial representations in the same event. A later event can.
+    local state=overlays[plate]
+    if state and state.initialized and showLoading(plate,unit,source) then return "loading" end
+    return false
 end
 
 -- Deferred jobs retain only readable title data and an exact source identity.
@@ -415,7 +471,7 @@ local function validJob(job,plate)
 end
 local function publishJob(job,plate)
     if not validJob(job,plate) then return false end
-    local filtered,revision,status=WF.TitleFilterResult(job.title,true)
+    local filtered,revision,status=filterResult(job.title,true)
     if not validJob(job,plate) then return false end
     local current,resolved=WF.ResolveNameplate(job.unit,true)
     if not resolved or current~=plate or pendingByPlate[plate]~=job
@@ -428,10 +484,10 @@ local function publishJob(job,plate)
     -- is still a publication veto.
     if pendingByPlate[plate]~=job or titleCache[plate]~=job.source then return false end
     if status~="ready" or revision~=job.revision or not readable(filtered) then
-        if prepareEmpty(plate,job.unit) then return "empty" end
+        if showLoading(plate,job.unit,job.source) then return "loading" end
         return false
     end
-    return draw(plate,job.unit,filtered)
+    return drawResult(plate,job.unit,filtered,job.source)
 end
 local function abortPending()
     for plate in pairs(pendingByPlate) do cancel(plate) end
@@ -458,7 +514,7 @@ local function titleWorkStep()
         if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
         pendingCount=pendingCount-1
         if ok and shown==true then asyncPublished=asyncPublished+1
-        elseif ok and shown=="empty" then asyncErrors=asyncErrors+1
+        elseif ok and shown=="loading" then asyncErrors=asyncErrors+1
         else
             if not ok then renderExceptions=renderExceptions+1 end
             asyncErrors=asyncErrors+1; hide(plate)
@@ -482,7 +538,14 @@ local function deferTitle(plate,unit,title,revision)
     local ok,empty=pcall(prepareEmpty,plate,unit)
     if not ok or not empty then
         if not ok then labelFailure("prepare-exception") end
-        asyncErrors=asyncErrors+1; hide(plate); return true
+        local state=overlays[plate]
+        if state and state.initialized and showLoading(plate,unit,source) then
+            -- A later blank write can fail even after successful setup.
+            -- Reuse the verified pending representation for this label.
+            state.pendingText=LOADING_TEXT
+        else
+            asyncErrors=asyncErrors+1; hide(plate); return true
+        end
     end
     local job={plate=plate,unit=unit,title=title,revision=revision,source=source}
     pendingByPlate[plate],pendingByUnit[unit]=job,plate
@@ -508,22 +571,32 @@ local function render(plate, drawAllowed, unitHint)
     -- cannot be drawn. Full diagnostics still count discoverable titles.
     if unitHint and (not drawAllowed or isCasting(unit)) then hide(plate); return end
     local title = cachedTitle(plate,unit)
-    if not title then hide(plate); return end
+    local source=titleCache[plate]
+    if not title then
+        cancel(plate)
+        -- Nil is ambiguous: unavailable, invalid, or genuinely no subtitle.
+        -- User policy: show loading on each eligible owned plate in all
+        -- these cases, without treating it as a valid or queued title.
+        if not drawAllowed or not showLoading(plate,unit,source) then hide(plate) end
+        return
+    end
     lastStats.titles = lastStats.titles + 1
     if not unitHint and (not drawAllowed or isCasting(unit)) then hide(plate); return end
     local deferred=canDefer()
-    local filtered,revision,status=WF.TitleFilterResult(title,not deferred)
+    local filtered,revision,status=filterResult(title,not deferred)
     if status=="miss" and deferred then
         if deferTitle(plate,unit,title,revision) then return end
         asyncFallback=asyncFallback+1
-        filtered,revision,status=WF.TitleFilterResult(title,true)
+        filtered,revision,status=filterResult(title,true)
     end
     cancel(plate)
     if status~="ready" or not readable(filtered) then
-        if not prepareEmpty(plate,unit) then hide(plate) end
+        if not showLoading(plate,unit,source) then hide(plate) end
         return
     end
-    if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 else hide(plate) end
+    local shown=drawResult(plate,unit,filtered,source)
+    if shown==true then lastStats.shown = lastStats.shown + 1
+    elseif shown~="loading" then hide(plate) end
 end
 
 function WF.RefreshTitleOverlays()
@@ -603,7 +676,8 @@ function WF.TitleCommand(arg)
     if arg=="diag" then
         WF.Echo("Titel-Diagnose: Label-Fehler: "..labelFailures.."; letzte Phase: "..lastLabelFailure
             .."; Loading-Fallbacks: "..loadingRecoveries.."; Render-Ausnahmen: "..renderExceptions.."; Async-Fehler: "..asyncErrors
-            .."; offen: "..pendingCount.."; eingereiht: "..asyncQueued.."; freigegeben: "..asyncPublished)
+            .."; offen: "..pendingCount.."; eingereiht: "..asyncQueued.."; freigegeben: "..asyncPublished
+            .."; fehlende Quellen: "..missingSources.."; Loading-Anzeigen: "..loadingDisplays)
         return
     end
     if arg == "on" or arg == "off" then

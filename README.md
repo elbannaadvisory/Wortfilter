@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.26 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; erste Client-Beobachtungen zu 0.7.22 liegen vor; kontrollierte Client-Abnahme von 0.7.26 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.27 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; erste Client-Beobachtungen zu 0.7.22 liegen vor; kontrollierte Client-Abnahme von 0.7.27 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -143,6 +143,10 @@ Version 0.7.9 bearbeitet CP-016 weiter: 0.7.8 reduzierte die Musteraufrufe, best
 
 Version 0.7.10 bearbeitet CP-016 anhand der [Rohmessungen und Stufenprofile von 0.7.9](docs/performance-evidence-0.7.9.json). Die instrumentierten Zeiten legen den Schwerpunkt auf die Aufnahme vollständiger Textergebnisse. Bei Kapazitätsdruck wird ein kurzer ASCII-Text mit exakt bekanntem Standard-Regelplan zunächst nur in einem begrenzten, schlüsselbasierten Aufnahmeverlauf vermerkt. Erst die Wiederholung im Verlauf führt zur üblichen LRU-Aufnahme. Der Text wird bei jedem Miss vollständig und synchron übersetzt; keine Filterausnahme. Unbekannte Muster, abweichende Ersetzungen, Nicht-ASCII und lange Schlüssel behalten den bisherigen LRU-Aufnahmepfad. Der Verlauf hält höchstens zwei Generationen mit je 128 Schlüsseln und 8 KiB Schlüsselnutzlast; beide werden bei Regelrevision verworfen. Einmaltexte können vorhandene Ergebnisse nicht durch fortgesetzte Verdrängung belasten. Dies ist eine bewusste Änderung der Cache-Aufnahmepolitik bei Kapazitätsdruck, keine Änderung der LRU-Verdrängung selbst. Zusätzliche Tests prüfen Aufnahme, Generationengrenzen, Revisionen und den unveränderten allgemeinen LRU; ein weiterer CI-Lastfall prüft den Wechsel der wiederkehrenden Arbeitsmenge. Keine Änderung der bestehenden Ressourcen-Gates; tatsächliche Verbesserung bleibt bis zur CI offen.
 
+## Allgemeiner Titel-Loading-Fallback ab 0.7.27
+
+[0.7.26 CI-Nachweis](docs/ci-evidence-0.7.26.json): beide Workflows vollständig grün. Eigene zugängliche Titel zeigen bei nil/ungültiger Quelle (einschließlich nicht eindeutig vorhandener Untertitel), fehlgeschlagener Berechnung oder fehlgeschlagener Ergebnisanzeige den verifizierten festen Text `text loading`, sofern aktuelle Bindung und Zugriffsrechte dies erlauben. Normale Pending-Texte bleiben leer; keine synthetischen Titelaufträge, keine Placeholder-Cache-Einträge oder neuen Timer. Fehlende Quellen und Loading-Anzeigen in `/wf titles diag`. Vier neue Regressionen, bestehende Tests an die ausdrücklich geänderte Anzeigeanforderung angepasst. 1000 wiederholte Prüfungen derselben fehlenden Quelle ohne zusätzliche Textwrites, Tooltip-Abfragen oder Filteraufträge im Test. Zusätzliche Labels bisher titelloser NPCs können CPU/Heap/Renderkosten erhöhen; bestehende Gates bleiben, reale Messung ausstehend. Kein Überschreiben unzugänglicher/fremder Objekte und keine Garantie gegen alle Clientfehler.
+
 ## Client-B02 und abgesicherte Sichtbarkeit ab 0.7.26
 
 [0.7.25 CI-Nachweis](docs/ci-evidence-0.7.25.json) vollständig grün. [Client-B02](docs/client-observation-0.7.25-B02.json): 53,25 ms Sofort-Peak aus Show, 2815 Objekte, eine Wurzel, 3067 direkte FontShows, ein Sofortfehler, drei Scanfehler, letzte Klasse secret. Keine Titeljobs ausgeführt; keine kontrollierte FPS-Messung. IsVisible-Rückgabe und Vergleich innerhalb pcall, nicht lesbare Sichtbarkeit fail-closed mit eigenem Zähler. Lokaler Name der einzelnen Peak-Wurzel nur bei neuem Peak, bounded/readable, keine Objektretention und keine Ausgabe fremder Texte. Drei weitere Tests. Keine Änderung der Traversierung, Timer oder Regelengine; alle Gates bleiben. Zusätzliche native Wertprüfungen müssen im Client gemessen werden. Kein bestätigter Root-Cause oder FPS-Gewinn.
@@ -268,7 +272,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 188 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 192 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

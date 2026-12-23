@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.27 – Allgemeiner neutraler Titel-Fallback (CP-007, CP-012, CP-016, CP-017, CP-021, CP-022, CP-024, CP-025, CP-011, CP-015)
+
+- 0.7.26 beide CI-Workflows grün. Fester `text loading`-Platzhalter bei fehlender/ungültiger Quelle sowie aktuellen Berechnungs-/Publikationsfehlern eigener zugänglicher Titel. Auch unklar titellose NPCs können den Platzhalter zeigen.
+- Keine synthetische Filterung/Cache-Einträge, keine neuen Timer, gleiche Label-Referenz und aktuelle Schutz-/Lifecycle-Prüfungen. Vier neue Tests inklusive wiederholter fehlender Quelle; bestehende Performance-Gates unverändert. Tatsächlicher Zusatzaufwand im Client und CI ausstehend.
+
 ## 0.7.26 – Client-B02 und robuste Sichtbarkeitsprüfung (CP-007, CP-011, CP-012, CP-015, CP-016, CP-024)
 
 - 0.7.25 CI grün; vorläufige Client-Diagnose maschinenlesbar gesichert. Keine kontrollierte FPS-Messung.
