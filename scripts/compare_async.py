@@ -12,9 +12,9 @@ FIELDS = ["titles", "shown_initially", "raw_publications", "callbacks", "plate_l
           "total_cpu_ms", "mean_hidden_callback_ticks", "max_hidden_callback_ticks", "retained_heap_kib",
           "empty_initially", "show_calls", "hide_calls", "text_writes", "empty_writes"]
 
-def run(lua, mode, scenario):
+def run(lua, mode, scenario, checkout=ROOT):
     result = subprocess.run([lua, "tests/async_performance.lua", mode, scenario],
-                            cwd=ROOT, capture_output=True, text=True, timeout=90, check=True)
+                            cwd=checkout, capture_output=True, text=True, timeout=90, check=True)
     lines = [line for line in result.stdout.splitlines() if line.startswith("ASYNC\t")]
     assert len(lines) == 1, result.stdout
     _, actual_mode, actual_scenario, *values = lines[0].split("\t")

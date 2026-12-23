@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.18 – Engine-Auswahl, Runtime-Abhängigkeiten und direkter Versionsvergleich (CP-029, CP-030, CP-031, CP-032, CP-033)
+
+- 0.7.17 vollständig CI-grün; Engine-Mediane, Baseline-/Async-Nachweise und Artefakt-IDs archiviert. Bestehende Hybrid-Engine ausgewählt, keine externe Bibliothek und keine produktive Engine-Änderung.
+- Runtime-Manifest-/Loader-Gate und maschinenlesbarer Abhängigkeitsaudit. Keine Lizenzfreigabe für abgelehnte externe Kandidaten.
+- 100-Regeln-Paritätstest und zusätzlicher gepaarter 25-Lastfall-Vergleich gegen erfolgreichen 0.7.17-Commit, mit unveränderten bisherigen Gates. Neue CI und Client-Abnahme ausstehend.
+
 ## 0.7.17 – DFA, native Tabellenersetzung und vergleichbare Cache-Varianten (CP-029, CP-030, CP-031; Nachweise CP-021, CP-024, CP-025, CP-026, CP-027, CP-028)
 
 - 0.7.16 vollständig CI-grün; Baseline-/Async-Berichte und Engine-Mediane archiviert. Produktive Engine beibehalten, Trie/Aho nicht ausgewählt.

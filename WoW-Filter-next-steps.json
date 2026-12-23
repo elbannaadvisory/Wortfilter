@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.17",
+  "current_version": "0.7.18",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -628,7 +628,7 @@
         "ci": "not_run",
         "client": "not_run"
       },
-      "blocker": "Client measurements and acceptance, async CI repair and engine selection/parity CP-026 through CP-033 outstanding.",
+      "blocker": "Final engine CI CP-031/032/033 and actual client measurements and acceptance CP-011 remain outstanding.",
       "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
     },
     {
@@ -1133,14 +1133,21 @@
         "docs/pattern-engine-evaluation.json",
         ".github/workflows/smoke.yml",
         "README.md",
-        "docs/performance-evidence-0.7.16.json"
+        "docs/performance-evidence-0.7.16.json",
+        "docs/performance-evidence-0.7.17.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+        "runs": [
+          51212029893,
+          51212037015
+        ],
+        "evidence": "docs/performance-evidence-0.7.17.json"
       },
-      "implementation_note": "Bounded finite mandatory-substring DFA prototype using precomputed failure transitions, cap 32768 cells and Aho fallback; actual substitutions native. General NFA/regex evaluation not implemented or imported; evaluate only if evidence warrants. Test-only."
+      "implementation_note": "Bounded finite mandatory-substring DFA prototype using precomputed failure transitions, cap 32768 cells and Aho fallback; actual substitutions native. General NFA/regex evaluation not implemented or imported; evaluate only if evidence warrants. Test-only. 0.7.17 both runtimes pass candidate output parity; bounded DFA not selected. No general NFA/regex engine imported."
     },
     {
       "id": "CP-030",
@@ -1162,14 +1169,21 @@
         "docs/pattern-engine-evaluation.json",
         ".github/workflows/smoke.yml",
         "README.md",
-        "docs/performance-evidence-0.7.16.json"
+        "docs/performance-evidence-0.7.16.json",
+        "docs/performance-evidence-0.7.17.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+        "runs": [
+          51212029893,
+          51212037015
+        ],
+        "evidence": "docs/performance-evidence-0.7.17.json"
       },
-      "implementation_note": "Finite per-rule native gsub replacement table, no captures or percent expansions, max256 exact spellings; fallback to original replacement for all unsupported rules. Exhaustive 256 case variants plus chaining and overlaps tested in CI. Same-cache candidate added, no production activation."
+      "implementation_note": "Finite per-rule native gsub replacement table, no captures or percent expansions, max256 exact spellings; fallback to original replacement for all unsupported rules. Exhaustive 256 case variants plus chaining and overlaps tested in CI. Same-cache candidate added, no production activation. 0.7.17 both runtimes pass parity; native table not selected, including equal-cache results. Additional retained heap and native calls without robust CPU advantage."
     },
     {
       "id": "CP-031",
@@ -1195,14 +1209,19 @@
         "scripts/compare_engines.py",
         "docs/pattern-engine-evaluation.json",
         ".github/workflows/smoke.yml",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Initial decision retain deployed engine; same-cache candidate benchmarks pending. Prototype guard and table injected only in CI using debug upvalue; no production runtime switch."
+      "implementation_note": "Final selection retain deployed production hybrid engine: all cold and mixed medians favor it in both runtimes; occasional hot candidate wins insufficient. No runtime engine switch. Evidence and machine-readable selection archived."
     },
     {
       "id": "CP-032",
@@ -1221,14 +1240,19 @@
         "scripts/compare_engines.py",
         "docs/pattern-engine-evaluation.json",
         ".github/workflows/smoke.yml",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+      "implementation_note": "No external candidate selected/imported; runtime manifest allowlist and external-loader guard. No upstream license approval asserted, no repository license added without authorization. Public repository and absent license file documented; actual client compatibility separate."
     },
     {
       "id": "CP-033",
@@ -1249,23 +1273,28 @@
         "scripts/compare_engines.py",
         "docs/pattern-engine-evaluation.json",
         ".github/workflows/smoke.yml",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua"
       ],
-      "status": "planned",
+      "status": "implemented",
       "verification": {
-        "ci": "not_run",
+        "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version."
     }
   ],
   "progress": {
-    "implemented": 28,
-    "verified": 26,
+    "implemented": 31,
+    "verified": 28,
     "total": 33,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 156
+    "regression_cases": 157
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1406,25 +1435,24 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
-      "CP-029",
-      "CP-030",
       "CP-031",
       "CP-032",
       "CP-033"
     ],
     "pending_ci": [
-      "CP-029",
-      "CP-030"
+      "CP-031",
+      "CP-032",
+      "CP-033"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+      "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
       "runs": [
-        51210916968,
-        51210926612
+        51212029893,
+        51212037015
       ],
-      "evidence": "docs/performance-evidence-0.7.16.json"
+      "evidence": "docs/performance-evidence-0.7.17.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",

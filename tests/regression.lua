@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.17")
+  assertEqual(c.wf.VERSION,"0.7.18")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2509,6 +2509,64 @@ case("Deferred publication vetoes GUID replacement during calculation even on th
   table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),"")
   assert(not plate.regions[1]:IsShown())
+end)
+
+case("Production engine preserves 100-rule sequential parity across revisions and failed computations",function()
+  local seed=setup({ui=false})
+  local rules=seed.wf.CopyRules(seed.wf.DEFAULT_RULES)
+  local catalog={}
+  for _,r in ipairs(rules) do catalog["pattern:"..r.pattern]=true end
+  local extra={
+    {pattern="alpha",replacement="beta",usePattern=false},
+    {pattern="beta",replacement="Gott",usePattern=false},
+    {pattern="(Gott)",replacement="%1!",usePattern=true},
+    {pattern="(%d+)",replacement="[%1]",usePattern=true},
+    {pattern="%b()",replacement="B",usePattern=true},
+    {pattern="%f[%a]npc%f[%A]",replacement="unit",usePattern=true},
+    {pattern="a+b",replacement="L",usePattern=false},
+    {pattern="Gott",replacement="disabled",usePattern=false,enabled=false}
+  }
+  for _,r in ipairs(extra) do rules[#rules+1]=r end
+  while #rules<99 do
+    local i=#rules+1
+    rules[i]={pattern="keyword"..i,replacement="value"..i,usePattern=false,enabled=i%7~=0}
+  end
+  rules[100]={pattern="[",replacement="broken",usePattern=true}
+  local c=setup({ui=false,saved={enabled=true,rules=rules,standardCatalog=catalog}})
+  assertEqual(#c.wf.GetRules(),100)
+  local function reference(input)
+    for _,r in ipairs(c.wf.GetRules()) do
+      if r.enabled~=false then
+        local p=r.usePattern==false and (r.pattern:gsub("(%W)","%%%1")) or r.pattern
+        local ok,out=pcall(string.gsub,input,p,r.replacement)
+        if ok then input=out end
+      end
+    end
+    return input
+  end
+  local inputs={"alpha beta","Gott Göttin GÖTT Soul","npc npc2 (a(b))","a+b 123",
+    "keyword31 keyword42 keyword99","Gott\0Soul","Heilig HEILIG Holy HOLINESS","unchanged"}
+  for i=1,128 do inputs[#inputs+1]=inputs[(i-1)%8+1].." / "..i end
+  local function verify()
+    for repeatIndex=1,2 do
+      for _,input in ipairs(inputs) do assertEqual(c.wf.Replace(input),reference(input)) end
+    end
+  end
+  verify()
+  local value,_,status=c.wf.TitleFilterResult("alpha beta",false)
+  assertEqual(value,nil); assertEqual(status,"miss")
+  value,_,status=c.wf.TitleFilterResult("alpha beta",true)
+  assertEqual(value,nil); assertEqual(status,"error")
+  assert(c.wf.UpdateRule(100,{pattern="never-match",replacement="fixed",usePattern=false}))
+  verify()
+  value,_,status=c.wf.TitleFilterResult("alpha beta",false)
+  assertEqual(status,"ready"); assertEqual(value,reference("alpha beta"))
+  assert(c.wf.MoveRule(20,-1))
+  verify()
+  assert(c.wf.UpdateRule(19,{pattern="beta",replacement="Soul",usePattern=false}))
+  verify()
+  c.wf.SetEnabled(false); assertEqual(c.wf.Replace("alpha beta"),"alpha beta")
+  c.wf.SetEnabled(true); verify()
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

@@ -13,9 +13,9 @@ MODES = UNCACHED + CACHED
 FIELDS = ("inputs", "native_gsub_calls", "dispatch_scans", "setup_ms", "cpu_ms",
           "compiled_heap_kib", "heap_delta_kib", "retained_heap_kib")
 
-def run(lua, mode, n, workload):
+def run(lua, mode, n, workload, checkout=ROOT):
     p = subprocess.run([lua, "tests/engine_performance.lua", mode, str(n), workload],
-                       cwd=ROOT, capture_output=True, text=True, timeout=90, check=True)
+                       cwd=checkout, capture_output=True, text=True, timeout=90, check=True)
     lines = [line for line in p.stdout.splitlines() if line.startswith("ENGINE\t")]
     assert len(lines) == 1, p.stdout
     _, m, count, w, *values = lines[0].split("\t")

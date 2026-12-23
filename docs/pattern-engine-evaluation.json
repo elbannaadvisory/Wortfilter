@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "0.7.17",
-  "status": "diagnostic_only",
+  "version": "0.7.18",
+  "status": "selection_complete_pending_final_ci",
   "policy": {
     "production_engine": "unchanged",
     "promotion": "Only after output parity, representative paired CPU and heap tests on both supported runtimes, and no existing gate regression. No new native binary or runtime dependency.",
@@ -31,16 +31,16 @@
     {
       "id": "deployed",
       "mechanism": "existing result/word cache, prefix and fallback engine",
-      "status": "benchmark"
+      "status": "selected_existing"
     },
     {
       "id": "dfa_nfa",
-      "status": "bounded_dfa_prototype_test_only",
+      "status": "measured_not_selected",
       "restriction": "DFA for mandatory-substring dispatch only, <=32768 transition cells, fallback Aho; full NFA/regex replacement not adopted because native semantics remain authoritative."
     },
     {
       "id": "native_gsub_table",
-      "status": "finite_table_prototype_test_only",
+      "status": "measured_not_selected",
       "restriction": "Only exact equivalence with sequential replacement"
     },
     {
@@ -56,12 +56,12 @@
     {
       "id": "cached_native_guard",
       "mechanism": "CI-only sequential upvalue injection in same deployed cache pipeline",
-      "status": "benchmark"
+      "status": "measured_not_selected"
     },
     {
       "id": "cached_native_table",
       "mechanism": "CI-only finite table candidate in same deployed cache pipeline",
-      "status": "benchmark"
+      "status": "measured_not_selected"
     }
   ],
   "workloads": {
@@ -107,9 +107,13 @@
     "Case-fold guard only recognized fixed ASCII grammar; other patterns unconditional native evaluation. Every intermediate changed output is re-indexed.",
     "Same-cache variants still include prototype counters and setup; no production activation. General NFA/regex semantics not implemented; unknown rules remain native."
   ],
-  "previous_evidence": "docs/performance-evidence-0.7.16.json",
+  "previous_evidence": "docs/performance-evidence-0.7.17.json",
   "decision": {
     "status": "retain_current_production_engine",
-    "reason": "Deployed cached engine fastest in all 18 measured runtime/workload combinations. Native guard fastest uncached in all 18. Trie and Aho slower; do not activate. Same-cache comparison needed before choosing new path."
+    "selected": "deployed",
+    "reason": "0.7.17 current engine fastest across all six cold scenarios in both runtimes and all mixed scenarios; occasional hot candidate wins do not establish robust advantage. Cached table adds heap/native calls. DFA/trie/Aho not competitive with native guard. No external runtime engine chosen.",
+    "evidence": "docs/performance-evidence-0.7.17.json",
+    "dependency_audit": "docs/runtime-dependency-audit.json",
+    "final_comparison": "scripts/compare_recent.py"
   }
 }
