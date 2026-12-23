@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.11 – Kontrollierte asynchrone Titelanzeige (CP-016, CP-017, CP-018, CP-021, CP-023; Roadmap CP-019/020/022/024/025)
+
+- 0.7.10 beide CI-Läufe vollständig grün; vollständige Vergleichsberichte archiviert.
+- Owned-title-only: sofortiger validierter Cachetreffer oder unsichtbare, begrenzte kooperative Queue. Quelle, Unit, Revision und Schutzstatus vor Freigabe prüfen; Lifecycle-Abbruch und synchroner gefilterter Fallback.
+- Fehlerhafte Filterberechnungen nicht als validierte Cacheergebnisse speichern. Fremde UI und native Renderer nicht verändern. Erste Mock-Tests; gemeinsame Framebudgets, weitere Oberflächen und echte Spielabnahme offen.
+
 ## 0.7.10 – Druckabhängige Cache-Aufnahme (CP-016, CP-004, CP-014)
 
 - 0.7.9: drei CPU-Gates weiterhin rot, Funktions-/Aufrufzahl-/Heap-Gates grün. Unveränderte Rohberichte mit Stufenprofilen gesichert.

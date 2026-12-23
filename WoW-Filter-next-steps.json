@@ -11,12 +11,12 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.10",
+  "current_version": "0.7.11",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
     "visibility": "All accessible displayed text, no fixed distance or content exclusion",
-    "timing": "Synchronous for supported visibility-critical paths; no intentional timer delay; fallback is not a pre-render guarantee",
+    "timing": "No intentional publication of unfiltered text. Owned controllable surfaces may defer calculation while hidden, then publish only validated current results. Other accessible surfaces retain synchronous filtering; native/secure renderer pre-render guarantee remains unavailable.",
     "compatibility": "Keep all personal rules, order, enabled state, 18 defaults, confirmed subtitle suppression and supported nameplate options; no forced distance increase",
     "security": "No protected/native renderer bypass, no client modification; respect inaccessible values",
     "performance": "Reduce duplicate work without semantic change; distinguish measured values from targets"
@@ -102,6 +102,33 @@
         "CP-016"
       ],
       "description": "Address CPU/heap regressions observed despite successful deterministic call gates"
+    },
+    {
+      "id": "async-foundation",
+      "checkpoints": [
+        "CP-017",
+        "CP-018",
+        "CP-021",
+        "CP-023"
+      ],
+      "description": "async-foundation"
+    },
+    {
+      "id": "async-expansion",
+      "checkpoints": [
+        "CP-019",
+        "CP-020",
+        "CP-022"
+      ],
+      "description": "async-expansion"
+    },
+    {
+      "id": "async-verification",
+      "checkpoints": [
+        "CP-024",
+        "CP-025"
+      ],
+      "description": "async-verification"
     }
   ],
   "checkpoints": [
@@ -560,7 +587,8 @@
       "depends_on": [
         "CP-011",
         "CP-014",
-        "CP-016"
+        "CP-016",
+        "CP-025"
       ],
       "acceptance": [
         "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
@@ -579,7 +607,7 @@
         "ci": "not_run",
         "client": "not_run"
       },
-      "blocker": "Actual WoW client measurements, user acceptance and CP-016 resource gate evidence unavailable.",
+      "blocker": "Client measurements and async CP-017 through CP-025 acceptance remain outstanding.",
       "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
     },
     {
@@ -611,11 +639,12 @@
         "docs/performance-evidence-0.7.7.json",
         "tests/performance.lua",
         "docs/performance-evidence-0.7.8.json",
-        "docs/performance-evidence-0.7.9.json"
+        "docs/performance-evidence-0.7.9.json",
+        "docs/performance-evidence-0.7.10.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
         "previous_failed_commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
         "previous_failed_runs": [
@@ -623,18 +652,258 @@
           51201789434
         ],
         "previous_failure": "cache_churn_cpu, cache_working_set_cpu, text_reuse_cpu in both Lua versions; all deterministic and retained-heap gates passed; stage profiles identify rememberResult as the leading inclusive measured cost",
-        "prior_observation": "docs/performance-evidence-0.7.9.json"
+        "prior_observation": "docs/performance-evidence-0.7.9.json",
+        "commit": "c132b9814c2965c7c0328d8e2337877e9dc93e91",
+        "runs": [
+          51202416291,
+          51202424918
+        ],
+        "evidence": "docs/performance-evidence-0.7.10.json"
       },
       "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates."
+    },
+    {
+      "id": "CP-017",
+      "package_id": "async-foundation",
+      "title": "Fail-closed owned-display state and release gate",
+      "findings": [
+        "PERF-01",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-016"
+      ],
+      "acceptance": [
+        "Owned title never receives raw pending text; current validated result only; cache hits immediate; errors remain hidden."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-018",
+      "package_id": "async-foundation",
+      "title": "Cooperative asynchronous owned-title queue",
+      "findings": [
+        "PERF-02",
+        "PERF-06"
+      ],
+      "depends_on": [
+        "CP-017"
+      ],
+      "acceptance": [
+        "Bounded queue, synchronous filtered fallback when scheduler unavailable or full; no idle polling. Initial scope owned title overlays."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-019",
+      "package_id": "async-expansion",
+      "title": "Shared adaptive frame budget across async work",
+      "findings": [
+        "PERF-02",
+        "PERF-09"
+      ],
+      "depends_on": [
+        "CP-018",
+        "CP-012"
+      ],
+      "acceptance": [
+        "Coordinate with fallback scheduler; prove total per-frame work and latency, including combat. Nonpreemptible Lua calls documented."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-020",
+      "package_id": "async-expansion",
+      "title": "Visibility prioritization and backpressure",
+      "findings": [
+        "PERF-02",
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-019"
+      ],
+      "acceptance": [
+        "Visible target/nearby actual nameplates prioritized without artificial range cutoff; starvation and overflow verified."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-021",
+      "package_id": "async-foundation",
+      "title": "Discard stale jobs on lifecycle and rule revisions",
+      "findings": [
+        "PERF-06",
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-018"
+      ],
+      "acceptance": [
+        "Removal, cast, disable, source identity, current unit and rule revision checked; stale results not published."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-022",
+      "package_id": "async-expansion",
+      "title": "Preserve original display attributes on additional controllable surfaces",
+      "findings": [
+        "PERF-01"
+      ],
+      "depends_on": [
+        "CP-017",
+        "CP-021"
+      ],
+      "acceptance": [
+        "Audit owned vs third-party surfaces; no alpha/visibility override without proof; restore original attributes and handle external writes."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-023",
+      "package_id": "async-foundation",
+      "title": "Protected UI boundary and synchronous fallback",
+      "findings": [
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-017"
+      ],
+      "acceptance": [
+        "Initial owned-title path rechecks access before release; all foreign/protected surfaces retain existing safety path. Wider surface audit pending under CP-022."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-024",
+      "package_id": "async-verification",
+      "title": "Async visibility and lifecycle regression suite",
+      "findings": [],
+      "depends_on": [
+        "CP-019",
+        "CP-020",
+        "CP-021",
+        "CP-022",
+        "CP-023"
+      ],
+      "acceptance": [
+        "Mock visibility snapshots, queue overflow, rule error and stale results; actual renderer frame evidence separate."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
+    },
+    {
+      "id": "CP-025",
+      "package_id": "async-verification",
+      "title": "Compare async and synchronous workloads",
+      "findings": [],
+      "depends_on": [
+        "CP-024",
+        "CP-014",
+        "CP-016"
+      ],
+      "acceptance": [
+        "Same workload and settings; CPU peak, total CPU, latency, hidden time, retained heap; preserve existing resource gates."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      }
     }
   ],
   "progress": {
-    "implemented": 14,
-    "verified": 13,
-    "total": 16,
+    "implemented": 18,
+    "verified": 14,
+    "total": 25,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 137
+    "regression_cases": 142
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -646,7 +915,9 @@
       "title": "Redundant Show/subtree scans",
       "risk": "very_high",
       "checkpoints": [
-        "CP-005"
+        "CP-005",
+        "CP-017",
+        "CP-022"
       ]
     },
     {
@@ -654,7 +925,11 @@
       "title": "Unbounded synchronous subtree scans",
       "risk": "very_high",
       "checkpoints": [
-        "CP-007"
+        "CP-007",
+        "CP-017",
+        "CP-018",
+        "CP-019",
+        "CP-020"
       ]
     },
     {
@@ -662,7 +937,9 @@
       "title": "Full nameplate enumeration on selected events",
       "risk": "very_high",
       "checkpoints": [
-        "CP-008"
+        "CP-008",
+        "CP-020",
+        "CP-021"
       ]
     },
     {
@@ -670,7 +947,8 @@
       "title": "Repeated safety/parent traversal",
       "risk": "high",
       "checkpoints": [
-        "CP-006"
+        "CP-006",
+        "CP-023"
       ]
     },
     {
@@ -686,7 +964,9 @@
       "title": "Title work repeated during casting",
       "risk": "high",
       "checkpoints": [
-        "CP-009"
+        "CP-009",
+        "CP-018",
+        "CP-021"
       ]
     },
     {
@@ -711,7 +991,8 @@
       "title": "Periodic five-second fallback scan",
       "risk": "medium_high",
       "checkpoints": [
-        "CP-012"
+        "CP-012",
+        "CP-019"
       ]
     },
     {
@@ -755,20 +1036,31 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
-      "CP-016"
+      "CP-017",
+      "CP-018",
+      "CP-019",
+      "CP-020",
+      "CP-021",
+      "CP-022",
+      "CP-023",
+      "CP-024",
+      "CP-025"
     ],
     "pending_ci": [
-      "CP-016"
+      "CP-017",
+      "CP-018",
+      "CP-021",
+      "CP-023"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+      "commit": "c132b9814c2965c7c0328d8e2337877e9dc93e91",
       "runs": [
-        51196101981,
-        51196109403
+        51202416291,
+        51202424918
       ],
-      "evidence": "docs/performance-evidence-0.7.6.json"
+      "evidence": "docs/performance-evidence-0.7.10.json"
     },
     "last_failed_ci": {
       "commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",

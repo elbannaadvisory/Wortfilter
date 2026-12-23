@@ -561,7 +561,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.10")
+  assertEqual(c.wf.VERSION,"0.7.11")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -1427,20 +1427,25 @@ case("Quest and castbar events filter the active surface without deferred timers
   assertEqual(a:GetText(),"Debet")
   assertEqual(callbacks,0)
 end)
-case("Reconstructed titles update synchronously on add and recycle with deferred timer API available",function()
+case("Reconstructed titles remain hidden until deferred filtering and recycle safely",function()
   local c,plate,watcher=titleFixture()
-  local callbacks=0
-  _G.C_Timer={After=function() callbacks=callbacks+1 end}
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#plate.regions,0)
+  assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
   assert(plate.regions[1]:IsShown())
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
   assert(not plate.regions[1]:IsShown())
   C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assert(not plate.regions[1]:IsShown())
+  assertEqual(#callbacks,1)
+  table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),"<Debet>")
   assert(plate.regions[1]:IsShown())
-  assertEqual(callbacks,0)
 end)
 case("Immediate visible scan preserves protected and forbidden UI safety",function()
   local c=setup()
@@ -2125,6 +2130,84 @@ case("Admission history crosses generation boundaries and never changes output o
   assertContains(s,"Cache: 2048/2048")
   assertContains(s,"LRU-Verdrängungen: 3")
   assertContains(s,"Verlauf-Einträge: 0")
+end)
+
+case("WF.TitleFilterResult distinguishes misses cached output and computation errors",function()
+  local c=setup()
+  local value,revision,status=c.wf.TitleFilterResult("Gott",false)
+  assertEqual(value,nil); assertEqual(status,"miss")
+  value,revision,status=c.wf.TitleFilterResult("Gott",true)
+  assertEqual(value,"ott"); assertEqual(status,"ready")
+  local cached,sameRevision,state=c.wf.TitleFilterResult("Gott",false)
+  assertEqual(cached,"ott"); assertEqual(sameRevision,revision); assertEqual(state,"ready")
+  -- Inject a legacy invalid pattern; normal synchronous API is compatible,
+  -- but failed computation must not enter the validated title cache.
+  local c2=setup({saved={enabled=true,rules={{pattern="[",replacement="X",usePattern=true}}}})
+  c2.wf.Replace("Gott")
+  value,revision,status=c2.wf.TitleFilterResult("Gott",false)
+  assertEqual(value,nil); assertEqual(status,"miss")
+  value,revision,status=c2.wf.TitleFilterResult("Gott",true)
+  assertEqual(value,nil); assertEqual(status,"error")
+end)
+case("Owned async title cache hit is immediate and no queued title is published after removal or cast",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  c.wf.Replace("<Untote Seele>")
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local label=plate.regions[1]
+  assert(label:IsShown()); assertEqual(#callbacks,0)
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assert(not label:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_REMOVED","nameplate1")
+  table.remove(callbacks,1)()
+  assert(not label:IsShown())
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_START","nameplate1")
+  table.remove(callbacks,1)()
+  assert(not label:IsShown())
+  watcher.scripts.OnEvent(watcher,"UNIT_SPELLCAST_STOP","nameplate1")
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+end)
+case("Owned async title coalesces changed text and rule revisions and stays hidden on disable",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assert(c.wf.UpdateRule(6,{pattern="[Gg]ebet",replacement="Eigen",usePattern=true}))
+  assertEqual(#callbacks,1); assertEqual(#plate.regions,0)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(plate.regions[1]:GetText(),"<Eigen>")
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="Wächter"},{leftText="<Heilig>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  c.wf.SetEnabled(false)
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assert(not plate.regions[1]:IsShown())
+end)
+case("Owned async title validates recycled plate and protection again before publication",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  plate.unitToken="nameplate2"
+  table.remove(callbacks,1)()
+  assertEqual(#plate.regions,0)
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate2")
+  plate.IsProtected=function() return true end
+  _G.InCombatLockdown=function() return true end
+  table.remove(callbacks,1)()
+  assertEqual(#plate.regions,0)
+end)
+case("Owned async title uses filtered synchronous fallback when timer scheduling fails",function()
+  local c,plate,watcher=titleFixture()
+  _G.C_Timer={After=function() error("timer unavailable") end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+  assert(plate.regions[1]:IsShown())
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

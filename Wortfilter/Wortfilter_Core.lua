@@ -1,4 +1,4 @@
--- Wortfilter 0.7.10 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.11 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -471,7 +471,9 @@ local function translateWord(word)
         return cached
     end
     performance.tokenMisses=performance.tokenMisses+1
+    local errors=performance.patternErrors
     local output=translateSequential(word)
+    if performance.patternErrors~=errors then return output end
     local bytes=#word+#output
     -- Long unique words cannot consume this independent bounded cache.
     if bytes<=256 then
@@ -539,14 +541,37 @@ function WF.Replace(text, ignoreMasterSwitch)
     end
     performance.misses=performance.misses+1
     local input=text
+    local errors=performance.patternErrors
     if tokenPlan and not text:find("[\128-\255]") then
         text=translateTokens(text)
-        if admitCheapResult(input,text) then rememberResult(input,text) end
+        if performance.patternErrors==errors and admitCheapResult(input,text) then rememberResult(input,text) end
     else
         text=translateSequential(text)
-        rememberResult(input,text)
+        if performance.patternErrors==errors then rememberResult(input,text) end
     end
     return text
+end
+
+-- Owned-display gate: distinguish a cache miss from failed computation.
+-- A failed rule evaluation must not create a reusable "validated" result.
+-- Existing synchronous external surfaces retain WF.Replace semantics.
+function WF.TitleFilterResult(text,calculate)
+    if not safeString(text) or not WF.IsEnabled() then return nil,ruleRevision,"error" end
+    if not calculate then
+        local slot=resultCache[text]
+        if slot then
+            performance.hits=performance.hits+1
+            touchCache(slot)
+            return cacheValues[slot],ruleRevision,"ready"
+        end
+        return nil,ruleRevision,"miss"
+    end
+    local errors=performance.patternErrors
+    local ok,result=pcall(WF.Replace,text)
+    if not ok or not safeString(result) or performance.patternErrors~=errors then
+        return nil,ruleRevision,"error"
+    end
+    return result,ruleRevision,"ready"
 end
 
 function WF.IgnoreFontString(fontString)

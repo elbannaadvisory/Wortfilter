@@ -14,6 +14,24 @@ local function newStats()
     return {plates=0, accessible=0, tokens=0, titles=0, shown=0, errors=0, state="noch nicht geprüft"}
 end
 local lastStats = newStats()
+-- Only our own title labels participate in deferred publication.
+local pendingByPlate,pendingByUnit={},{}
+local queue,first,last={},1,0
+local pendingCount=0
+local scheduled=false
+local MAX_PENDING=128
+local asyncQueued,asyncPublished,asyncCancelled,asyncErrors,asyncFallback,asyncPeak=0,0,0,0,0,0
+local asyncSlices,asyncMaxSlice=0,0
+
+local function cancel(plate)
+    local job=pendingByPlate[plate]
+    if not job then return end
+    pendingByPlate[plate]=nil
+    if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
+    job.plate,job.unit,job.title,job.source=nil,nil,nil,nil
+    pendingCount=pendingCount-1
+    asyncCancelled=asyncCancelled+1
+end
 
 local function ordinary(value)
     if type(issecretvalue) == "function" and issecretvalue(value) then return false end
@@ -185,15 +203,17 @@ function WF.ReadUnitTitle(unit)
 end
 
 local function hide(plate)
+    cancel(plate)
     local state = overlays[plate]
     if state and state.unit then
         if overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
-        pcall(function() state.label:Hide() end)
+        pcall(function() if allowed(state.label) then state.label:Hide() end end)
         state.unit=nil
     end
 end
 
 local function hideAll()
+    for plate in pairs(pendingByPlate) do cancel(plate) end
     for plate in pairs(overlays) do hide(plate) end
 end
 
@@ -230,6 +250,7 @@ local function draw(plate, unit, text)
         state.label:SetTextColor(0.9,0.9,0.9)
         state.anchor=anchor
     end
+    if not allowed(state.label) then return false end
     if state.text~=text then state.label:SetText(text); state.text=text end
     if state.unit~=unit then
         if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
@@ -259,6 +280,110 @@ local function cachedTitle(plate,unit)
     return title
 end
 
+-- Deferred jobs retain only readable title data and an exact source identity.
+-- Never create or set an unfiltered label. On lifecycle changes, cancel first.
+local pump
+local function clock()
+    if type(debugprofilestop)=="function" then
+        local ok,value=pcall(debugprofilestop)
+        if ok and type(value)=="number" and ordinary(value) then return value end
+    end
+end
+local function canDefer()
+    return type(C_Timer)=="table" and type(C_Timer.After)=="function"
+        and type(C_NamePlate)=="table" and type(C_NamePlate.GetNamePlateForUnit)=="function"
+end
+local function validJob(job,plate)
+    if not enabled() or not getDrawAllowed(false) or retired[job.unit]
+        or not allowed(plate) or titleCache[plate]~=job.source then return false end
+    if type(plate.IsShown)=="function" and not plate:IsShown() then return false end
+    if isCasting(job.unit) then return false end
+    local current,resolved=WF.ResolveNameplate(job.unit,true)
+    if not resolved or current~=plate then return false end
+    if job.source.guid and type(UnitGUID)=="function" then
+        local guid=UnitGUID(job.unit)
+        if not readable(guid) or guid~=job.source.guid then return false end
+    end
+    return true
+end
+local function publishJob(job,plate)
+    if not validJob(job,plate) then return false end
+    local filtered,revision,status=WF.TitleFilterResult(job.title,true)
+    if status~="ready" or revision~=job.revision or not readable(filtered) then return false end
+    -- Revalidate after computation (including reentrant callbacks).
+    if pendingByPlate[plate]~=job or not validJob(job,plate) then return false end
+    return draw(plate,job.unit,filtered)
+end
+local function schedule()
+    if scheduled then return true end
+    scheduled=true
+    local ok=pcall(C_Timer.After,0,pump)
+    if not ok then scheduled=false end
+    return ok
+end
+pump=function()
+    scheduled=false
+    asyncSlices=asyncSlices+1
+    local start=clock()
+    local combat=type(InCombatLockdown)=="function" and InCombatLockdown()
+    local limit,budget=8,1
+    if combat then limit,budget=2,0.5 end
+    for _=1,limit do
+        if first>last then break end
+        local job=queue[first]
+        queue[first]=nil
+        first=first+1
+        local plate=job and job.plate
+        if plate and pendingByPlate[plate]==job then
+            local ok,shown=pcall(publishJob,job,plate)
+            if pendingByPlate[plate]==job then
+                pendingByPlate[plate]=nil
+                if pendingByUnit[job.unit]==plate then pendingByUnit[job.unit]=nil end
+                pendingCount=pendingCount-1
+                if ok and shown then asyncPublished=asyncPublished+1
+                else
+                    asyncErrors=asyncErrors+1
+                    hide(plate)
+                end
+            end
+        end
+        local now=clock()
+        if start and now and now-start>=budget then break end
+    end
+    local finish=clock()
+    if start and finish then asyncMaxSlice=math.max(asyncMaxSlice,finish-start) end
+    if first>last then first,last=1,0
+    elseif not schedule() then
+        -- Scheduler failure: leave owned labels hidden, release references.
+        for plate in pairs(pendingByPlate) do cancel(plate) end
+        queue,first,last={},1,0
+    end
+end
+local function deferTitle(plate,unit,title,revision)
+    local source=titleCache[plate]
+    local existing=pendingByPlate[plate]
+    if existing and existing.unit==unit and existing.title==title
+        and existing.revision==revision and existing.source==source then return true end
+    -- A new title or unit must not reuse a visible stale label.
+    hide(plate)
+    local old=pendingByUnit[unit]
+    if old and old~=plate then hide(old) end
+    if last-first+1>=MAX_PENDING then return false end
+    local job={plate=plate,unit=unit,title=title,revision=revision,source=source}
+    pendingByPlate[plate],pendingByUnit[unit]=job,plate
+    last=last+1
+    queue[last]=job
+    pendingCount=pendingCount+1
+    asyncQueued=asyncQueued+1
+    asyncPeak=math.max(asyncPeak,pendingCount)
+    if not schedule() then
+        cancel(plate)
+        queue,first,last={},1,0
+        return false
+    end
+    return true
+end
+
 local function render(plate, drawAllowed, unitHint)
     if not allowed(plate) then hide(plate); titleCache[plate]=nil; return end
     if type(plate.IsShown)=="function" and not plate:IsShown() then hide(plate); titleCache[plate]=nil; return end
@@ -273,8 +398,15 @@ local function render(plate, drawAllowed, unitHint)
     if not title then hide(plate); return end
     lastStats.titles = lastStats.titles + 1
     if not unitHint and (not drawAllowed or isCasting(unit)) then hide(plate); return end
-    local filtered = WF.Replace(title)
-    if not readable(filtered) then hide(plate); return end
+    local deferred=canDefer()
+    local filtered,revision,status=WF.TitleFilterResult(title,not deferred)
+    if status=="miss" and deferred then
+        if deferTitle(plate,unit,title,revision) then return end
+        asyncFallback=asyncFallback+1
+        filtered,revision,status=WF.TitleFilterResult(title,true)
+    end
+    cancel(plate)
+    if status~="ready" or not readable(filtered) then hide(plate); return end
     if draw(plate,unit,filtered) then lastStats.shown = lastStats.shown + 1 else hide(plate) end
 end
 
@@ -308,6 +440,7 @@ function WF.RefreshTitleOverlays()
                 end
             end
         end
+        for plate in pairs(pendingByPlate) do if not seen[plate] then hide(plate); titleCache[plate]=nil end end
         for plate in pairs(overlays) do if not seen[plate] then hide(plate); titleCache[plate]=nil end end
         for plate in pairs(titleCache) do if not seen[plate] then titleCache[plate]=nil end end
         return lastStats.shown
@@ -325,7 +458,7 @@ local function updateUnit(unit, invalidate, refresh)
     if configuring or not enabled() or retired[unit] then return end
     configureDisplay()
     local plate,resolved=WF.ResolveNameplate(unit,refresh)
-    local old=overlayByUnit[unit]
+    local old=overlayByUnit[unit] or pendingByUnit[unit]
     if old and old~=plate then hide(old); titleCache[old]=nil end
     if not plate then
         if not resolved then
@@ -375,7 +508,12 @@ function WF.TitleCommand(arg)
         .. "; Tooltip-API: " .. (type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetUnit) == "function" and "ja" or "nein")
         .. "; Titelabfragen: " .. titleQueries .. "; Cachetreffer: " .. titleHits
         .. "; Vollscans: " .. fullScans .. "; CVar-Abfragen: " .. cvarReads
-        .. "; Cast-Ausblendungen: " .. castHides .. "; irrelevante CVars: " .. unrelatedCVars)
+        .. "; Cast-Ausblendungen: " .. castHides .. "; irrelevante CVars: " .. unrelatedCVars
+        .. "; Async offen: " .. pendingCount .. "; eingereiht: " .. asyncQueued
+        .. "; freigegeben: " .. asyncPublished .. "; verworfen: " .. asyncCancelled
+        .. "; Fehler/ungültig: " .. asyncErrors .. "; Sync-Fallback: " .. asyncFallback
+        .. "; Peak: " .. asyncPeak .. "; Abschnitte: " .. asyncSlices
+        .. "; max. Async-ms: " .. string.format("%.2f",asyncMaxSlice))
 end
 
 if type(CreateFrame) == "function" then
@@ -406,7 +544,7 @@ if type(CreateFrame) == "function" then
             if not ok or not valid then return end
             retired[unit]=true
             local plate=WF.ForgetNameplate(unit)
-            local old=overlayByUnit[unit]
+            local old=overlayByUnit[unit] or pendingByUnit[unit]
             if old then hide(old); titleCache[old]=nil end
             if plate then hide(plate); titleCache[plate]=nil end
             return
@@ -425,7 +563,7 @@ if type(CreateFrame) == "function" then
             if ok and valid then
                 -- Hide our own existing label synchronously, without any
                 -- lookup, tooltip request, CVar read or rule evaluation.
-                local plate=overlayByUnit[unit]
+                local plate=overlayByUnit[unit] or pendingByUnit[unit]
                 if plate then hide(plate); castHides=castHides+1 end
             end
         elseif event:match("^UNIT_SPELLCAST_") then
