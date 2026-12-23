@@ -158,4 +158,37 @@ function Inventory:stepDiscovery(limit)
     end
     return visited,true
 end
+-- One cooperative prototype slice, suitable for a future shared scheduler
+-- adapter. No independent timer or automatic runtime activation.
+-- Dirty hints and authoritative discovery alternate when both are pending.
+-- Caller owns cadence; a failed enumeration requests a later retry, never
+-- immediately spins on the failing API in the same slice.
+function Inventory:runSlice(combat,clock)
+    local limit,budget=64,1
+    if combat then limit,budget=16,0.5 end
+    local start=clock and clock()
+    local stats={work=0,dirty=0,discovery=0,finished=false}
+    local mayStart=self.needsDiscovery and not self.discovery
+    if mayStart then self:beginDiscovery() end
+    while stats.work<limit do
+        local hasDirty=next(self.dirty)~=nil
+        local hasDiscovery=self.discovery~=nil
+        if not hasDirty and not hasDiscovery then break end
+        if hasDirty and (self.preferDirty~=false or not hasDiscovery) then
+            local visited=self:drainDirty(1)
+            stats.dirty=stats.dirty+visited
+            self.preferDirty=false
+        else
+            local visited,more=self:stepDiscovery(1)
+            stats.discovery=stats.discovery+visited
+            self.preferDirty=true
+            if not more then stats.finished=true end
+        end
+        stats.work=stats.work+1
+        local now=clock and clock()
+        if start and now and now-start>=budget then break end
+    end
+    stats.more=self.discovery~=nil or next(self.dirty)~=nil or self.needsDiscovery
+    return stats
+end
 return Inventory

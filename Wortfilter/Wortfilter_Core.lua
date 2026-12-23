@@ -1,4 +1,4 @@
--- Wortfilter 0.7.20 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.21 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -726,10 +726,20 @@ local function scanStep(job)
         if job.visibleOnly and not visible(frame) then
             return #job.stack>0
         end
-        local okType, objectType = pcall(function()
-            if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
-        end)
-        if okType and objectType == "FontString" then
+        -- CP-036: the existing weak visibility registry can also remember
+        -- a positively identified FontString. Its object type is invariant
+        -- during its lifetime; position, parent and displayed unit are not.
+        -- Do not cache permission or visibility, and do not infer type from
+        -- text values or arbitrary SetText calls. No additional registry.
+        local isFont=visibilitySeen[frame]=="FontString"
+        if not isFont then
+            local okType, objectType = pcall(function()
+                if type(frame.GetObjectType) == "function" then return frame:GetObjectType() end
+            end)
+            isFont=okType and objectType=="FontString"
+            if isFont then visibilitySeen[frame]="FontString" end
+        end
+        if isFont then
             pcall(inspectFontString,frame,true)
         else
             if type(frame.GetChildren)=="function" then appendChildren(job.stack,pcall(frame.GetChildren,frame)) end

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.21 – Begrenzte produktive Objektidentitätsoptimierung und adaptive Prototyp-Slices (CP-036, CP-037, CP-038, CP-040, CP-041, CP-042)
+
+- 0.7.20 CI grün; dynamische Inventarevidenz archiviert. Stabile positive FontString-Typinformation in bestehender schwacher Registry wiederverwenden. Keine Änderung der Schutzprüfung, Vollerkennung oder Timerintervalle.
+- CI-only alternierende adaptive Dirty-/Discovery-Slices und vier Regressionen; direkter Runtime-Vergleich gegen 0.7.20 mit Typabfrage-, Abdeckungs-, CPU-/Peak-/Heap-Gates. Keine Abschwächung vorheriger Gates. Vollständige Inventarentscheidung und Client-Abnahme offen.
+
 ## 0.7.20 – Objektidentität und dynamische Inventarprototypen (CP-034, CP-035, CP-036, CP-037, CP-038, CP-039, CP-040, CP-041, CP-042)
 
 - 0.7.19 vollständig CI-grün; kompakter Index für weitere Evaluation ausgewählt, Vollgraph wegen Speicherbedarf nicht produktiv vorgesehen.

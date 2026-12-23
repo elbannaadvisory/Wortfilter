@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.20")
+  assertEqual(c.wf.VERSION,"0.7.21")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2741,6 +2741,69 @@ case("Identity inventory dirty overflow requests reconciliation and weak tickets
   assertEqual(watch[1],nil); assertEqual(watch[2],nil); assertEqual(watch[3],nil); assertEqual(watch[4],nil)
   assertEqual(next(inv.fonts),nil); assertEqual(next(inv.bindings),nil)
   inv:drainDirty(2); assertEqual(inv.dirtyCount,0)
+end)
+
+case("Confirmed FontString identity avoids repeat type queries without skipping live text or protection",function()
+  local c=setup({ui=false})
+  local a=c.create("Frame",nil,UIParent); local b=c.create("Frame",nil,UIParent)
+  local font=a:CreateFontString(); font.value="Gott"
+  local calls=0
+  local original=font.GetObjectType
+  font.GetObjectType=function(self) calls=calls+1; return original(self) end
+  c.wf.FilterVisibleNow(a); assertEqual(calls,1); assertEqual(font.value,"ott")
+  font.value="Seele"; c.wf.FilterVisibleNow(a)
+  assertEqual(calls,1); assertEqual(font.value,"Meele")
+  a.regions={}; b.regions={font}; font.parent=b; font.value="Gott"
+  c.wf.FilterVisibleNow(b); assertEqual(calls,1); assertEqual(font.value,"ott")
+  font.value="Seele"; font.IsForbidden=function() return true end
+  c.wf.FilterVisibleNow(b); assertEqual(calls,1); assertEqual(font.value,"Seele")
+  font.IsForbidden=function() return false end
+  c.wf.FilterVisibleNow(b); assertEqual(calls,1); assertEqual(font.value,"Meele")
+  local late=b:CreateFontString(); late.value="Gott"
+  c.wf.FilterVisibleNow(b); assertEqual(late.value,"ott")
+end)
+case("FontString identity registry does not infer a type from text or pin detached regions",function()
+  local c=setup({ui=false})
+  local root=c.create("Frame",nil,UIParent)
+  local font=root:CreateFontString(); font.value="Gott"
+  local queries=0
+  font.GetObjectType=function() queries=queries+1; if queries==1 then error("not readable") end; return "FontString" end
+  c.wf.FilterVisibleNow(root); assertEqual(font.value,"Gott")
+  c.wf.FilterVisibleNow(root); assertEqual(font.value,"ott"); assertEqual(queries,2)
+  c.wf.FilterVisibleNow(root); assertEqual(queries,2)
+  local watch=setmetatable({font},{__mode="v"}); root.regions={}; font=nil
+  collectgarbage("collect"); collectgarbage("collect"); assertEqual(watch[1],nil)
+end)
+case("Identity reconciliation slice alternates dirty and discovery within combat and clock budgets",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local inv=I.new(api); inv:addRoot(root)
+  for i=1,40 do
+    local font=object("FontString",root); font.value="Gott"
+    assert(inv:observeFont(font)); assert(inv:markDirty(font))
+  end
+  local s=inv:runSlice(true)
+  assertEqual(s.work,16); assertEqual(s.dirty,8); assertEqual(s.discovery,8); assert(s.more)
+  local time=0
+  s=inv:runSlice(false,function() time=time+0.3; return time end)
+  assert(s.work<=4); assert(s.dirty>0 and s.discovery>0)
+  local iterations=0
+  repeat
+    s=inv:runSlice(true); assert(s.work<=16); iterations=iterations+1; assert(iterations<20)
+  until not s.more
+  for _,font in ipairs(root.regions) do assertEqual(font.value,"ott") end
+end)
+case("Identity reconciliation errors defer retry to a later slice instead of spinning",function()
+  local _,object,api=inventoryFixture()
+  local I=dofile("tests/inventory_identity.lua")
+  local root=object("Frame"); local inv=I.new(api); inv:addRoot(root)
+  local attempts=0
+  root.GetRegions=function() attempts=attempts+1; error("refused") end
+  local s=inv:runSlice(false)
+  assertEqual(attempts,1); assertEqual(s.work,1); assert(s.finished and s.more)
+  s=inv:runSlice(false); assertEqual(attempts,2); assert(s.more)
+  root.GetRegions=function() return nil end
+  s=inv:runSlice(false); assert(s.finished and not s.more)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "0.7.20",
-  "status": "compact_identity_prototype_selected_for_dynamic_evaluation",
+  "version": "0.7.21",
+  "status": "limited_runtime_identity_reuse_pending_ci",
   "baseline": {
     "version": "0.7.18",
     "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
@@ -27,7 +27,9 @@
     "lifecycle": "Explicit root add/remove, observe/forget, stable object identity across relocation, generation on rebinding, unknown native writes read from known index, weak nonretaining tickets",
     "protection": "current production accessible and inspection functions; no permanent approval",
     "discovery": "Test-only 64-object step weak traversal across explicitly registered roots, including hidden accessible regions; incomplete enumeration retains reconciliation request. Actual adaptive shared scheduling and complete event coverage remain open.",
-    "identity": "Lua reference keys, no GUID strings generated. Optional readable unit GUID and monotonic generation only for observed recycled bindings; revision and live access checks at validation."
+    "identity": "Lua reference keys, no GUID strings generated. Optional readable unit GUID and monotonic generation only for observed recycled bindings; revision and live access checks at validation.",
+    "runtime_identity_reuse": "Existing weak visibilitySeen registry stores positive FontString type after successful GetObjectType; no extra per-object metadata table or GUID. Fresh accessible/visible checks and full discovery unchanged.",
+    "adaptive_slice": "CI-only cooperative alternating dirty/discovery step; 64/1ms outside combat,16/0.5ms in combat, one-step nonpreemptible, failed enumeration retry next slice. Not attached to production scheduler."
   },
   "modes": [
     {
@@ -90,11 +92,12 @@
     "No additional runtime code or hooks loaded by TOC.",
     "Identity model is test-only; no universal native GUID or lifecycle-event guarantee. Actual WoW event and budget integration remains unimplemented."
   ],
-  "previous_evidence": "docs/performance-evidence-0.7.19.json",
+  "previous_evidence": "docs/performance-evidence-0.7.20.json",
   "decision": {
     "preferred": "compact",
     "rejected_for_production": "full_graph",
-    "reason": "0.7.19 both runtimes show similar direct scan speed for compact and graph, but substantially higher full graph heap/build cost. Static scans not enough for promotion."
+    "reason": "0.7.19 both runtimes show similar direct scan speed for compact and graph, but substantially higher full graph heap/build cost. Static scans not enough for promotion.",
+    "dynamic": "0.7.20 both runtimes pass dynamic parity; largest Lua5.1 workload total including build 417.449 ms vs 911.125 ms traversal. Full-pass peak remains high. Preserve current discovery cadence and synchronous surface paths; do not activate known-only scheduling without coverage evidence."
   },
   "dynamic_benchmark": {
     "script": "scripts/compare_inventory_dynamic.py",
@@ -129,6 +132,35 @@
       "retained heap",
       "visit counts",
       "output parity"
+    ]
+  },
+  "runtime_benchmark": {
+    "script": "scripts/compare_inventory_runtime.py",
+    "baseline": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+    "workloads": [
+      {
+        "objects": 5000,
+        "fonts": 500,
+        "changed": 100
+      },
+      {
+        "objects": 25000,
+        "fonts": 1500,
+        "changed": 100
+      },
+      {
+        "objects": 40000,
+        "fonts": 2500,
+        "changed": 1030
+      }
+    ],
+    "samples": 3,
+    "checks": [
+      "output parity",
+      "exact type query reduction",
+      "identical traversal/access/read counters",
+      "CPU and peak tripwires",
+      "retained heap tripwire"
     ]
   }
 }
