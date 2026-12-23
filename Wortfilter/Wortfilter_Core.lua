@@ -1,4 +1,4 @@
--- Wortfilter 0.7.12 | World of Warcraft: Forever (Interfaces 16001, 16002)
+-- Wortfilter 0.7.13 | World of Warcraft: Forever (Interfaces 16001, 16002)
 -- All substitutions are local display changes. No client files or server data are modified.
 local addonName = ...
 local WF = Wortfilter
@@ -566,12 +566,13 @@ function WF.TitleFilterResult(text,calculate)
         end
         return nil,ruleRevision,"miss"
     end
-    local errors=performance.patternErrors
+    local errors,revision=performance.patternErrors,ruleRevision
     local ok,result=pcall(WF.Replace,text)
-    if not ok or not safeString(result) or performance.patternErrors~=errors then
+    if not ok or not safeString(result) or performance.patternErrors~=errors
+        or ruleRevision~=revision or not WF.IsEnabled() then
         return nil,ruleRevision,"error"
     end
-    return result,ruleRevision,"ready"
+    return result,revision,"ready"
 end
 
 function WF.IgnoreFontString(fontString)

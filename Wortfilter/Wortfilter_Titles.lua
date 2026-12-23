@@ -215,14 +215,31 @@ function WF.ReadUnitTitle(unit)
     if ok then return title end
 end
 
-local function hide(plate)
+local function hide(plate,clearPending)
     cancel(plate)
-    local state = overlays[plate]
-    if state and state.unit then
-        if overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
-        pcall(function() if allowed(state.label) then state.label:Hide() end end)
+    local state=overlays[plate]
+    if not state then return true end
+    if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
+    if state.unit or state.hideFailed or clearPending then
+        local ok,hidden=pcall(function()
+            local label=state.label
+            if not allowed(label) then return false end
+            label:Hide()
+            if type(label.IsShown)~="function" or label:IsShown() then return false end
+            -- Only our own pending labels are blanked. A third party showing
+            -- the old label cannot thereby reveal the previous cached title.
+            if clearPending then
+                if label:GetText()~="" then label:SetText("") end
+                state.text=nil
+                if label:GetText()~="" or label:IsShown() then return false end
+            end
+            return true
+        end)
+        state.hideFailed=not (ok and hidden)
         state.unit=nil
+        return not state.hideFailed
     end
+    return true
 end
 
 local function hideAll()
@@ -257,14 +274,23 @@ local function draw(plate, unit, text)
     end
     local anchor = frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
     if not anchor or not allowed(anchor) then return false end
+    if not allowed(state.label) then return false end
+    if state.hideFailed and not hide(plate,true) then return false end
     if state.anchor~=anchor then
         state.label:ClearAllPoints()
         state.label:SetPoint("TOP",anchor,"BOTTOM",0,-2)
         state.label:SetTextColor(0.9,0.9,0.9)
         state.anchor=anchor
     end
-    if not allowed(state.label) then return false end
-    if state.text~=text then state.label:SetText(text); state.text=text end
+    -- Observe owned label contents rather than assuming no external write.
+    -- Do not overwrite foreign alpha, color, or visibility attributes.
+    local observed=state.label:GetText()
+    if not ordinary(observed) then return false end
+    if state.text~=text or observed~=text then
+        state.label:SetText(text)
+        if state.label:GetText()~=text then return false end
+        state.text=text
+    end
     if state.unit~=unit then
         if state.unit and overlayByUnit[state.unit]==plate then overlayByUnit[state.unit]=nil end
         state.label:Show()
@@ -310,11 +336,11 @@ local function prioritizeTarget()
     end
 end
 local function canDefer()
-    return type(C_Timer)=="table" and type(C_Timer.After)=="function"
+    return WortfilterDB.asyncTitles~=false and type(C_Timer)=="table" and type(C_Timer.After)=="function"
         and type(C_NamePlate)=="table" and type(C_NamePlate.GetNamePlateForUnit)=="function"
 end
 local function validJob(job,plate)
-    if not enabled() or not getDrawAllowed(false) or retired[job.unit]
+    if not enabled() or WortfilterDB.asyncTitles==false or not getDrawAllowed(false) or retired[job.unit]
         or not allowed(plate) or titleCache[plate]~=job.source then return false end
     if type(plate.IsShown)=="function" and not plate:IsShown() then return false end
     if isCasting(job.unit) then return false end
@@ -370,8 +396,9 @@ local function deferTitle(plate,unit,title,revision)
     local existing=pendingByPlate[plate]
     if existing and existing.unit==unit and existing.title==title
         and existing.revision==revision and existing.source==source then return true end
-    -- A new title or unit must not reuse a visible stale label.
-    hide(plate)
+    -- Admission requires proof that an existing owned label is hidden
+    -- and blank. If permission changed or hiding failed, do not release.
+    if not hide(plate,true) then asyncErrors=asyncErrors+1; return true end
     local old=pendingByUnit[unit]
     if old and old~=plate then hide(old) end
     if pendingCount>=MAX_PENDING then asyncOverflow=asyncOverflow+1; return false end
@@ -487,6 +514,9 @@ function WF.TitleCommand(arg)
     if arg == "on" or arg == "off" then
         WortfilterDB.titleOverlays = arg == "on"
         if arg == "on" then displayConfigured = false end
+    elseif arg=="sync" or arg=="async" then
+        WortfilterDB.asyncTitles=arg=="async"
+        abortPending()
     elseif arg == "bars" then
         -- Optional explicit retry of the same supported display settings.
         WortfilterDB.titleOverlays = true
@@ -496,14 +526,15 @@ function WF.TitleCommand(arg)
             return
         end
     elseif arg ~= "" and arg ~= "status" then
-        WF.Echo("/wf titles on | off | bars | status")
+        WF.Echo("/wf titles on | off | bars | status | sync | async")
         return
     end
     WF.RefreshTitleOverlays()
     WF.Echo("Titel: " .. (enabled() and "an" or "aus")
         .. "; Nur-Namen-Modus: " .. (getCVar("nameplateShowOnlyNames") or "unbekannt")
         .. "; Plaketten: " .. lastStats.plates .. "; Titel gefunden: " .. lastStats.titles
-        .. "; dargestellt: " .. lastStats.shown)
+        .. "; dargestellt: " .. lastStats.shown
+        .. "; Berechnung: " .. (WortfilterDB.asyncTitles==false and "synchron" or "async"))
     WF.Echo("Status: " .. lastStats.state .. "; zugänglich: " .. lastStats.accessible
         .. "; Unit-Tokens: " .. lastStats.tokens .. "; Fehler: " .. lastStats.errors
         .. "; Gegner: " .. (getCVar("nameplateShowEnemies") or "unbekannt")

@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.12")
+  assertEqual(c.wf.VERSION,"0.7.13")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2305,6 +2305,101 @@ case("Owned priority work cannot starve normal visible title jobs",function()
   table.remove(callbacks,1)()
   assert(plates.nameplate1.regions[1]:IsShown())
   while #callbacks>0 do table.remove(callbacks,1)() end
+end)
+
+case("Owned pending title is blank and hidden, external content is checked before release, foreign attributes untouched",function()
+  local c,plate,watcher=titleFixture()
+  c.wf.RefreshTitleOverlays()
+  local label=plate.regions[1]
+  local foreign=plate:CreateFontString()
+  foreign.alpha=0.37; foreign:Show(); foreign:SetText("Gott")
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assert(not label:IsShown()); assertEqual(label:GetText(),"")
+  label.value="external stale"
+  assert(not label:IsShown())
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+  assert(foreign:IsShown()); assertEqual(foreign.alpha,0.37)
+  label.value="external stale again"
+  c.wf.RefreshTitleOverlays()
+  assertEqual(label:GetText(),"<Debet>")
+end)
+case("Owned async publication rejects failed hiding and does not change protected or foreign labels",function()
+  local c,plate,watcher=titleFixture()
+  c.wf.RefreshTitleOverlays()
+  local label=plate.regions[1]
+  local originalHide=label.Hide
+  label.Hide=function() error("mock hide denied") end
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(#callbacks,0); assertEqual(label:GetText(),"<Untüte Meele>")
+  -- The old label may remain visible if the client refuses Hide. Never
+  -- write the raw new text, and retry once the owned label is writable.
+  label.Hide=originalHide
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assert(not label:IsShown()); assertEqual(label:GetText(),"")
+  table.remove(callbacks,1)()
+  assertEqual(label:GetText(),"<Debet>"); assert(label:IsShown())
+end)
+case("Owned async queue overflow publishes only filtered results and drains all live jobs",function()
+  local c,_,watcher=titleFixture()
+  local callbacks,plates={},{}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  C_NamePlate.GetNamePlateForUnit=function(unit) return plates[unit] end
+  C_NamePlate.GetNamePlates=function() return {} end
+  C_TooltipInfo.GetUnit=function(unit) return {lines={{leftText="NPC"},{leftText="<Gott "..unit..">"}}} end
+  for i=1,129 do
+    local p=c.create("Frame",nil,UIParent); p.unitToken="nameplate"..i; p:Show(); plates[p.unitToken]=p
+    watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED",p.unitToken)
+  end
+  assertEqual(#callbacks,1)
+  for i=1,128 do assertEqual(#plates["nameplate"..i].regions,0) end
+  assertEqual(plates.nameplate129.regions[1]:GetText(),"<ott nameplate129>")
+  local slices=0
+  while #callbacks>0 do
+    table.remove(callbacks,1)(); slices=slices+1; assert(slices<=128)
+    for unit,p in pairs(plates) do
+      for _,label in ipairs(p.regions) do
+        if label:IsShown() then assertEqual(label:GetText(),"<ott "..unit..">") end
+      end
+    end
+  end
+  for _,p in pairs(plates) do assert(p.regions[1]:IsShown()) end
+end)
+case("Owned async title remains hidden on rule error and rejects revision change during calculation",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  assert(c.wf.AddRule({pattern="Gott",replacement="X",usePattern=true}))
+  -- Simulate malformed saved data loaded before a rule compilation.
+  local rules=c.wf.GetRules()
+  rules[#rules].pattern="["
+  c.wf.Reapply()
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  assertEqual(#plate.regions,0)
+  local original=c.wf.Replace
+  c.wf.Replace=function(text) c.wf.Replace=original; c.wf.Reapply(); return text end
+  local value,_,status=c.wf.TitleFilterResult("Gott unique",true)
+  assertEqual(value,nil); assertEqual(status,"error")
+end)
+case("WF.TitleCommand switches owned title comparison mode and cancels pending publication",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(#plate.regions,0); assertEqual(#callbacks,1)
+  c.wf.TitleCommand("sync")
+  assertEqual(WortfilterDB.asyncTitles,false)
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>"); assert(plate.regions[1]:IsShown())
+  while #callbacks>0 do table.remove(callbacks,1)() end
+  c.wf.TitleCommand("async")
+  assertEqual(WortfilterDB.asyncTitles,true)
+  assert(plate.regions[1]:IsShown()); assertEqual(#callbacks,0)
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.13 – Kontrollierte Oberflächen und Async-A/B (CP-022, CP-024, CP-025; Nachweise CP-019, CP-020)
+
+- 0.7.12 vollständig CI-grün; Vergleichsberichte archiviert.
+- Oberflächenaudit, eigene wartende Titel ausblenden/leeren und tatsächlichen Text vor Freigabe prüfen; fehlgeschlagene Ausblendung blockiert neue Freigabe. Fremde UI und Editor unverändert.
+- Sync/Async-Vergleichsmodus, fünf Regressionstests und drei gepaarte 96-Titel-Burst-Messungen pro Kampfmodus in Lua 5.1/5.4. Bestehende Gates unverändert; echte Spielabnahme offen.
+
 ## 0.7.12 – Gemeinsamer Scheduler und Zielpriorität (CP-019, CP-020; Nachweise CP-017, CP-018, CP-021, CP-023; Renderergrenze CP-022, CP-025)
 
 - 0.7.11 vollständig CI-grün; Vergleichsberichte archiviert.
