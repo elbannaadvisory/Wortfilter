@@ -5,7 +5,18 @@
   "baseline": {
     "version": "0.7.18",
     "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
-    "evidence": "docs/performance-evidence-0.7.18.json"
+    "evidence": "docs/performance-evidence-0.7.18.json",
+    "runtime_regression_gate": {
+      "script": "scripts/compare_recent.py",
+      "version": "0.7.18",
+      "additional_to": [
+        "0.7.0",
+        "0.7.17"
+      ],
+      "workloads": 25,
+      "samples_per_version": 3,
+      "checks_per_runtime": 83
+    }
   },
   "architecture": {
     "registry": "weak object identity, type only in full graph",

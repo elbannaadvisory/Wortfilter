@@ -203,7 +203,8 @@
           51190875716,
           51190889684
         ]
-      }
+      },
+      "implementation_note": " Pending CI list must exactly match all implemented but not yet verified checkpoints."
     },
     {
       "id": "CP-002",
@@ -1597,14 +1598,15 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "scripts/compare_recent.py"
       ],
       "status": "implemented",
       "verification": {
         "ci": "pending",
         "client": "not_run"
       },
-      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged."
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding."
     },
     {
       "id": "CP-042",
@@ -1634,7 +1636,8 @@
         "tests/regression.lua",
         ".github/workflows/smoke.yml",
         "WoW-Filter-next-steps.json",
-        "README.md"
+        "README.md",
+        "scripts/compare_recent.py"
       ],
       "status": "planned",
       "verification": {
@@ -1823,7 +1826,13 @@
       "CP-041",
       "CP-042"
     ],
-    "pending_ci": [],
+    "pending_ci": [
+      "CP-034",
+      "CP-035",
+      "CP-036",
+      "CP-039",
+      "CP-041"
+    ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
@@ -1859,7 +1868,9 @@
     "inventory_baseline": {
       "version": "0.7.18",
       "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
-      "evidence": "docs/performance-evidence-0.7.18.json"
+      "evidence": "docs/performance-evidence-0.7.18.json",
+      "comparison": "scripts/compare_recent.py",
+      "additional_gate": "25 paired runtime workloads, 83 checks per Lua version; existing 0.7.17 and 0.7.0 gates unchanged"
     },
     "inventory_status": "prototype_pending_ci"
   }

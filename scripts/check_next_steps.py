@@ -43,4 +43,8 @@ assert progress["implemented"] == sum(c["status"] in ("implemented", "verified")
 assert progress["verified"] == sum(c["status"] == "verified" for c in cps.values())
 manifest = Path("Wortfilter/Wortfilter_Camelot.toc").read_text(encoding="utf-8")
 assert f'## Version: {doc["current_version"]}' in manifest, "roadmap version drift"
+pending = doc["release_readiness"]["pending_ci"]
+assert len(pending) == len(set(pending)), "Duplicate pending CI checkpoint"
+assert set(pending) == {cp["id"] for cp in doc["checkpoints"] if cp["status"] == "implemented"}, "Pending CI list does not match implemented checkpoints"
+
 print(f"Roadmap valid: {len(findings)} findings, {len(cps)} CPs, {len(packages)} packages; acyclic and bidirectional.")

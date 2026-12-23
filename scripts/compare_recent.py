@@ -11,7 +11,8 @@ import compare_async as async_compare
 import compare_engines as engines
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = "1305ce63ec843a7684eb757093c1ba218673fc96"
+BASELINES = {"0.7.17": "1305ce63ec843a7684eb757093c1ba218673fc96",
+             "0.7.18": "a156b368624756d1a9a93cf37dc771abe084694e"}
 # Additional provisional tripwires; the original 0.7.0 and async gates remain.
 CPU_RATIO, CPU_MARGIN_MS, HEAP_MARGIN_KIB = 1.25, 2.0, 64.0
 
@@ -55,11 +56,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lua", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--baseline", choices=tuple(BASELINES), default="0.7.17")
     args = parser.parse_args()
+    baseline = BASELINES[args.baseline]
     samples = {"baseline": [], "candidate": []}
     with tempfile.TemporaryDirectory(prefix="wortfilter-recent-") as tmp:
         old = Path(tmp)/"baseline"
-        subprocess.run(["git","worktree","add","--detach",str(old),BASELINE], cwd=ROOT, check=True)
+        subprocess.run(["git","worktree","add","--detach",str(old),baseline], cwd=ROOT, check=True)
         try:
             harness_equal(old)
             for i in range(3):
@@ -77,7 +80,7 @@ def main():
                 checks[key+"/"+metric] = not (after[metric] > before[metric]*CPU_RATIO
                                                and after[metric]-before[metric] > CPU_MARGIN_MS)
         checks[key+"/heap"] = after["retained_kib"]-before["retained_kib"] <= HEAP_MARGIN_KIB
-    report = {"schema_version":1,"comparison":"recent_release","baseline_commit":BASELINE,
+    report = {"schema_version":1,"comparison":"recent_release","baseline_commit":baseline,"baseline_version":args.baseline,
               "candidate_commit":subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT,text=True).strip(),
               "lua":args.lua,"checks":checks,"medians":medians,"samples":samples,
               "limits":{"samples":3,"cpu_ratio":CPU_RATIO,"cpu_absolute_margin_ms":CPU_MARGIN_MS,
