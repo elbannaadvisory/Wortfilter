@@ -5,7 +5,7 @@
     "CP-011",
     "CP-015"
   ],
-  "candidate_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+  "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
   "candidate_version": "0.7.22",
   "client_build": null,
   "hardware": null,
@@ -137,15 +137,50 @@
     "approved": false
   },
   "ci": {
-    "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
     "runs": [
-      51218533867,
-      51218544952
+      51220285251,
+      51220292722
     ],
     "zip_digest": null,
-    "artifact_id": 17615412068,
-    "artifact_archive_digest": "sha256:e6f804a0f35f5f3b80c7c5881ad67daa59951e1d1667ee5b972139c0981c2026",
-    "evidence": "docs/performance-evidence-0.7.22.json"
+    "artifact_id": 17615927589,
+    "artifact_archive_digest": "sha256:406bd4d2ed567fdc5723e0fa4b00c037eb195914b943032ab0ff4a7293f2e3da",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "runtime_equivalence": {
+      "identical_git_blob_ids": true,
+      "files": [
+        {
+          "path": "Wortfilter/Wortfilter_Abilities.lua",
+          "sha": "9747acbe2b6c310e54057e81e58212d584c0fdf9"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Camelot.toc",
+          "sha": "7e6ece5bc121e257f15c5c4b04fb4e34a7c188e1"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Core.lua",
+          "sha": "820d24ff540f1556d093a93c2c20cb8534787034"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Defaults.lua",
+          "sha": "b7d8f47d627ee3ec95826edc1c73fdeb046ccee6"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Surfaces.lua",
+          "sha": "b3a8dc9e7ae773c1d949d2cf6a0e5c441c8430a1"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Titles.lua",
+          "sha": "ce132271dcd35d5b9cfced06b4aa3574a134b267"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_UI.lua",
+          "sha": "244b579607808a9c4ab9a62c4a4b0137aaf886c8"
+        }
+      ],
+      "reference": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "candidate": "2f2942fc7849bbe9d15a486202b88503dd4f33a8"
+    }
   },
   "approval": {
     "user_approved": false,
@@ -185,20 +220,23 @@
       "baseline": "E",
       "candidate": "B",
       "identical_effective_nameplate_settings": true,
-      "required_for": "CP-015",
-      "note": "Same rules, effective display settings, route and client. Compare 0.7.18 to 0.7.22. Do not mix with addon-off comparison."
+      "required_for": null,
+      "note": "Same rules, effective display settings, route and client. Compare 0.7.18 to 0.7.22. Do not mix with addon-off comparison.",
+      "optional": true
     }
   ],
   "candidate_artifact": {
     "version": "0.7.22",
-    "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
-    "run": 51218533867,
-    "artifact_id": 17615412068,
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+    "run": 51220285251,
+    "artifact_id": 17615927589,
     "artifact_name": "Wortfilter-v0.7.22",
-    "artifact_archive_digest": "sha256:e6f804a0f35f5f3b80c7c5881ad67daa59951e1d1667ee5b972139c0981c2026",
-    "artifact_expires_at": "2027-01-22T01:29:27Z",
-    "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51218533867/artifacts/17615412068",
-    "evidence": "docs/performance-evidence-0.7.22.json",
+    "artifact_archive_digest": "sha256:406bd4d2ed567fdc5723e0fa4b00c037eb195914b943032ab0ff4a7293f2e3da",
+    "artifact_expires_at": "2027-01-22T01:40:47Z",
+    "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51220285251/artifacts/17615927589",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "runtime_reference_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+    "runtime_git_blobs_identical": true,
     "client_status": "not_run",
     "release_0_8_0_approved": false
   }

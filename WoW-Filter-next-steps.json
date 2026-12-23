@@ -513,17 +513,18 @@
         "docs/performance-evidence-0.7.18.json",
         "docs/client-acceptance-0.7.18.json",
         "docs/performance-evidence-0.7.22.json",
-        "docs/client-acceptance-0.7.22.json"
+        "docs/client-acceptance-0.7.22.json",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
       ],
       "status": "blocked",
       "verification": {
         "ci": "passed_candidate_preparation",
         "client": "not_run",
-        "candidate_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
-        "evidence": "docs/performance-evidence-0.7.22.json"
+        "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
       },
-      "blocker": "Actual client evidence and approval outstanding; selected 0.7.22 runtime is green, final CP-042 cold/dynamic CI gate pending.",
-      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred."
+      "blocker": "Actual WoW client performance and coverage measurements not available.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred."
     },
     {
       "id": "CP-012",
@@ -660,17 +661,18 @@
         "docs/performance-evidence-0.7.18.json",
         "docs/client-acceptance-0.7.18.json",
         "docs/performance-evidence-0.7.22.json",
-        "docs/client-acceptance-0.7.22.json"
+        "docs/client-acceptance-0.7.22.json",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
       ],
       "status": "blocked",
       "verification": {
         "ci": "passed_candidate_preparation",
         "client": "not_run",
-        "candidate_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
-        "evidence": "docs/performance-evidence-0.7.22.json"
+        "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
       },
-      "blocker": "Actual client evidence and approval outstanding; selected 0.7.22 runtime is green, final CP-042 cold/dynamic CI gate pending.",
-      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred."
+      "blocker": "All 40 technical CPs CI verified; actual client evidence, inner ZIP integrity confirmation for chosen artifact and explicit acceptance outstanding. No 0.8.0 release.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred."
     },
     {
       "id": "CP-016",
@@ -1476,7 +1478,8 @@
         "docs/performance-evidence-0.7.21.json",
         "docs/performance-evidence-0.7.22.json",
         "tests/inventory_lifecycle_runtime.lua",
-        "scripts/compare_inventory_lifecycle.py"
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
       ],
       "status": "verified",
       "verification": {
@@ -1712,7 +1715,8 @@
         "docs/performance-evidence-0.7.21.json",
         "docs/performance-evidence-0.7.22.json",
         "tests/inventory_lifecycle_runtime.lua",
-        "scripts/compare_inventory_lifecycle.py"
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
       ],
       "status": "verified",
       "verification": {
@@ -1767,21 +1771,28 @@
         "docs/performance-evidence-0.7.21.json",
         "docs/performance-evidence-0.7.22.json",
         "tests/inventory_lifecycle_runtime.lua",
-        "scripts/compare_inventory_lifecycle.py"
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
-        "client": "not_run"
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+        "runs": [
+          51220285251,
+          51220292722
+        ],
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
       },
-      "implementation_note": "Production selection retains 0.7.22 stable type markers and live-check bodies; full graph and known-only scheduling explicitly not selected based on measured memory costs and unproven native discovery equivalence. Added final paired actual runtime cold/dynamic lifecycle gate against 0.7.18, including new native-like objects, detached roots, reparent, denied/hidden recovery, exact counts, CPU/heap. No runtime code change; final gate pending."
+      "implementation_note": "Production selection retains 0.7.22 stable type markers and live-check bodies; full graph and known-only scheduling explicitly not selected based on measured memory costs and unproven native discovery equivalence. Added final paired actual runtime cold/dynamic lifecycle gate against 0.7.18, including new native-like objects, detached roots, reparent, denied/hidden recovery, exact counts, CPU/heap. No runtime code change; final gate pending. Both CI runs passed: 50 lifecycle checks in two runtimes, same coverage counts, dynamic CPU lower in all six workload/runtime combinations, cold scan also lower, negligible retained heap change. No native client coverage guarantee. Explicit measured non-selection of full graph and known-only scheduler retained."
     }
   ],
   "progress": {
     "implemented": 40,
-    "verified": 39,
+    "verified": 40,
     "total": 42,
-    "ci": "pending",
+    "ci": "passed",
     "client": "not_run",
     "regression_cases": 173
   },
@@ -1945,21 +1956,18 @@
     "status": "blocked",
     "blocking_checkpoints": [
       "CP-011",
-      "CP-015",
-      "CP-042"
+      "CP-015"
     ],
-    "pending_ci": [
-      "CP-042"
-    ],
+    "pending_ci": [],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
       "runs": [
-        51218533867,
-        51218544952
+        51220285251,
+        51220292722
       ],
-      "evidence": "docs/performance-evidence-0.7.22.json"
+      "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
     },
     "last_failed_ci": {
       "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
@@ -1971,14 +1979,16 @@
     },
     "client_candidate": {
       "version": "0.7.22",
-      "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
-      "run": 51218533867,
-      "artifact_id": 17615412068,
+      "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+      "run": 51220285251,
+      "artifact_id": 17615927589,
       "artifact_name": "Wortfilter-v0.7.22",
-      "artifact_archive_digest": "sha256:e6f804a0f35f5f3b80c7c5881ad67daa59951e1d1667ee5b972139c0981c2026",
-      "artifact_expires_at": "2027-01-22T01:29:27Z",
-      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51218533867/artifacts/17615412068",
-      "evidence": "docs/performance-evidence-0.7.22.json",
+      "artifact_archive_digest": "sha256:406bd4d2ed567fdc5723e0fa4b00c037eb195914b943032ab0ff4a7293f2e3da",
+      "artifact_expires_at": "2027-01-22T01:40:47Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51220285251/artifacts/17615927589",
+      "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+      "runtime_reference_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "runtime_git_blobs_identical": true,
       "client_status": "not_run",
       "release_0_8_0_approved": false
     },
@@ -1990,7 +2000,7 @@
       "comparison": "scripts/compare_recent.py",
       "additional_gate": "25 paired runtime workloads, 83 checks per Lua version; existing 0.7.17 and 0.7.0 gates unchanged"
     },
-    "inventory_status": "selected_runtime_verified_final_lifecycle_gate_pending",
+    "inventory_status": "ci_verified_selected_runtime_client_pending",
     "previous_client_candidate": {
       "version": "0.7.18",
       "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
@@ -2001,6 +2011,19 @@
       "artifact_expires_at": "2027-01-22T00:55:24Z",
       "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51212939842/artifacts/17612663422",
       "evidence": "docs/performance-evidence-0.7.18.json",
+      "client_status": "not_run",
+      "release_0_8_0_approved": false
+    },
+    "equivalent_prior_candidate": {
+      "version": "0.7.22",
+      "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "run": 51218533867,
+      "artifact_id": 17615412068,
+      "artifact_name": "Wortfilter-v0.7.22",
+      "artifact_archive_digest": "sha256:e6f804a0f35f5f3b80c7c5881ad67daa59951e1d1667ee5b972139c0981c2026",
+      "artifact_expires_at": "2027-01-22T01:29:27Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51218533867/artifacts/17615412068",
+      "evidence": "docs/performance-evidence-0.7.22.json",
       "client_status": "not_run",
       "release_0_8_0_approved": false
     }

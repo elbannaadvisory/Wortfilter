@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "0.7.22",
-  "status": "runtime_type_reuse_verified_final_lifecycle_gate_pending",
+  "status": "selected_runtime_ci_verified_client_pending",
   "baseline": {
     "version": "0.7.18",
     "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
@@ -104,7 +104,8 @@
       "full_graph": "High retained heap and construction cost; little scan advantage over compact index.",
       "known_only_dirty_scheduler": "Prototype is faster on chosen synthetic cadence but cannot guarantee same unknown-native discovery latency and protected/detached coverage; no production adoption.",
       "reason": "No production substitution of the current authoritative traversal until equivalent coverage and net benefit are demonstrated."
-    }
+    },
+    "final": "Retain existing production type registry and full discovery. No additional graph or known-only scheduler activated. All 50 final lifecycle checks pass; all six paired dynamic and cold medians improve, no meaningful retained heap regression. Actual client performance and native rendering boundary remain separate."
   },
   "dynamic_benchmark": {
     "script": "scripts/compare_inventory_dynamic.py",
@@ -192,6 +193,75 @@
       "full traversal",
       "retained heap"
     ],
-    "status": "pending_ci"
+    "status": "passed",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+    "runs": [
+      51220285251,
+      51220292722
+    ],
+    "summary": {
+      "lifecycle_checks_passed": 50,
+      "workloads_per_runtime": 3,
+      "all_coverage_counts_equal": true,
+      "runtime_files_identical": true,
+      "client_measured": false,
+      "rows": [
+        {
+          "lua": "lua5.1",
+          "workload": "5000_500_100",
+          "baseline_cold_ms": 27.929,
+          "candidate_cold_ms": 26.342,
+          "baseline_dynamic_ms": 114.677,
+          "candidate_dynamic_ms": 103.103,
+          "retained_heap_delta_kib": -0.16499999999996362
+        },
+        {
+          "lua": "lua5.1",
+          "workload": "25000_1500_100",
+          "baseline_cold_ms": 142.591,
+          "candidate_cold_ms": 131.656,
+          "baseline_dynamic_ms": 609.661,
+          "candidate_dynamic_ms": 512.002,
+          "retained_heap_delta_kib": -0.11000000000012733
+        },
+        {
+          "lua": "lua5.1",
+          "workload": "40000_2500_1030",
+          "baseline_cold_ms": 227.659,
+          "candidate_cold_ms": 226.174,
+          "baseline_dynamic_ms": 1056.414,
+          "candidate_dynamic_ms": 907.843,
+          "retained_heap_delta_kib": -0.11000000000012733
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "5000_500_100",
+          "baseline_cold_ms": 19.618,
+          "candidate_cold_ms": 18.826,
+          "baseline_dynamic_ms": 81.712,
+          "candidate_dynamic_ms": 68.017,
+          "retained_heap_delta_kib": 0.125
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "25000_1500_100",
+          "baseline_cold_ms": 102.261,
+          "candidate_cold_ms": 97.561,
+          "baseline_dynamic_ms": 444.778,
+          "candidate_dynamic_ms": 363.744,
+          "retained_heap_delta_kib": 0.125
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "40000_2500_1030",
+          "baseline_cold_ms": 168.507,
+          "candidate_cold_ms": 160.669,
+          "baseline_dynamic_ms": 769.022,
+          "candidate_dynamic_ms": 645.612,
+          "retained_heap_delta_kib": 0.125
+        }
+      ]
+    }
   }
 }
