@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.15 – Native Lookup-Kosten senken (CP-021, CP-024, CP-025; Nachweise CP-017, CP-022)
+
+- 0.7.14 beide CI-Läufe grün, einschließlich Empty-Until-Ready und vier Async-Lastfällen; Messberichte archiviert. CPU-Mehrkosten gegenüber vorherigem Cold-Burst dokumentiert.
+- Lokale Vorprüfung und einmalige autoritative native Zuordnungs-/GUID-Prüfung nach Berechnung, Auftrags-/Quellen-Veto. Redundante Anchor-/IsShown-Prüfungen entfernt. Leere Initialanzeige und Lifecycle-Schutz unverändert.
+- Drei zusätzliche Tests, deterministisches Native-Lookup-Gate. Alle bisherigen CPU-/Heap-/Anzeige-Gates bleiben erhalten; echte Client-Abnahme offen.
+
 ## 0.7.14 – Empty-Until-Ready (CP-017, CP-022, CP-024, CP-025)
 
 - 0.7.13 vollständig CI-grün einschließlich Async-A/B; Messberichte archiviert.

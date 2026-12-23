@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.14")
+  assertEqual(c.wf.VERSION,"0.7.15")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2447,6 +2447,63 @@ case("Empty-until-ready first activation never writes raw text or hides for calc
   table.remove(callbacks,1)()
   assertEqual(empty,1); assertEqual(filtered,1); assertEqual(raw,0); assertEqual(hides,0)
   assert(plate.regions[1]:IsShown()); assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+end)
+
+case("Deferred owned title performs exactly one fresh native lookup at publication",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks,lookups={},0
+  local original=C_NamePlate.GetNamePlateForUnit
+  C_NamePlate.GetNamePlateForUnit=function(unit) lookups=lookups+1; return original(unit) end
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  assertEqual(lookups,1)
+  assertEqual(plate.regions[1]:GetText(),"")
+  table.remove(callbacks,1)()
+  assertEqual(lookups,2)
+  assertEqual(plate.regions[1]:GetText(),"<Untüte Meele>")
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet>"}}} end
+  watcher.scripts.OnEvent(watcher,"UNIT_NAME_UPDATE","nameplate1")
+  assertEqual(lookups,2)
+  table.remove(callbacks,1)()
+  assertEqual(lookups,3)
+  assertEqual(plate.regions[1]:GetText(),"<Debet>")
+end)
+case("Deferred publication vetoes native plate replacement during calculation",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local replacement=c.create("Frame",nil,UIParent)
+  replacement.unitToken="nameplate1"; replacement:Show()
+  local original=c.wf.TitleFilterResult
+  c.wf.TitleFilterResult=function(text,calculate)
+    local result,revision,status=original(text,calculate)
+    if calculate then
+      C_NamePlate.GetNamePlateForUnit=function() return replacement end
+    end
+    return result,revision,status
+  end
+  table.remove(callbacks,1)()
+  assertEqual(plate.regions[1]:GetText(),"")
+  assert(not plate.regions[1]:IsShown())
+  assertEqual(#replacement.regions,0)
+end)
+case("Deferred publication vetoes GUID replacement during calculation even on the same plate",function()
+  local c,plate,watcher=titleFixture()
+  local callbacks={}
+  local guid="Creature-before"
+  _G.UnitGUID=function() return guid end
+  _G.C_Timer={After=function(_,cb) callbacks[#callbacks+1]=cb end}
+  watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate1")
+  local original=c.wf.TitleFilterResult
+  c.wf.TitleFilterResult=function(text,calculate)
+    local value,revision,status=original(text,calculate)
+    if calculate then guid="Creature-after" end
+    return value,revision,status
+  end
+  table.remove(callbacks,1)()
+  assertEqual(plate.regions[1]:GetText(),"")
+  assert(not plate.regions[1]:IsShown())
 end)
 
 -- JUnit document per runtime gives precise test name, stack trace and direct failure context.

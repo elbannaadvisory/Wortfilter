@@ -2,7 +2,7 @@
 
 Wortfilter ist ein lokales Lua-AddOn für World of Warcraft: Forever 1.60.1 (AddOn-Interface 16001), vorbereitet für 1.60.2 (16002). Es ersetzt konfigurierbare Wörter und Lua-Textmuster in erreichbaren Quest-, Benutzeroberflächen- und Chattexten, ohne Spieldateien oder Serverdaten zu verändern.
 
-**Projektstatus:** Version 0.7.14 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.14 und insbesondere 1.60.2 steht noch aus.
+**Projektstatus:** Version 0.7.15 (Zwischenstand auf dem Weg zu 0.8.0). Version 0.3.0 wurde vom Anwender im laufenden Spiel erfolgreich getestet. Interface 16001 (Live) und 16002 (PTR) sind im Manifest deklariert; ein echter Client-Test von 0.7.15 und insbesondere 1.60.2 steht noch aus.
 
 ## Installation
 
@@ -143,6 +143,10 @@ Version 0.7.9 bearbeitet CP-016 weiter: 0.7.8 reduzierte die Musteraufrufe, best
 
 Version 0.7.10 bearbeitet CP-016 anhand der [Rohmessungen und Stufenprofile von 0.7.9](docs/performance-evidence-0.7.9.json). Die instrumentierten Zeiten legen den Schwerpunkt auf die Aufnahme vollständiger Textergebnisse. Bei Kapazitätsdruck wird ein kurzer ASCII-Text mit exakt bekanntem Standard-Regelplan zunächst nur in einem begrenzten, schlüsselbasierten Aufnahmeverlauf vermerkt. Erst die Wiederholung im Verlauf führt zur üblichen LRU-Aufnahme. Der Text wird bei jedem Miss vollständig und synchron übersetzt; keine Filterausnahme. Unbekannte Muster, abweichende Ersetzungen, Nicht-ASCII und lange Schlüssel behalten den bisherigen LRU-Aufnahmepfad. Der Verlauf hält höchstens zwei Generationen mit je 128 Schlüsseln und 8 KiB Schlüsselnutzlast; beide werden bei Regelrevision verworfen. Einmaltexte können vorhandene Ergebnisse nicht durch fortgesetzte Verdrängung belasten. Dies ist eine bewusste Änderung der Cache-Aufnahmepolitik bei Kapazitätsdruck, keine Änderung der LRU-Verdrängung selbst. Zusätzliche Tests prüfen Aufnahme, Generationengrenzen, Revisionen und den unveränderten allgemeinen LRU; ein weiterer CI-Lastfall prüft den Wechsel der wiederkehrenden Arbeitsmenge. Keine Änderung der bestehenden Ressourcen-Gates; tatsächliche Verbesserung bleibt bis zur CI offen.
 
+## Native Lookup-Kosten ab 0.7.15
+
+[0.7.14-Messwerte](docs/performance-evidence-0.7.14.json): beide CI-Läufe einschließlich aller Empty-Until-Ready-Gates grün. Die frühzeitige Erstellung leerer Labels erhöht jedoch die gemessene CPU-Spitze im Cold-Burst gegenüber 0.7.13 (getrennte CI-Läufe, keine kontrollierte Versions-A/B-Messung). CP-021/024/025: lokale Vorprüfung, genau ein frischer nativer Unit-Lookup und GUID-Prüfung nach der Berechnung, erneutes Veto bei Auftrags-/Quellenwechsel. Ein lokal plausibler veralteter Auftrag kann noch Rechenarbeit verbrauchen, darf jedoch nicht veröffentlicht werden. Redundante bereits geprüfte Anchor- und IsShown-Abfragen entfernt. Drei zusätzliche Tests; exaktes Lookup-Gate (96 Titel: 192 statt 288 bei neuer Anzeige, 96 statt 192 bei Aktualisierung) zusätzlich zu allen bestehenden Gates. Empty-Until-Ready bleibt unverändert. Tatsächlicher CPU-Gewinn und Spielabnahme ausstehend.
+
 ## Empty-Until-Ready ab 0.7.14
 
 Die [0.7.13-CI einschließlich Async-A/B](docs/performance-evidence-0.7.13.json) war in beiden Lua-Versionen erfolgreich. Neue eigene Titel werden leer initialisiert und angezeigt. Bei geändertem Inhalt ohne Cachetreffer wird ein bereits sichtbares eigenes Label geleert, nicht ausgeblendet. Nach erfolgreicher Berechnung wird nur der validierte Inhalt gesetzt, ohne erneutes Show. Cachetreffer unmittelbar; Regel-/Berechnungsfehler bleiben leer, Lebenszyklus (Cast, Entfernung, Deaktivierung) und fehlgeschlagene Freigabe behalten sicherheitsbedingtes Hide. Kein Alpha-Eingriff. Neue CI-Lastfälle für bereits bestehende Labels ergänzen die bisherigen Kaltstart-Bursts; alle bisherigen CPU-/Heap-Gates bleiben. Zusätzliche deterministische Prüfungen zählen leere Initialanzeigen, Hide/Show und Textschreibvorgänge. Die Kosten der initialen Label-Erstellung liegen jetzt teilweise im Ereignis statt im Timer; tatsächliche CPU-Verbesserung muss gemessen werden. Native/geschützte und externe Schreibvorgänge bleiben außerhalb der Garantie; leere Texte können das Client-Layout beeinflussen. Spielabnahme weiterhin offen.
@@ -208,7 +212,7 @@ Quellcode und Fortschritt: https://github.com/elbannaadvisory/Wortfilter
 Die GitHub-Actions-Pipeline **Test and package Wortfilter** läuft automatisch bei jedem Push und Pull Request sowie manuell über *Run workflow*.
 
 1. **API / TOC contract**: `scripts/check_api_tests.py` erzwingt für jede öffentliche `WF.*`-Methode einen namentlich zugeordneten Test in `tests/regression.lua`; `scripts/build_zip.py` validiert die Manifest-Dateiliste.
-2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 153 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
+2. **Lua 5.1 und 5.4**: Syntaxprüfung, bestehender Smoke-Test und 156 einzeln benannte Regressionstests. Die Tests laufen mit simulierten WoW-APIs, sodass Fehler über Testname und Stacktrace zuordenbar sind.
 3. **ZIP**: Erst wenn alle Tests erfolgreich sind, entsteht das installierbare `Wortfilter-v<Version>.zip` (Version aus der .toc). Es enthält den Ordner `Wortfilter/` mit Manifest und allen Lua-Dateien. Das ZIP wird unter *Actions → Workflow-Lauf → Artifacts* hochgeladen.
 
 Auch fehlgeschlagene Tests erzeugen, soweit die Suite ausgeführt wurde, JUnit-XML-Dateien als zusätzliche Actions-Artefakte (`wortfilter-test-results-lua-5.1` und `wortfilter-test-results-lua-5.4`).

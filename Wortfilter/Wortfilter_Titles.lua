@@ -255,7 +255,7 @@ local function ensureLabel(plate)
     local frame=plate.UnitFrame
     if frame and not allowed(frame) then return nil end
     local anchor=frame and (frame.HealthBarsContainer or frame.healthBar or frame.HealthBar) or plate
-    if not anchor or not allowed(anchor) then return nil end
+    if not anchor or (anchor~=plate and anchor~=frame and not allowed(anchor)) then return nil end
     local state=overlays[plate]
     if not state then
         if type(plate.CreateFontString)~="function" then return nil end
@@ -285,8 +285,10 @@ local function activate(state,plate,unit)
     end
     -- Initial activation / lifecycle reactivation only. No Show on every
     -- pending-to-ready transition, and no alpha mutation.
-    if not state.label:IsShown() then state.label:Show() end
-    if not state.label:IsShown() then return false end
+    if not state.label:IsShown() then
+        state.label:Show()
+        if not state.label:IsShown() then return false end
+    end
     state.unit=unit
     state.hideFailed=false
     overlayByUnit[unit]=plate
@@ -354,24 +356,31 @@ local function canDefer()
     return WortfilterDB.asyncTitles~=false and type(C_Timer)=="table" and type(C_Timer.After)=="function"
         and type(C_NamePlate)=="table" and type(C_NamePlate.GetNamePlateForUnit)=="function"
 end
+-- Local preflight prevents work on known cancelled/inaccessible jobs.
+-- The authoritative native unit lookup is performed once, at publication,
+-- after the calculation. A stale but locally plausible job may compute
+-- unnecessarily; it must never publish to a different unit.
 local function validJob(job,plate)
-    if not enabled() or WortfilterDB.asyncTitles==false or not getDrawAllowed(false) or retired[job.unit]
+    if pendingByPlate[plate]~=job or not enabled() or WortfilterDB.asyncTitles==false
+        or not getDrawAllowed(false) or retired[job.unit]
         or not allowed(plate) or titleCache[plate]~=job.source then return false end
     if type(plate.IsShown)=="function" and not plate:IsShown() then return false end
     if isCasting(job.unit) then return false end
+    return true
+end
+local function publishJob(job,plate)
+    if not validJob(job,plate) then return false end
+    local filtered,revision,status=WF.TitleFilterResult(job.title,true)
+    if not validJob(job,plate) then return false end
     local current,resolved=WF.ResolveNameplate(job.unit,true)
     if not resolved or current~=plate then return false end
     if job.source.guid and type(UnitGUID)=="function" then
         local guid=UnitGUID(job.unit)
         if not readable(guid) or guid~=job.source.guid then return false end
     end
-    return true
-end
-local function publishJob(job,plate)
-    if not validJob(job,plate) then return false end
-    local filtered,revision,status=WF.TitleFilterResult(job.title,true)
-    -- Revalidate after computation (including reentrant callbacks).
-    if pendingByPlate[plate]~=job or not validJob(job,plate) then return false end
+    -- Reentrant cancellation or a replacement source during native lookup
+    -- is still a publication veto.
+    if pendingByPlate[plate]~=job or titleCache[plate]~=job.source then return false end
     if status~="ready" or revision~=job.revision or not readable(filtered) then
         if prepareEmpty(plate,job.unit) then return "empty" end
         return false

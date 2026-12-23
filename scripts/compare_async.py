@@ -39,6 +39,11 @@ def main():
                                             for mode, rows in samples.items() for row in rows)
         checks[scenario+"_bounded_latency"] = all(0 < row["callbacks"] <= 96 and 0 < row["max_hidden_callback_ticks"] <= 96 for row in samples["async"])
         checks[scenario+"_same_sources"] = all(row["tooltip_reads"] == 96 for rows in samples.values() for row in rows)
+        # One authoritative native lookup per deferred publication; initial
+        # adds also perform one discovery lookup. Warm refresh reuses discovery.
+        checks[scenario+"_bounded_native_lookups"] = all(
+            row["plate_lookups"] == ((0 if scenario.endswith("_refresh") else 96) + (96 if mode=="async" else 0))
+            for mode, rows in samples.items() for row in rows)
         checks[scenario+"_empty_pending"] = all(row["empty_initially"] == 96 for row in samples["async"])
         checks[scenario+"_no_hide"] = all(row["hide_calls"] == 0 for rows in samples.values() for row in rows)
         checks[scenario+"_show_only_activation"] = all(row["show_calls"] == (0 if scenario.endswith("_refresh") else 96)

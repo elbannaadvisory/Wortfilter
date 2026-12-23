@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.14",
+  "current_version": "0.7.15",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -687,20 +687,16 @@
         "tests/async_performance.lua",
         "scripts/compare_async.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
-        "previous_verification": {
-          "ci": "passed",
-          "client": "not_run",
-          "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
-          "runs": [
-            51204705728,
-            51204718076
-          ],
-          "evidence": "docs/performance-evidence-0.7.11.json"
-        }
+        "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+        "runs": [
+          51208291943,
+          51208298649
+        ],
+        "evidence": "docs/performance-evidence-0.7.14.json"
       }
     },
     {
@@ -820,19 +816,25 @@
         "Wortfilter/Wortfilter_Core.lua",
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
-        "README.md"
+        "README.md",
+        "docs/performance-evidence-0.7.14.json"
       ],
-      "status": "verified",
+      "status": "implemented",
       "verification": {
-        "ci": "passed",
+        "ci": "pending",
         "client": "not_run",
-        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
-        "runs": [
-          51204705728,
-          51204718076
-        ],
-        "evidence": "docs/performance-evidence-0.7.11.json"
-      }
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+          "runs": [
+            51204705728,
+            51204718076
+          ],
+          "evidence": "docs/performance-evidence-0.7.11.json"
+        }
+      },
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label."
     },
     {
       "id": "CP-022",
@@ -859,16 +861,16 @@
         "tests/async_performance.lua",
         "scripts/compare_async.py"
       ],
-      "status": "implemented",
+      "status": "verified",
       "verification": {
-        "ci": "pending",
+        "ci": "passed",
         "client": "not_run",
-        "previous_verified_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
-        "previous_verified_runs": [
-          51206960277,
-          51206968726
+        "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+        "runs": [
+          51208291943,
+          51208298649
         ],
-        "previous_evidence": "docs/performance-evidence-0.7.13.json"
+        "evidence": "docs/performance-evidence-0.7.14.json"
       },
       "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations."
     },
@@ -927,20 +929,25 @@
         "docs/rendering-surface-audit.json",
         "docs/performance-evidence-0.7.13.json",
         "tests/async_performance.lua",
-        "scripts/compare_async.py"
+        "scripts/compare_async.py",
+        "docs/performance-evidence-0.7.14.json"
       ],
       "status": "implemented",
       "verification": {
         "ci": "pending",
         "client": "not_run",
-        "previous_verified_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
-        "previous_verified_runs": [
-          51206960277,
-          51206968726
-        ],
-        "previous_evidence": "docs/performance-evidence-0.7.13.json"
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+          "runs": [
+            51208291943,
+            51208298649
+          ],
+          "evidence": "docs/performance-evidence-0.7.14.json"
+        }
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions."
     },
     {
       "id": "CP-025",
@@ -965,29 +972,34 @@
         "tests/async_performance.lua",
         "scripts/compare_async.py",
         ".github/workflows/smoke.yml",
-        "docs/performance-evidence-0.7.13.json"
+        "docs/performance-evidence-0.7.13.json",
+        "docs/performance-evidence-0.7.14.json"
       ],
       "status": "implemented",
       "verification": {
         "ci": "pending",
         "client": "not_run",
-        "previous_verified_commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
-        "previous_verified_runs": [
-          51206960277,
-          51206968726
-        ],
-        "previous_evidence": "docs/performance-evidence-0.7.13.json"
+        "previous_verification": {
+          "ci": "passed",
+          "client": "not_run",
+          "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
+          "runs": [
+            51208291943,
+            51208298649
+          ],
+          "evidence": "docs/performance-evidence-0.7.14.json"
+        }
       },
-      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates."
+      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending."
     }
   ],
   "progress": {
     "implemented": 23,
-    "verified": 19,
+    "verified": 20,
     "total": 25,
     "ci": "pending",
     "client": "not_run",
-    "regression_cases": 153
+    "regression_cases": 156
   },
   "limitations": [
     "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
@@ -1120,26 +1132,24 @@
     "blocking_checkpoints": [
       "CP-011",
       "CP-015",
-      "CP-017",
-      "CP-022",
+      "CP-021",
       "CP-024",
       "CP-025"
     ],
     "pending_ci": [
-      "CP-017",
-      "CP-022",
+      "CP-021",
       "CP-024",
       "CP-025"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
     "last_successful_ci": {
-      "commit": "967c7f2ac2f2205bd2c38b64ae1fdfdd0c18615a",
+      "commit": "3bd0bd2e9afaf63a4353f77b8dd50c260ba0a60d",
       "runs": [
-        51206960277,
-        51206968726
+        51208291943,
+        51208298649
       ],
-      "evidence": "docs/performance-evidence-0.7.13.json"
+      "evidence": "docs/performance-evidence-0.7.14.json"
     },
     "last_failed_ci": {
       "commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
