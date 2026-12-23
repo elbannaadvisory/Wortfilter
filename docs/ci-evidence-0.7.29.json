@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "version": "0.7.29",
+  "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+  "regression_cases": 203,
+  "runs": [
+    {
+      "run_id": 51360387844,
+      "event": "push",
+      "jobs": [
+        {
+          "id": 158678822247,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158678822911,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158678822920,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158680302971,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 51360405176,
+      "event": "pull_request",
+      "jobs": [
+        {
+          "id": 158678878489,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158678878991,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158678879170,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158680353141,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "status": "success",
+  "note": "Exact successful workflow and job metadata verified; individual raw benchmark reports are referenced by artifact IDs. No additional client acceptance inferred.",
+  "artifacts": [
+    {
+      "id": 17675260227,
+      "name": "wortfilter-async-performance-lua-5.1",
+      "digest": "sha256:a829a4ded2f35f477c9231c757570558677e8756317544c52c896deb3e528a0f",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:17Z"
+    },
+    {
+      "id": 17675145824,
+      "name": "wortfilter-test-results-lua-5.1",
+      "digest": "sha256:9d1c265c8b320cdb3dacf6f731d1850691074453b0b62840c83151ef4f4a4787",
+      "expired": false,
+      "expires_at": "2027-01-06T14:50:20Z"
+    },
+    {
+      "id": 17675085342,
+      "name": "wortfilter-async-performance-lua-5.4",
+      "digest": "sha256:53ba30c70954f84e75f26aa727776b7a19e7a66d628f126ff0d8bf783dc7a6ad",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:00Z"
+    },
+    {
+      "id": 17675085318,
+      "name": "wortfilter-show-hotpath-lua-5.4",
+      "digest": "sha256:a43fb3b7b173e45adba69466cdb667b061384de2bc26c19b29ee0675d0868dee",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:49Z"
+    },
+    {
+      "id": 17674805823,
+      "name": "wortfilter-inventory-baseline-lua-5.4",
+      "digest": "sha256:f563c8c19214af18cbdec127988fd05ce57e1ad42a1a68b39220b75fbb830a38",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:14Z"
+    },
+    {
+      "id": 17674612521,
+      "name": "Wortfilter-v0.7.29",
+      "digest": "sha256:67b9bd07f56aea3bbc48079b8c25b5d59ac085df90578417d7b6465763155cc8",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:35Z"
+    },
+    {
+      "id": 17674516646,
+      "name": "wortfilter-engine-performance-lua-5.1",
+      "digest": "sha256:270f708b1949c96a1097c30a72ab5a8c5c7d52898479f5fd7b34c3a618e9c24a",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:15Z"
+    },
+    {
+      "id": 17674496419,
+      "name": "wortfilter-inventory-baseline-lua-5.1",
+      "digest": "sha256:4d2df9d52c206aa73d41b1917b29cfa0c8f87a59e9ee424ca96a992ac04ebc8e",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:03Z"
+    },
+    {
+      "id": 17674191946,
+      "name": "wortfilter-test-results-lua-5.4",
+      "digest": "sha256:65c38da74d8e10d5b745c0e0f0e93c6757649ceb51d1fb6d31aca403fb30a917",
+      "expired": false,
+      "expires_at": "2027-01-06T14:50:03Z"
+    },
+    {
+      "id": 17674127401,
+      "name": "wortfilter-inventory-dynamic-lua-5.1",
+      "digest": "sha256:c916e7d33d0415060a3d78d08f15e4f97d5b824e79b7910afa4fb933fa9e7f7b",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:11Z"
+    },
+    {
+      "id": 17674107014,
+      "name": "wortfilter-performance-lua-5.4",
+      "digest": "sha256:4f44c8f4fcf2dbe3654f6f351da2d0cd9c6e1c85b7ed6f28a1a534330a944eec",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:01Z"
+    },
+    {
+      "id": 17674058617,
+      "name": "wortfilter-performance-lua-5.1",
+      "digest": "sha256:6e2832bfd1f1f8793dde7d0c0367c72bf55aa7139235654bb9f816c7e8784d54",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:18Z"
+    },
+    {
+      "id": 17674048797,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.1",
+      "digest": "sha256:781972deb41cf19b9128631b3d003d4f3a17b2a434797546c7f539711b9adbd7",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:08Z"
+    },
+    {
+      "id": 17673573045,
+      "name": "wortfilter-inventory-runtime-lua-5.1",
+      "digest": "sha256:d3e6bbcf12b01c80d0c12676318d68ec6d75b3ab0918418e8ae2bae191633d26",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:10Z"
+    },
+    {
+      "id": 17673504794,
+      "name": "wortfilter-inventory-performance-lua-5.1",
+      "digest": "sha256:ce1e5518637313426a641e50f310c2504f92e8e504b83a925d706c0de48814b5",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:13Z"
+    },
+    {
+      "id": 17673484862,
+      "name": "wortfilter-recent-performance-lua-5.1",
+      "digest": "sha256:ba7c898bf95e7c5f3b4b6ba5293ec84568a48ef9b8a4d7e639be4d653705813e",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:14Z"
+    },
+    {
+      "id": 17673423078,
+      "name": "wortfilter-inventory-lifecycle-lua-5.4",
+      "digest": "sha256:b065ca1e43f8583dd334da88be4ad7bd8e0e18078ff256879ef3b8f09684d4c4",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:51Z"
+    },
+    {
+      "id": 17673323258,
+      "name": "wortfilter-inventory-performance-lua-5.4",
+      "digest": "sha256:fab4667cb28483728c4be7c5d725eaba94aa99c445048352c3943f337292cc4a",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:56Z"
+    },
+    {
+      "id": 17673123772,
+      "name": "wortfilter-inventory-dynamic-lua-5.4",
+      "digest": "sha256:de9f7e3d1e58f94bc5d8eaf4fc99ef65de70de62615f14e03648fb8e465a39a6",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:55Z"
+    },
+    {
+      "id": 17673028891,
+      "name": "wortfilter-engine-performance-lua-5.4",
+      "digest": "sha256:51cfca5e9d1c086c0aa95c0407ed391a4bd48ac33a5a556e65045da51b8b10f7",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:59Z"
+    },
+    {
+      "id": 17672859086,
+      "name": "wortfilter-recent-performance-lua-5.4",
+      "digest": "sha256:46e7d63bc56ce45f8abe1a4fb0d6f752d0305a51ef9c24b0290379e0cc526eee",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:57Z"
+    },
+    {
+      "id": 17672844076,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.4",
+      "digest": "sha256:ee42b29e629efab9e7014dfde0233e91ddf2b1775c7362d0f4ebc356f617ef09",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:52Z"
+    },
+    {
+      "id": 17672789264,
+      "name": "wortfilter-inventory-runtime-lua-5.4",
+      "digest": "sha256:f33ca27d0e537efb2e80191ddef9b6e8adb72d2f1ffc2c114e8df2ca53072722",
+      "expired": false,
+      "expires_at": "2027-01-22T14:49:53Z"
+    },
+    {
+      "id": 17672579806,
+      "name": "wortfilter-inventory-lifecycle-lua-5.1",
+      "digest": "sha256:32b06e4bcfa09037922f9a0a6251354af56573d23ed249f0df269d6f851b7086",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:07Z"
+    },
+    {
+      "id": 17672474923,
+      "name": "wortfilter-show-hotpath-lua-5.1",
+      "digest": "sha256:b19b78e7106e83cc6b50dbeb56558241fe6ccede53334d58f4d452cfa8047975",
+      "expired": false,
+      "expires_at": "2027-01-22T14:50:06Z"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "version": "0.7.28",
+  "checkpoints": [
+    "CP-022",
+    "CP-023",
+    "CP-024",
+    "CP-025"
+  ],
+  "policy": "Owned labels only; never modify third-party visibility or alpha to enable async. Raw native output cannot be universally controlled.",
+  "surfaces": [
+    {
+      "id": "owned-title-overlays",
+      "source": "Wortfilter/Wortfilter_Titles.lua",
+      "ownership": "addon",
+      "mode": "async-default",
+      "gate": "Healthy initialization/pending remains empty. Fixed text loading on failed blank setup, missing/invalid/unreadable source (including ambiguous genuine absent subtitles), calculation error or invalid current result, and failed final write/readback where a current owned label remains writable. Current binding, access, visibility, cast and enable state must hold; stale or removed jobs never publish. Exact loading readback required; no raw source writes, fake jobs, cache entries or retry timers. If neither safe representation works, containment.",
+      "attributes": "No alpha changes; existing own visibility remains stable during calculation; own anchor/color only. Reactivation marks containment before a fallible Show; successful activation clears it. A partial activation failure vetoes fallback until successful containment; no retry of Show in the same failure path.",
+      "limitations": "Exclusive producer assumption; external direct writes can defeat empty state; inaccessible labels cannot be guaranteed empty. Empty text may alter measured layout; actual client evidence pending."
+    },
+    {
+      "id": "rule-editor",
+      "source": "Wortfilter/Wortfilter_UI.lua",
+      "ownership": "addon",
+      "mode": "sync-intentional",
+      "reason": "Rule definitions, input and examples deliberately show literal data; preview explicitly uses WF.Replace; interactive editor does not need deferred gating."
+    },
+    {
+      "id": "foreign-fontstrings-chat",
+      "source": "Wortfilter/Wortfilter_Core.lua",
+      "ownership": "foreign",
+      "mode": "sync-accessible",
+      "reason": "Posthooks and chat filters; no ownership of visibility, alpha or layout."
+    },
+    {
+      "id": "ability-quest-tooltip-surfaces",
+      "source": "Wortfilter/Wortfilter_Abilities.lua",
+      "ownership": "foreign",
+      "mode": "sync-accessible",
+      "reason": "Existing scans and hooks; no exclusive publication control."
+    },
+    {
+      "id": "named-ui-and-nameplates",
+      "source": "Wortfilter/Wortfilter_Surfaces.lua",
+      "ownership": "foreign",
+      "mode": "sync-accessible",
+      "reason": "Existing root discovery and fallback reconciliation; no blanket Hide or SetAlpha."
+    },
+    {
+      "id": "native-shader-renderer",
+      "ownership": "client",
+      "mode": "outside-addon-control",
+      "reason": "No authorized semantic pre-render extension established."
+    }
+  ],
+  "client_evidence": "preliminary_0.7.25_only; 0.7.27_not_run"
+}

@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "version": "0.7.29",
+  "command": "/wf config",
+  "scope": "explicit allowlist, no arbitrary CVars",
+  "settings": [
+    {
+      "key": "enabled",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "enabled"
+    },
+    {
+      "key": "titles",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "titleOverlays"
+    },
+    {
+      "key": "async",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "asyncTitles"
+    },
+    {
+      "key": "auto",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "autoDisplay",
+      "apply": "next login or explicit apply"
+    },
+    {
+      "key": "enemies",
+      "cvar": "nameplateShowEnemies",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "displayOptions.enemies",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "friends",
+      "cvar": "nameplateShowFriends",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "displayOptions.friends",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "all",
+      "cvar": "nameplateShowAll",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "displayOptions.all",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "friendlynpc",
+      "cvar": "nameplateShowFriendlyNPCs",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "storage": "displayOptions.friendlynpc",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "onlynames",
+      "cvar": "nameplateShowOnlyNames",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "off",
+      "storage": "displayOptions.onlynames",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "range",
+      "cvar": "nameplateMaxDistance",
+      "values": "integer 1..100",
+      "default": "auto >=60",
+      "storage": "displayOptions.range",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    },
+    {
+      "key": "playerrange",
+      "cvar": "nameplatePlayerMaxDistance",
+      "values": "integer 1..100",
+      "default": "auto >=60",
+      "storage": "displayOptions.playerrange",
+      "apply": "one explicit attempt outside combat, show requested and effective values; startup when auto on"
+    }
+  ],
+  "actions": [
+    "list",
+    "help",
+    "apply",
+    "rules",
+    "rule NUMMER on|off|up|down"
+  ],
+  "rule_text_editor": "/wf ui",
+  "fixed_limits": [
+    "cache capacity",
+    "shared scheduler time/work limits",
+    "queue bounds",
+    "current security checks",
+    "neutral loading text"
+  ],
+  "behavior": "Read-only list causes no scan or write. Explicit unchanged setting causes no scan; changed accepted setting refreshes once. Unsupported, locked, refused and unreadable values not persisted; clamped request retained, effective value shown. Manual native changes not fought during routine refresh. No new timers.",
+  "limitations": [
+    "1..100 is local input bound, not verified real client range.",
+    "Changing visible nameplate options may increase cost or reduce coverage; actual client acceptance remains open.",
+    "No arbitrary CVar access or protected renderer bypass."
+  ],
+  "checkpoints": [
+    "CP-010",
+    "CP-011",
+    "CP-015",
+    "CP-024",
+    "CP-025"
+  ],
+  "performance_verification": {
+    "status": "ci_passed",
+    "review": "docs/quality-performance-review-0.7.29-count-contract.json",
+    "contract": "scripts/recent_count_contract.py",
+    "unsupported_startup_reads": 8,
+    "supported_two_changes_startup_reads": 10,
+    "auto_off_startup_reads": 1,
+    "warm_additional_cvar_reads": 0,
+    "warm_cycles": 1000,
+    "evidence": "docs/ci-evidence-0.7.29.json",
+    "client_observation": "docs/client-observation-0.7.29-B03.json"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "version": "0.7.28",
+  "commit": "c44845b75a8f76ff7de181068abfddf7704ad049",
+  "conclusion": "failure",
+  "regression_cases": 196,
+  "performance_status": "not_run_after_regression_failure",
+  "runs": [
+    {
+      "run_id": 51355884181,
+      "event": "push",
+      "jobs": [
+        {
+          "id": 158663174451,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158663174828,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158663175123,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158663486267,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "run_id": 51355894848,
+      "event": "pull_request",
+      "jobs": [
+        {
+          "id": 158663209053,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158663209675,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158663209934,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158663616843,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped"
+        }
+      ]
+    }
+  ],
+  "failed_tests": [
+    {
+      "job_id": 158663174451,
+      "lines": [
+        "2026-12-23T14:27:18.8104886Z FAIL Title range skips missing and read-only settings and does not retry rejected setter",
+        "2026-12-23T14:27:18.8105517Z tests/regression.lua:8: expected message to contain unbekannt (unsupported)",
+        "2026-12-23T14:27:18.8111224Z Completed 196 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    },
+    {
+      "job_id": 158663175123,
+      "lines": [
+        "2026-12-23T14:27:18.9075420Z FAIL Title range skips missing and read-only settings and does not retry rejected setter",
+        "2026-12-23T14:27:18.9076555Z tests/regression.lua:8: expected message to contain unbekannt (unsupported)",
+        "2026-12-23T14:27:18.9114187Z Completed 196 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    }
+  ],
+  "resolution": "tonumber(getCVar(name)) receives zero arguments for unsupported CVar when getter returns no values; protect by assigning first to local raw value. Existing unsupported test remains unchanged."
+}

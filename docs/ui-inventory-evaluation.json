@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "version": "0.7.22",
+  "status": "selected_runtime_ci_verified_client_pending",
+  "baseline": {
+    "version": "0.7.18",
+    "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "evidence": "docs/performance-evidence-0.7.18.json",
+    "runtime_regression_gate": {
+      "script": "scripts/compare_recent.py",
+      "version": "0.7.18",
+      "additional_to": [
+        "0.7.0",
+        "0.7.17"
+      ],
+      "workloads": 25,
+      "samples_per_version": 3,
+      "checks_per_runtime": 83
+    }
+  },
+  "architecture": {
+    "registry": "Production: weak stable type identity in existing visibilitySeen; no additional graph. Test-only compact font index and full graph remain comparison candidates.",
+    "hierarchy": "weak keys and weak parent values; weak child membership, observe/rebuild",
+    "font_index": "weak keys; direct current text inspection",
+    "visibility": "read actual live visibility, no cached approval",
+    "dirty_index": "weak coalescing set, provisional max256, bounded drain, overflow requests authoritative reconciliation; visible observed events use immediate inspection",
+    "lifecycle": "Explicit root add/remove, observe/forget, stable object identity across relocation, generation on rebinding, unknown native writes read from known index, weak nonretaining tickets",
+    "protection": "current production accessible and inspection functions; no permanent approval",
+    "discovery": "Test-only 64-object step weak traversal across explicitly registered roots, including hidden accessible regions; incomplete enumeration retains reconciliation request. Actual adaptive shared scheduling and complete event coverage remain open.",
+    "identity": "Lua reference keys, no GUID strings generated. Optional readable unit GUID and monotonic generation only for observed recycled bindings; revision and live access checks at validation.",
+    "runtime_identity_reuse": "Existing weak visibilitySeen marker stores confirmed FontString and Other; unknown/failed/secret type observations not cached. Same full enumeration, current access and visibility; no separate registry. Shared pcall bodies avoid per-object access/visibility closure allocations.",
+    "adaptive_slice": "CI-only cooperative alternating dirty/discovery step; 64/1ms outside combat,16/0.5ms in combat, one-step nonpreemptible, failed enumeration retry next slice. Not attached to production scheduler."
+  },
+  "modes": [
+    {
+      "id": "traversal",
+      "runtime": "existing",
+      "role": "reference"
+    },
+    {
+      "id": "compact",
+      "runtime": "test_only",
+      "role": "weak font index"
+    },
+    {
+      "id": "graph",
+      "runtime": "test_only",
+      "role": "weak bidirectional graph and text index"
+    }
+  ],
+  "workloads": [
+    {
+      "objects": 5000,
+      "fonts": 500,
+      "changed": 100
+    },
+    {
+      "objects": 25000,
+      "fonts": 1500,
+      "changed": 100
+    },
+    {
+      "objects": 40000,
+      "fonts": 2500,
+      "changed": 1030
+    }
+  ],
+  "rounds": 5,
+  "samples_per_mode": 3,
+  "runtimes": [
+    "lua5.1",
+    "lua5.4"
+  ],
+  "metrics": [
+    "setup CPU",
+    "scan CPU and peak",
+    "retained Lua heap",
+    "visits",
+    "GetChildren",
+    "GetRegions",
+    "GetObjectType",
+    "GetParent",
+    "GetText",
+    "IsVisible",
+    "output parity"
+  ],
+  "promotion_policy": "Require measured net CPU/heap benefit including build/update/GC cost, same runtime cache, coverage of native writes/new objects and protection/recycling. No production activation from diagnostic alone; retain full discovery and synchronous visible paths until parity established.",
+  "limitations": [
+    "No general native inventory API or exclusive control established.",
+    "Prototype graph represents observed accessible rooted hierarchy only; no guaranteed completeness of all UI or immediate discovery of unknown objects.",
+    "Weak references do not imply bounded metadata for permanently live objects; graph overhead must be measured.",
+    "No additional runtime code or hooks loaded by TOC.",
+    "Identity model is test-only; no universal native GUID or lifecycle-event guarantee. Actual WoW event and budget integration remains unimplemented."
+  ],
+  "previous_evidence": "docs/performance-evidence-0.7.22.json",
+  "decision": {
+    "preferred": "compact",
+    "rejected_for_production": "full_graph",
+    "reason": "0.7.19 both runtimes show similar direct scan speed for compact and graph, but substantially higher full graph heap/build cost. Static scans not enough for promotion.",
+    "dynamic": "0.7.20 both runtimes pass dynamic parity; largest Lua5.1 workload total including build 417.449 ms vs 911.125 ms traversal. Full-pass peak remains high. Preserve current discovery cadence and synchronous surface paths; do not activate known-only scheduling without coverage evidence.",
+    "runtime_observation": "0.7.22 both push/PR green; 0.7.20 paired full scan CPU reduced in all six workload/runtime combinations. Largest Lua5.1 953.830 ->816.512 ms; Lua5.4 693.841 ->571.831 ms. Zero repeat type queries on warm fixture, unchanged text and traversal counts.",
+    "selected_production": "Confirmed weak object type registry and reusable live access/visibility call bodies; preserve full traversal, current discovery cadence, synchronous visible paths, and shared scheduler.",
+    "not_selected": {
+      "full_graph": "High retained heap and construction cost; little scan advantage over compact index.",
+      "known_only_dirty_scheduler": "Prototype is faster on chosen synthetic cadence but cannot guarantee same unknown-native discovery latency and protected/detached coverage; no production adoption.",
+      "reason": "No production substitution of the current authoritative traversal until equivalent coverage and net benefit are demonstrated."
+    },
+    "final": "Retain existing production type registry and full discovery. No additional graph or known-only scheduler activated. All 50 final lifecycle checks pass; all six paired dynamic and cold medians improve, no meaningful retained heap regression. Actual client performance and native rendering boundary remain separate."
+  },
+  "dynamic_benchmark": {
+    "script": "scripts/compare_inventory_dynamic.py",
+    "workloads": [
+      {
+        "objects": 5000,
+        "fonts": 500,
+        "changed": 100
+      },
+      {
+        "objects": 25000,
+        "fonts": 1500,
+        "changed": 100
+      },
+      {
+        "objects": 40000,
+        "fonts": 2500,
+        "changed": 1030
+      }
+    ],
+    "rounds": 5,
+    "modes": [
+      "traversal",
+      "identity"
+    ],
+    "observed_updates": "native setter path charged in both",
+    "unknown_updates": "known native writes read every round; new unknown font discovered on final full pass",
+    "metrics": [
+      "initial build",
+      "maintenance and scan total CPU",
+      "peak round CPU",
+      "retained heap",
+      "visit counts",
+      "output parity"
+    ]
+  },
+  "runtime_benchmark": {
+    "script": "scripts/compare_inventory_runtime.py",
+    "baselines": [
+      "7673135b91f62fd6fd003b8192a60e214abd37a3",
+      "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5"
+    ],
+    "workloads": [
+      {
+        "objects": 5000,
+        "fonts": 500,
+        "changed": 100
+      },
+      {
+        "objects": 25000,
+        "fonts": 1500,
+        "changed": 100
+      },
+      {
+        "objects": 40000,
+        "fonts": 2500,
+        "changed": 1030
+      }
+    ],
+    "samples": 3,
+    "checks": [
+      "output parity",
+      "zero warm type queries in fixture",
+      "same traversal/access/read counters",
+      "unchanged CPU/peak/heap tripwires"
+    ],
+    "promotion": "Assess actual CPU medians in both runtimes. Broader known-only reconciliation remains test-only, because replacing discovery would delay unknown native detection."
+  },
+  "final_runtime_gate": {
+    "script": "scripts/compare_inventory_lifecycle.py",
+    "harness": "tests/inventory_lifecycle_runtime.lua",
+    "baseline": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "samples": 3,
+    "runtimes": [
+      "lua5.1",
+      "lua5.4"
+    ],
+    "includes": [
+      "cold classification",
+      "observed and native-like writes",
+      "new unknown objects each round",
+      "relocation",
+      "explicit detached scope",
+      "hidden and denied then recovery",
+      "full traversal",
+      "retained heap"
+    ],
+    "status": "passed",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+    "runs": [
+      51220285251,
+      51220292722
+    ],
+    "summary": {
+      "lifecycle_checks_passed": 50,
+      "workloads_per_runtime": 3,
+      "all_coverage_counts_equal": true,
+      "runtime_files_identical": true,
+      "client_measured": false,
+      "rows": [
+        {
+          "lua": "lua5.1",
+          "workload": "5000_500_100",
+          "baseline_cold_ms": 27.929,
+          "candidate_cold_ms": 26.342,
+          "baseline_dynamic_ms": 114.677,
+          "candidate_dynamic_ms": 103.103,
+          "retained_heap_delta_kib": -0.16499999999996362
+        },
+        {
+          "lua": "lua5.1",
+          "workload": "25000_1500_100",
+          "baseline_cold_ms": 142.591,
+          "candidate_cold_ms": 131.656,
+          "baseline_dynamic_ms": 609.661,
+          "candidate_dynamic_ms": 512.002,
+          "retained_heap_delta_kib": -0.11000000000012733
+        },
+        {
+          "lua": "lua5.1",
+          "workload": "40000_2500_1030",
+          "baseline_cold_ms": 227.659,
+          "candidate_cold_ms": 226.174,
+          "baseline_dynamic_ms": 1056.414,
+          "candidate_dynamic_ms": 907.843,
+          "retained_heap_delta_kib": -0.11000000000012733
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "5000_500_100",
+          "baseline_cold_ms": 19.618,
+          "candidate_cold_ms": 18.826,
+          "baseline_dynamic_ms": 81.712,
+          "candidate_dynamic_ms": 68.017,
+          "retained_heap_delta_kib": 0.125
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "25000_1500_100",
+          "baseline_cold_ms": 102.261,
+          "candidate_cold_ms": 97.561,
+          "baseline_dynamic_ms": 444.778,
+          "candidate_dynamic_ms": 363.744,
+          "retained_heap_delta_kib": 0.125
+        },
+        {
+          "lua": "lua5.4",
+          "workload": "40000_2500_1030",
+          "baseline_cold_ms": 168.507,
+          "candidate_cold_ms": 160.669,
+          "baseline_dynamic_ms": 769.022,
+          "candidate_dynamic_ms": 645.612,
+          "retained_heap_delta_kib": 0.125
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "schema_version": "1.1",
+  "status": "in_progress",
+  "checkpoints": [
+    "CP-011",
+    "CP-015"
+  ],
+  "candidate_commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+  "candidate_version": "0.7.22",
+  "client_build": null,
+  "hardware": null,
+  "graphics_settings": null,
+  "other_addons": null,
+  "measurement_tool": "Manual Lua OnUpdate frame sample; initial target duration unconfirmed.",
+  "profiling_enabled": null,
+  "settings": [
+    "nameplateShowEnemies",
+    "nameplateShowFriends",
+    "nameplateShowAll",
+    "nameplateShowFriendlyNPCs",
+    "nameplateShowOnlyNames"
+  ],
+  "configurations": [
+    {
+      "id": "A",
+      "addon_enabled": false,
+      "async_titles": null,
+      "settings": null
+    },
+    {
+      "id": "B",
+      "addon_enabled": true,
+      "async_titles": true,
+      "settings": null
+    },
+    {
+      "id": "C",
+      "addon_enabled": true,
+      "async_titles": true,
+      "settings": null
+    },
+    {
+      "id": "D",
+      "addon_enabled": true,
+      "async_titles": false,
+      "settings": null
+    },
+    {
+      "id": "E",
+      "addon_enabled": true,
+      "async_titles": true,
+      "version": "0.7.18",
+      "settings": null
+    }
+  ],
+  "warmup_seconds_min": 30,
+  "duration_seconds_min": 120,
+  "repeats_min": 3,
+  "scenarios": [
+    {
+      "id": "quiet_npcs",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    },
+    {
+      "id": "busy_city",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    },
+    {
+      "id": "combat_raid",
+      "runs": [],
+      "required_run_fields": [
+        "configuration",
+        "repeat",
+        "duration_seconds",
+        "visible_plates",
+        "median_fps",
+        "p95_frame_ms",
+        "p99_frame_ms",
+        "addon_cpu_ms",
+        "addon_memory_kib",
+        "lua_errors",
+        "coverage_observations",
+        "evidence_reference",
+        "conditions"
+      ]
+    }
+  ],
+  "coverage": {
+    "npc_names": null,
+    "subtitles": null,
+    "chat": null,
+    "quest_ui": null,
+    "inventory_tooltips": null,
+    "castbars": null,
+    "personal_rules_preserved": null,
+    "protected_renderer_limits": null,
+    "owned_empty_until_ready": null,
+    "owned_title_layout": null,
+    "stale_recycled_titles": null,
+    "native_or_external_text_observations": null,
+    "inventory_new_objects": null,
+    "inventory_reparent": null,
+    "inventory_hidden_then_shown": null
+  },
+  "proposed_review_threshold": {
+    "p95_frame_time_increase_percent": 10,
+    "approved": false
+  },
+  "ci": {
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+    "runs": [
+      51220285251,
+      51220292722
+    ],
+    "zip_digest": null,
+    "artifact_id": 17615927589,
+    "artifact_archive_digest": "sha256:406bd4d2ed567fdc5723e0fa4b00c037eb195914b943032ab0ff4a7293f2e3da",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "runtime_equivalence": {
+      "identical_git_blob_ids": true,
+      "files": [
+        {
+          "path": "Wortfilter/Wortfilter_Abilities.lua",
+          "sha": "9747acbe2b6c310e54057e81e58212d584c0fdf9"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Camelot.toc",
+          "sha": "7e6ece5bc121e257f15c5c4b04fb4e34a7c188e1"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Core.lua",
+          "sha": "820d24ff540f1556d093a93c2c20cb8534787034"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Defaults.lua",
+          "sha": "b7d8f47d627ee3ec95826edc1c73fdeb046ccee6"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Surfaces.lua",
+          "sha": "b3a8dc9e7ae773c1d949d2cf6a0e5c441c8430a1"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_Titles.lua",
+          "sha": "ce132271dcd35d5b9cfced06b4aa3574a134b267"
+        },
+        {
+          "path": "Wortfilter/Wortfilter_UI.lua",
+          "sha": "244b579607808a9c4ab9a62c4a4b0137aaf886c8"
+        }
+      ],
+      "reference": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "candidate": "2f2942fc7849bbe9d15a486202b88503dd4f33a8"
+    }
+  },
+  "approval": {
+    "user_approved": false,
+    "notes": null
+  },
+  "limitations": [
+    "Candidate CI metadata populated; no client measurements or approvals implied.",
+    "Do not infer frame-time percentiles from average FPS.",
+    "Artifact archive digest is distinct from the digest of the inner installable ZIP; do not substitute one for the other.",
+    "Async and sync comparisons must use identical rule order and effective display settings; logical callback ticks are not actual frame latency.",
+    "B01 user screenshot transcribed separately. No controlled A/B or actual duration yet, no approval. Session counters are not timed deltas."
+  ],
+  "comparisons": [
+    {
+      "id": "addon_overhead",
+      "baseline": "A",
+      "candidate": "B",
+      "identical_effective_nameplate_settings": true,
+      "required_for": "CP-011"
+    },
+    {
+      "id": "nameplate_render_cost",
+      "baseline": "B",
+      "candidate": "C",
+      "identical_effective_nameplate_settings": false,
+      "required_for": "CP-011",
+      "note": "Change only supported display options; restore afterwards; do not adopt reduced coverage."
+    },
+    {
+      "id": "async_vs_sync",
+      "baseline": "D",
+      "candidate": "B",
+      "identical_effective_nameplate_settings": true,
+      "required_for": "CP-015"
+    },
+    {
+      "id": "inventory_version",
+      "baseline": "E",
+      "candidate": "B",
+      "identical_effective_nameplate_settings": true,
+      "required_for": null,
+      "note": "Same rules, effective display settings, route and client. Compare 0.7.18 to 0.7.22. Do not mix with addon-off comparison.",
+      "optional": true
+    }
+  ],
+  "candidate_artifact": {
+    "version": "0.7.22",
+    "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+    "run": 51220285251,
+    "artifact_id": 17615927589,
+    "artifact_name": "Wortfilter-v0.7.22",
+    "artifact_archive_digest": "sha256:406bd4d2ed567fdc5723e0fa4b00c037eb195914b943032ab0ff4a7293f2e3da",
+    "artifact_expires_at": "2027-01-22T01:40:47Z",
+    "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51220285251/artifacts/17615927589",
+    "evidence": "docs/performance-evidence-0.7.22-lifecycle.json",
+    "runtime_reference_commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+    "runtime_git_blobs_identical": true,
+    "client_status": "not_run",
+    "release_0_8_0_approved": false
+  },
+  "preliminary_observations": [
+    "docs/client-observation-0.7.22-B01.json"
+  ]
+}

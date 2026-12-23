@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "version": "0.7.25",
+  "version_confirmed_in_screenshot": true,
+  "configuration": "not_confirmed",
+  "status": "preliminary_not_acceptance",
+  "source": "User screenshot, numeric diagnostics transcribed only; no screenshot or unrelated chat content published.",
+  "session_counters": {
+    "max_immediate_ms": 53.25,
+    "max_immediate_origin": "show",
+    "max_immediate_objects": 2815,
+    "max_immediate_roots": 1,
+    "immediate_errors": 1,
+    "background_errors": 3,
+    "last_scan_failure": "secret",
+    "direct_font_shows": 3067,
+    "enumeration_errors": 0,
+    "invalid_children": 0,
+    "hook_errors": 0,
+    "title_label_errors": 0,
+    "last_label_failure": "none",
+    "loading_fallbacks": 0,
+    "render_exceptions": 0,
+    "async_errors": 0,
+    "async_pending": 0,
+    "async_queued": 0,
+    "async_published": 0
+  },
+  "conditions": {
+    "actual_duration_seconds": null,
+    "frame_sample": null,
+    "client_build": null,
+    "hardware": null,
+    "other_addons": null
+  },
+  "interpretation": [
+    "Largest observed synchronous Show traversal exceeds 60 FPS frame budget. No evidence that it is a particular addon or that 53.25ms versus previous 57.67ms is a controlled improvement.",
+    "Secret error category does not identify exact API. IsVisible comparison outside pcall is a concrete possible failure path; 0.7.26 guards it.",
+    "No queued or published title jobs; zero title errors do not establish title functionality or loading recovery."
+  ],
+  "next": [
+    "Identify peak root locally, retest after CI.",
+    "Measure A/B with same location, effective CVars and addons; no approval yet.",
+    "Verify title-bearing NPC and queue/publication counters."
+  ],
+  "checkpoints": [
+    "CP-007",
+    "CP-011",
+    "CP-012",
+    "CP-015",
+    "CP-016",
+    "CP-024"
+  ]
+}

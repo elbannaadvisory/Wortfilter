@@ -1,9 +1,12 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: Wortfilter
 ## Notes: Eigene Such- und Ersetzungsregeln im Spiel verwalten; lokale Textanzeige
 ## Author: ElBanna Advisory
-## Version: 0.2.0
+## Version: 0.7.29
 ## SavedVariables: WortfilterDB
 Wortfilter_Defaults.lua
 Wortfilter_Core.lua
+Wortfilter_Abilities.lua
+Wortfilter_Surfaces.lua
+Wortfilter_Titles.lua
 Wortfilter_UI.lua

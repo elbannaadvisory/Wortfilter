@@ -14,8 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate checkpoint roadmap
+        run: python3 scripts/check_next_steps.py
       - name: Verify every public WF method has a named test
         run: python3 scripts/check_api_tests.py
+      - name: Verify selected runtime dependency boundary
+        run: python3 scripts/check_runtime_dependencies.py
       - name: Validate manifest and reproducible ZIP builder
         run: python3 scripts/build_zip.py
 
@@ -28,6 +32,8 @@ jobs:
         lua: ['5.1', '5.4']
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install Lua ${{ matrix.lua }}
         run: sudo apt-get update && sudo apt-get install -y lua${{ matrix.lua }}
       - name: Syntax check all Lua source files
@@ -41,6 +47,118 @@ jobs:
         run: lua${{ matrix.lua }} tests/smoke.lua
       - name: Run named method regression tests (JUnit report)
         run: lua${{ matrix.lua }} tests/regression.lua test-results.xml
+      - name: Compare deterministic performance with 0.7.0 baseline
+        run: python3 scripts/compare_performance.py --lua lua${{ matrix.lua }} --output performance-report.json
+      - name: Compare owned-title async and sync modes
+        run: python3 scripts/compare_async.py --lua lua${{ matrix.lua }} --output async-performance-report.json
+      - name: Compare experimental pattern engines (parity required)
+        run: python3 scripts/compare_engines.py --lua lua${{ matrix.lua }} --output engine-performance-report.json
+      - name: Verify exact startup CVar count contract and negative cases
+        run: python3 scripts/recent_count_contract.py
+      - name: Compare directly against successful 0.7.17
+        run: python3 scripts/compare_recent.py --lua lua${{ matrix.lua }} --output recent-performance-report.json
+      - name: Compare directly against pinned 0.7.18 inventory baseline
+        run: python3 scripts/compare_recent.py --lua lua${{ matrix.lua }} --baseline 0.7.18 --output inventory-baseline-report.json
+      - name: Upload pinned inventory baseline comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-baseline-lua-${{ matrix.lua }}
+          path: inventory-baseline-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Compare dynamic UI inventory prototypes
+        run: python3 scripts/compare_inventory.py --lua lua${{ matrix.lua }} --output inventory-performance-report.json
+      - name: Compare dynamic identity inventory with lifecycle updates
+        run: python3 scripts/compare_inventory_dynamic.py --lua lua${{ matrix.lua }} --output inventory-dynamic-report.json
+      - name: Compare actual runtime object-type reuse against 0.7.20
+        run: python3 scripts/compare_inventory_runtime.py --lua lua${{ matrix.lua }} --output inventory-runtime-report.json
+      - name: Compare runtime traversal against 0.7.21
+        run: python3 scripts/compare_inventory_runtime.py --lua lua${{ matrix.lua }} --baseline 0.7.21 --output inventory-runtime-recent-report.json
+      - name: Compare cold and dynamic production inventory against 0.7.18
+        run: python3 scripts/compare_inventory_lifecycle.py --lua lua${{ matrix.lua }} --output inventory-lifecycle-report.json
+      - name: Compare hot Show path directly against 0.7.24
+        run: python3 scripts/compare_show_hotpath.py --lua lua${{ matrix.lua }} --output show-hotpath-report.json
+      - name: Upload Show hot-path comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-show-hotpath-lua-${{ matrix.lua }}
+          path: show-hotpath-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload production lifecycle comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-lifecycle-lua-${{ matrix.lua }}
+          path: inventory-lifecycle-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload recent runtime inventory comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-runtime-recent-lua-${{ matrix.lua }}
+          path: inventory-runtime-recent-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload runtime inventory comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-runtime-lua-${{ matrix.lua }}
+          path: inventory-runtime-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload dynamic identity comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-dynamic-lua-${{ matrix.lua }}
+          path: inventory-dynamic-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload inventory comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-inventory-performance-lua-${{ matrix.lua }}
+          path: inventory-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload recent-version comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-recent-performance-lua-${{ matrix.lua }}
+          path: recent-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload engine comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-engine-performance-lua-${{ matrix.lua }}
+          path: engine-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload async comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-async-performance-lua-${{ matrix.lua }}
+          path: async-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload performance comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-performance-lua-${{ matrix.lua }}
+          path: performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload JUnit report (including failures)
         if: always()
         uses: actions/upload-artifact@v4

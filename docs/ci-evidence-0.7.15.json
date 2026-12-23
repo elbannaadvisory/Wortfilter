@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
+  "runs": [
+    51209246657,
+    51209259026
+  ],
+  "results": [
+    {
+      "job_id": 158171435304,
+      "failure": [
+        "FAIL Owned async title validates recycled plate and protection again before publication",
+        "tests/regression.lua:2203: attempt to call a nil value",
+        "stack traceback:",
+        "\ttests/regression.lua:2203: in function <tests/regression.lua:2192>",
+        "\t[C]: in function 'xpcall'",
+        "\ttests/regression.lua:11: in function 'case'",
+        "\ttests/regression.lua:2192: in main chunk",
+        "\t[C]: ?"
+      ],
+      "summary": [
+        "Completed 156 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    },
+    {
+      "job_id": 158171435130,
+      "failure": [
+        "FAIL Owned async title validates recycled plate and protection again before publication",
+        "tests/regression.lua:2203: attempt to call a nil value",
+        "stack traceback:",
+        "\ttests/regression.lua:2203: in function <tests/regression.lua:2192>",
+        "\t[C]: in function 'xpcall'",
+        "\ttests/regression.lua:11: in local 'case'",
+        "\ttests/regression.lua:2192: in main chunk",
+        "\t[C]: in ?"
+      ],
+      "summary": [
+        "Completed 156 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    },
+    {
+      "job_id": 158171476063,
+      "failure": [
+        "FAIL Owned async title validates recycled plate and protection again before publication",
+        "tests/regression.lua:2203: attempt to call a nil value",
+        "stack traceback:",
+        "\ttests/regression.lua:2203: in function <tests/regression.lua:2192>",
+        "\t[C]: in function 'xpcall'",
+        "\ttests/regression.lua:11: in function 'case'",
+        "\ttests/regression.lua:2192: in main chunk",
+        "\t[C]: ?"
+      ],
+      "summary": [
+        "Completed 156 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    },
+    {
+      "job_id": 158171475411,
+      "failure": [
+        "FAIL Owned async title validates recycled plate and protection again before publication",
+        "tests/regression.lua:2203: attempt to call a nil value",
+        "stack traceback:",
+        "\ttests/regression.lua:2203: in function <tests/regression.lua:2192>",
+        "\t[C]: in function 'xpcall'",
+        "\ttests/regression.lua:11: in local 'case'",
+        "\ttests/regression.lua:2192: in main chunk",
+        "\t[C]: in ?"
+      ],
+      "summary": [
+        "Completed 156 named tests; 1 failure(s). Report: test-results.xml"
+      ]
+    }
+  ],
+  "benchmark_status": "not_run_after_regression_failure",
+  "zip_status": "skipped",
+  "analysis": "0.7.15 may compute and cache the valid translation before rejecting a stale target. Reusing the same source in the protection test can yield an immediate cache hit; test attempted to invoke a nonexistent callback. The separate protection test now requires a genuinely cold title. All other regression cases passed; performance gates did not execute."
+}

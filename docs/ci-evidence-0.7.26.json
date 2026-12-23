@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "version": "0.7.26",
+  "commit": "97575123f3c56262ba5355b5d84bfd08644c8b8e",
+  "regression_cases": 188,
+  "runs": [
+    {
+      "run_id": 51352726841,
+      "event": "push",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 158652268800,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158652269166,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158652269185,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158653505619,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 51352742317,
+      "event": "pull_request",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 158652323548,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158652324162,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "success"
+        },
+        {
+          "id": 158652324367,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158653746998,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "client_status": "not_run_for_this_version",
+  "artifacts": [
+    {
+      "id": 17672365299,
+      "name": "wortfilter-inventory-baseline-lua-5.1",
+      "digest": "sha256:81ac728e3feebbebf8208f8f8086c9ef7d3cd52cc8b1638ab4f5d82e0d1b39ee",
+      "expired": false,
+      "expires_at": "2027-01-22T14:12:38Z"
+    },
+    {
+      "id": 17672110096,
+      "name": "wortfilter-inventory-runtime-lua-5.1",
+      "digest": "sha256:bcdb2f8aa4b2cbfdad34d4535fe9acf954efc7f0ddbf00d84c77d2fca9835916",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:30Z"
+    },
+    {
+      "id": 17671920596,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.1",
+      "digest": "sha256:e39ad5d42554b81575e2188293e3093d438c979009cd662b27d9a795940ade6a",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:29Z"
+    },
+    {
+      "id": 17671790596,
+      "name": "wortfilter-inventory-dynamic-lua-5.1",
+      "digest": "sha256:25ac0d93785cf60e3d69357488865b92de7d9bdc5a17ffdcf3f38f88e944c26a",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:31Z"
+    },
+    {
+      "id": 17671661517,
+      "name": "wortfilter-inventory-performance-lua-5.1",
+      "digest": "sha256:3cf5c1140d3b5651902905158655c73f79e925b02be090d05e9744a37e07342d",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:32Z"
+    },
+    {
+      "id": 17671411341,
+      "name": "wortfilter-recent-performance-lua-5.1",
+      "digest": "sha256:233cbcfaf376d772bb3b96719de31e2db409b0c12f1e3129a30e7110bf13e706",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:33Z"
+    },
+    {
+      "id": 17671401268,
+      "name": "wortfilter-inventory-runtime-lua-5.4",
+      "digest": "sha256:d3a8d161b116cb3c78923570e39b0cb021904e68f076999b83168a848c8e230b",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:14Z"
+    },
+    {
+      "id": 17671352067,
+      "name": "wortfilter-inventory-lifecycle-lua-5.4",
+      "digest": "sha256:312e56010e9143f5912f13c63354024162e29ac777c5d9264b67d4c26c74617c",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:13Z"
+    },
+    {
+      "id": 17671226681,
+      "name": "wortfilter-show-hotpath-lua-5.1",
+      "digest": "sha256:08a224a0ab1145b638742562a7923088ca7cebfe1c3728d89dc275eaa33e06a8",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:27Z"
+    },
+    {
+      "id": 17671221684,
+      "name": "wortfilter-async-performance-lua-5.4",
+      "digest": "sha256:87977de867cab48cadaaf523c52bb8ecb1b060350a1c97308c540f4c4b9a40b4",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:18Z"
+    },
+    {
+      "id": 17671197468,
+      "name": "wortfilter-inventory-runtime-recent-lua-5.4",
+      "digest": "sha256:4c74e01c4d9950448184331edef0bf1727ee78c56df0d42f32dbc355eb99928a",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:14Z"
+    },
+    {
+      "id": 17671092827,
+      "name": "wortfilter-test-results-lua-5.1",
+      "digest": "sha256:8d72f167b653b12d3405465ea5243e10e71e3c785ae8562f49d00854c11893a4",
+      "expired": false,
+      "expires_at": "2027-01-06T14:13:37Z"
+    },
+    {
+      "id": 17671077859,
+      "name": "wortfilter-inventory-dynamic-lua-5.4",
+      "digest": "sha256:8949696d3573195a6837388b1fb6da05ffbfb64eb8c4e1434656e9fbe4e4872d",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:15Z"
+    },
+    {
+      "id": 17671013926,
+      "name": "wortfilter-performance-lua-5.4",
+      "digest": "sha256:73f95823852c1f78056b815634e27fa8359ad7d14d566774167e71614cee25dc",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:19Z"
+    },
+    {
+      "id": 17670892215,
+      "name": "wortfilter-test-results-lua-5.4",
+      "digest": "sha256:fc43ccae917bb3afdf0f32199da192a54b71187ce7a204648bb377c95dde6854",
+      "expired": false,
+      "expires_at": "2027-01-06T14:13:20Z"
+    },
+    {
+      "id": 17670872395,
+      "name": "wortfilter-performance-lua-5.1",
+      "digest": "sha256:53cf054bc9593d74e47ae66e2c6faf516b10f57e7e43417aabbd65af9a014a3b",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:36Z"
+    },
+    {
+      "id": 17670858376,
+      "name": "wortfilter-inventory-performance-lua-5.4",
+      "digest": "sha256:f051935da7f7004c4d0a69b23154103eabf73464752ec58e8901bb93420d4238",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:16Z"
+    },
+    {
+      "id": 17670742428,
+      "name": "wortfilter-inventory-lifecycle-lua-5.1",
+      "digest": "sha256:084ed8da1afd6e609159cc934219a6fea131b80aabe0e30d68dc0efc81f406b6",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:28Z"
+    },
+    {
+      "id": 17670733786,
+      "name": "Wortfilter-v0.7.26",
+      "digest": "sha256:bbb7faa91da15ed1949bf5aad0043cd226e5d9f2e62d35c652bb0702235307bc",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:50Z"
+    },
+    {
+      "id": 17670604059,
+      "name": "wortfilter-recent-performance-lua-5.4",
+      "digest": "sha256:123cecf3faf723ae13d0214baa009885ee7cdc8853e01f824ff33859d0edbdc9",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:17Z"
+    },
+    {
+      "id": 17670557772,
+      "name": "wortfilter-show-hotpath-lua-5.4",
+      "digest": "sha256:90592c77e37c71bd48543334b2afaffbd78d6c42fe915a4a260ca14f2db78844",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:12Z"
+    },
+    {
+      "id": 17670464326,
+      "name": "wortfilter-engine-performance-lua-5.4",
+      "digest": "sha256:8b63da044bb73ba18d0223a1d9c15b5a6362c4d0d39d07babac4e52c82d19134",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:18Z"
+    },
+    {
+      "id": 17669744309,
+      "name": "wortfilter-async-performance-lua-5.1",
+      "digest": "sha256:e4364ff5993a7c3482704f4cb88c6ce185ea66bd9fea75dcb75d845b2f0ec105",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:35Z"
+    },
+    {
+      "id": 17669594733,
+      "name": "wortfilter-engine-performance-lua-5.1",
+      "digest": "sha256:e5b79c1be307166d6b29d5e0156657401095ee27a45c0a6ba981992d66779bb0",
+      "expired": false,
+      "expires_at": "2027-01-22T14:13:34Z"
+    },
+    {
+      "id": 17669279507,
+      "name": "wortfilter-inventory-baseline-lua-5.4",
+      "digest": "sha256:ab04d5539bad5fbec556da69c6a93854fec8e4c2f7bf9d1785ccdc84db20b5d7",
+      "expired": false,
+      "expires_at": "2027-01-22T14:12:30Z"
+    }
+  ],
+  "note": "Exact successful workflow and job metadata verified, original detailed benchmark reports remain in identified Actions artifacts/logs. No client measurements."
+}

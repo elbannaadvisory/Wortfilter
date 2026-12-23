@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "version": "0.7.18",
+  "checkpoint": "CP-032",
+  "scope": "Production addon manifest and packaged runtime files; no external dependency selected.",
+  "reference_commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+  "manifest": "Wortfilter_Camelot.toc",
+  "runtime_files": [
+    "Wortfilter_Defaults.lua",
+    "Wortfilter_Core.lua",
+    "Wortfilter_Abilities.lua",
+    "Wortfilter_Surfaces.lua",
+    "Wortfilter_Titles.lua",
+    "Wortfilter_UI.lua"
+  ],
+  "external_runtime_dependencies": [],
+  "rejected_candidates": [
+    {
+      "name": "LPeg",
+      "decision": "not adopted",
+      "reason": "No demonstrated benefit over existing engine; authorized native module availability not established."
+    },
+    {
+      "name": "PCRE2/Lrexlib",
+      "decision": "not adopted",
+      "reason": "Same; different pattern semantics and native dependency."
+    },
+    {
+      "name": "RE2",
+      "decision": "not adopted",
+      "reason": "Same; no compatible authorized binding established."
+    },
+    {
+      "name": "reLua / other pure Lua regex",
+      "decision": "not adopted",
+      "reason": "No performance or semantic parity evidence for production integration."
+    }
+  ],
+  "license_review": {
+    "scope": "No third-party source or binary imported by this engine selection. No upstream license approval is asserted for rejected candidates.",
+    "repository_license_file": "absent at inspected reference commit",
+    "repository_visibility": "public at inspection",
+    "decision": "Do not add an open-source or proprietary license without owner authorization. Public visibility is not a license grant. Separate distribution/license decision remains with owner.",
+    "future_adoption": "Require pinned upstream version, exact license text, obligations, attribution and proprietary distribution review before importing external code."
+  },
+  "compatibility": {
+    "declared_interfaces": [
+      16001,
+      16002
+    ],
+    "tested_mock_runtimes": [
+      "Lua 5.1",
+      "Lua 5.4"
+    ],
+    "actual_client_acceptance": "not_run"
+  },
+  "verification": "Manifest allowlist and loader scan in CI; exact package contents enforced by existing build_zip.py. Static checks do not establish authorship or full legal clearance.",
+  "ci_verification": {
+    "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+    "runs": [
+      51212939842,
+      51212952290
+    ],
+    "status": "passed",
+    "evidence": "docs/performance-evidence-0.7.18.json"
+  }
+}

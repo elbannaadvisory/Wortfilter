@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "version_reported": "0.7.22",
+  "version_verified_in_screenshot": false,
+  "date": "2026-12-23",
+  "configuration": "B",
+  "scenario": "initial_stationary_test_reported",
+  "status": "preliminary_not_acceptance",
+  "source": "User supplied three in-game screenshots; manually transcribed numeric and diagnostic values only; screenshots and unrelated chat content not published.",
+  "conditions": {
+    "target_duration_seconds": 120,
+    "actual_wall_seconds": null,
+    "elapsed_sum_seconds": null,
+    "location_in_game": null,
+    "client_build": null,
+    "hardware": null,
+    "other_addons": null,
+    "profiling_enabled": null,
+    "installation_artifact_digest": null
+  },
+  "frame_sample": {
+    "frames": 2001,
+    "median_fps": 58.8,
+    "p95_frame_ms": 33,
+    "p99_frame_ms": 34,
+    "mean_fps": null,
+    "max_frame_ms": null,
+    "completion_message_observed": false,
+    "validity": "Target duration not independently confirmed. Frame count and quantiles merit a wall-time/sum/max check; not a controlled comparison."
+  },
+  "title_snapshot": {
+    "mode": "async",
+    "plates": 4,
+    "titles_found": 0,
+    "shown": 0,
+    "accessible": 4,
+    "unit_tokens": 4,
+    "last_scan_errors": 0,
+    "enemies": "1",
+    "friends": "unknown",
+    "show_all": "1",
+    "tooltip_api": true,
+    "title_queries": 161,
+    "cache_hits": 0,
+    "full_scans": 34,
+    "cvar_queries": 47,
+    "cast_hides": 0,
+    "irrelevant_cvars": 2,
+    "async_pending": 0,
+    "async_queued": 0,
+    "async_published": 0,
+    "async_cancelled": 0,
+    "async_errors_or_invalid": 13,
+    "sync_fallback": 0,
+    "peak": 0,
+    "title_steps": 0,
+    "target_priority": 0,
+    "overflow": 0
+  },
+  "perf_snapshot": {
+    "show_events": 60107,
+    "reconciliations": 54,
+    "queue_overflow": 0,
+    "immediate_checks": 60543,
+    "max_immediate_ms": 57.67,
+    "unchanged": 49215,
+    "duplicates": 912,
+    "on_show_hooks": 10389,
+    "plate_lookups": 150,
+    "plate_index_hits": 1,
+    "background_budget_exceeded": 1099,
+    "background_cancelled": 3,
+    "background_errors": 53,
+    "shared_title_steps": 0,
+    "shared_max_title_steps": 0,
+    "mixed_slices": 0,
+    "timer_errors": 0
+  },
+  "counter_scope": "Session cumulative, capture relative timing unknown; not assumed to be deltas for frame sample.",
+  "findings": [
+    {
+      "id": "client-sync-cost",
+      "checkpoints": [
+        "CP-007",
+        "CP-011",
+        "CP-015",
+        "CP-016"
+      ],
+      "observation": "Maximum synchronous check exceeds 60 FPS frame budget; attribution and per-interval deltas needed."
+    },
+    {
+      "id": "client-background-errors",
+      "checkpoints": [
+        "CP-012",
+        "CP-016"
+      ],
+      "observation": "53 scan errors and 1099 over-budget slices; root cause and total slice count unavailable."
+    },
+    {
+      "id": "client-title-admission",
+      "checkpoints": [
+        "CP-017",
+        "CP-022",
+        "CP-024"
+      ],
+      "observation": "13 async errors/invalid, no queued jobs, zero titles in current snapshot. Empty readback nil and repeated label allocation after failed setup are plausible code-level failure paths, not proven client causes."
+    }
+  ],
+  "next": "Repeat B and A on same runtime/location with actual wall duration, sum, max and FPS quantiles; obtain diagnostic data and confirm a title-bearing NPC. Do not mark accepted or attribute FPS difference without baseline."
+}

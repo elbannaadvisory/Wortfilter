@@ -1,0 +1,2245 @@
+{
+  "schema_version": "1.0",
+  "project": "WoW Wortfilter",
+  "branch": "feature/ability-text-filtering",
+  "baseline": {
+    "version": "0.7.0",
+    "commit": "b29d7639d426d9712be16f042b80f3f7c1f80aaa",
+    "successful_runs": [
+      51189324580,
+      51189332501
+    ],
+    "regression_cases": 102
+  },
+  "current_version": "0.7.29",
+  "target_version": "0.8.0",
+  "updated": "2026-12-23",
+  "requirements": {
+    "visibility": "All accessible displayed text, no fixed distance or content exclusion",
+    "timing": "No intentional publication of unfiltered text. Owned controllable surfaces may defer with empty or verified text loading fallback, then publish only validated current results. Other accessible surfaces retain synchronous filtering; native/secure renderer pre-render guarantee remains unavailable.",
+    "compatibility": "Keep personal rules, order, enabled state, 18 defaults, confirmed subtitle suppression. User-authorized regular nameplate distance options requested at least 60 yards once outside combat; never reduce larger settings, honor client limits and manual changes, no bypass. Explicit chat configuration may change supported values, including lower ranges, by user choice; persist requested settings separately from actual client readback; existing defaults unchanged.",
+    "security": "No protected/native renderer bypass, no client modification; respect inaccessible values",
+    "performance": "Reduce duplicate work without semantic change; distinguish measured values from targets"
+  },
+  "workflow": {
+    "commit_policy": "Group coherent checkpoints; explicitly enumerate every CP-ID in each implementation commit and update this JSON; no micro-commits",
+    "status_values": [
+      "planned",
+      "implemented",
+      "verified",
+      "blocked"
+    ],
+    "progress_definition": "implemented or verified / total checkpoints; CI and in-game acceptance reported separately",
+    "release_gate": "CP-015 requires prior dependency acceptance; no fabricated evidence"
+  },
+  "packages": [
+    {
+      "id": "foundation-engine",
+      "checkpoints": [
+        "CP-001",
+        "CP-002",
+        "CP-003"
+      ],
+      "description": "Roadmap, bounded cache and safe hot-path optimization"
+    },
+    {
+      "id": "engine-hardening",
+      "checkpoints": [
+        "CP-004"
+      ],
+      "description": "Custom pattern complexity and compatibility"
+    },
+    {
+      "id": "hooks",
+      "checkpoints": [
+        "CP-005",
+        "CP-006",
+        "CP-007"
+      ],
+      "description": "Unified synchronous display processing"
+    },
+    {
+      "id": "nameplates",
+      "checkpoints": [
+        "CP-008",
+        "CP-009",
+        "CP-010"
+      ],
+      "description": "Indexed unit/title/CVar handling"
+    },
+    {
+      "id": "nameplates-display",
+      "checkpoints": [
+        "CP-011"
+      ],
+      "description": "Client setting/render tradeoff"
+    },
+    {
+      "id": "background",
+      "checkpoints": [
+        "CP-012",
+        "CP-013"
+      ],
+      "description": "Bounded fallback and allocation efficiency"
+    },
+    {
+      "id": "verification",
+      "checkpoints": [
+        "CP-014"
+      ],
+      "description": "Comparative benchmark and coverage evidence"
+    },
+    {
+      "id": "release",
+      "checkpoints": [
+        "CP-015"
+      ],
+      "description": "Client acceptance and 0.8.0 packaging"
+    },
+    {
+      "id": "resource-regression",
+      "checkpoints": [
+        "CP-016"
+      ],
+      "description": "Address CPU/heap regressions observed despite successful deterministic call gates"
+    },
+    {
+      "id": "async-foundation",
+      "checkpoints": [
+        "CP-017",
+        "CP-018",
+        "CP-021",
+        "CP-023"
+      ],
+      "description": "async-foundation"
+    },
+    {
+      "id": "async-expansion",
+      "checkpoints": [
+        "CP-019",
+        "CP-020",
+        "CP-022"
+      ],
+      "description": "async-expansion"
+    },
+    {
+      "id": "async-verification",
+      "checkpoints": [
+        "CP-024",
+        "CP-025"
+      ],
+      "description": "async-verification"
+    },
+    {
+      "id": "engine-research",
+      "checkpoints": [
+        "CP-026",
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030"
+      ],
+      "description": "engine-research"
+    },
+    {
+      "id": "engine-selection",
+      "checkpoints": [
+        "CP-031",
+        "CP-032",
+        "CP-033"
+      ],
+      "description": "engine-selection"
+    },
+    {
+      "id": "inventory-foundation",
+      "checkpoints": [
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-039"
+      ],
+      "description": "inventory-foundation"
+    },
+    {
+      "id": "inventory-integration",
+      "checkpoints": [
+        "CP-037",
+        "CP-038",
+        "CP-040"
+      ],
+      "description": "inventory-integration"
+    },
+    {
+      "id": "inventory-verification",
+      "checkpoints": [
+        "CP-041",
+        "CP-042"
+      ],
+      "description": "inventory-verification"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "CP-001",
+      "package_id": "foundation-engine",
+      "title": "Performance-Roadmap und Ausgangsstand",
+      "findings": [],
+      "depends_on": [],
+      "acceptance": [
+        "Alle PERF-01 bis PERF-13 explizit abgebildet; Abhängigkeiten azyklisch; Commit-Pakete vollständig.",
+        "CI prüft Roadmap-Struktur; jede Änderung aktualisiert JSON."
+      ],
+      "paths": [
+        "WoW-Filter-next-steps.json",
+        "scripts/check_next_steps.py",
+        ".github/workflows/smoke.yml"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
+      },
+      "implementation_note": " Pending CI list must exactly match all implemented but not yet verified checkpoints."
+    },
+    {
+      "id": "CP-002",
+      "package_id": "foundation-engine",
+      "title": "Begrenzter LRU-Ergebnis-Cache",
+      "findings": [
+        "PERF-07"
+      ],
+      "depends_on": [
+        "CP-001"
+      ],
+      "acceptance": [
+        "Maximal 2048 Einträge und 524288 Textbytes; bei Druck nur notwendige Einträge verdrängen.",
+        "Hot-Entry bleibt bei 3000 unterschiedlichen Inputs erhalten; Regeländerung invalidiert vollständig."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
+      }
+    },
+    {
+      "id": "CP-003",
+      "package_id": "foundation-engine",
+      "title": "Beweisbare Schnellprüfung für Zahlen und Timer",
+      "findings": [
+        "PERF-05"
+      ],
+      "depends_on": [
+        "CP-001"
+      ],
+      "acceptance": [
+        "Nur eindeutig irrelevante Eingaben überspringen, basierend auf allen aktiven Regeln.",
+        "1000 numerische Inputs mit Standardregeln verursachen null Musteraufrufe; numerische/optionale/custom Muster und Regelreihenfolge bleiben korrekt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "da5cad10c129b94bac0dc9d6d9746512e3154f6b",
+        "runs": [
+          51190875716,
+          51190889684
+        ]
+      }
+    },
+    {
+      "id": "CP-004",
+      "package_id": "engine-hardening",
+      "title": "Komplexe persönliche Lua-Muster analysieren und sicher behandeln",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-003"
+      ],
+      "acceptance": [
+        "Adversarielle und normale Muster gegen Referenzengine vergleichen; keine stillen Regelverluste.",
+        "Laufzeitrisiken dokumentieren; etwaige Beschränkungen nur explizit und mit kompatibler Migration."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
+        "previous_failed_runs": [
+          51194652907,
+          51194666492
+        ],
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed",
+        "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+        "runs": [
+          51196101981,
+          51196109403
+        ],
+        "evidence": "docs/performance-evidence-0.7.6.json"
+      },
+      "implementation_note": "Conservative literal/mandatory-byte prechecks, heuristic risk list and pattern error counter; sequential reference-engine tests including malformed legacy and bounded adversarial inputs. No arbitrary rule rejection, no interruption of individual Lua gsub calls. 0.7.6 removes allocation-producing gsub in advisory classifier while preserving classification and existing rules."
+    },
+    {
+      "id": "CP-005",
+      "package_id": "hooks",
+      "title": "Anzeige-Hooks zentralisieren und redundante Show-Pfade zusammenführen",
+      "findings": [
+        "PERF-01",
+        "PERF-13"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-003"
+      ],
+      "acceptance": [
+        "Keine unabhängige Mehrfachregistrierung desselben OnShow-Pfads; native Show und Lua Show bleiben erfasst.",
+        "Keine ungefilterte Ausgabe nach Rückkehr unterstützter Callback-Pfade; späte native Änderungen separat erkennen."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Abilities.lua",
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "tests/regression.lua",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "preliminary_observation",
+        "commit": "f91636cee0a8061a97045adb62000411c6bc3e91",
+        "runs": [
+          51350714815,
+          51350730534
+        ],
+        "evidence": "docs/ci-evidence-0.7.25.json"
+      },
+      "implementation_note": "One shared OnShow handler per object; Show/SetShown posthooks retained as a distinct final check, because later writes within the original call cannot be proven absent. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
+    },
+    {
+      "id": "CP-006",
+      "package_id": "hooks",
+      "title": "Objektbezogener Text-/Regelstand und sichere Hierarchieprüfung",
+      "findings": [
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-005"
+      ],
+      "acceptance": [
+        "Unveränderte Texte nicht erneut berechnen; Recycling und native Änderungen erkennen.",
+        "Schutzstatus bei jedem nötigen Schreibzugriff aktuell prüfen; keine veralteten Freigaben."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "preliminary_observation",
+        "commit": "f91636cee0a8061a97045adb62000411c6bc3e91",
+        "runs": [
+          51350714815,
+          51350730534
+        ],
+        "evidence": "docs/ci-evidence-0.7.25.json"
+      },
+      "implementation_note": "Per-region revision and successful rendered output, no persistent protection-approval cache. Re-evaluate native changes; failed writes are not marked successful. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
+    },
+    {
+      "id": "CP-007",
+      "package_id": "hooks",
+      "title": "Synchrone Teilbaumprüfungen deduplizieren und zielgerichtet indizieren",
+      "findings": [
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-005",
+        "CP-006"
+      ],
+      "acceptance": [
+        "Sichtbarkeitskritische Pfade ohne absichtliche Timerverzögerung; kein fester Distanzfilter.",
+        "Vergleich mit Referenzscan bei verschachtelten, dynamischen und externen Frames; Zähler für tatsächlich besuchte Objekte."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "tests/regression.lua",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_this_version",
+        "commit": "97575123f3c56262ba5355b5d84bfd08644c8b8e",
+        "runs": [
+          51352726841,
+          51352742317
+        ],
+        "evidence": "docs/ci-evidence-0.7.26.json"
+      },
+      "implementation_note": "Transaction-local multi-root visited set and explicit detached fields. No time-based event suppression; synchronous worst-case subtree cost remains and is measured. 0.7.23: First client observation max synchronous pass 57.67 ms and 60,543 cumulative checks. Add peak origin/object/root count; no event suppression or coverage change. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-008",
+      "package_id": "nameplates",
+      "title": "Bidirektionaler Nameplate-/Unit-Index und gezielte Ereignisse",
+      "findings": [
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-007"
+      ],
+      "acceptance": [
+        "Einzel-Unit-Ereignis verarbeitet betroffene Plakette ohne vollständige Enumeration, sofern API verfügbar.",
+        "Recycling, Entfernung, verbotene Frames und fehlende Lookup-API abgedeckt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Surfaces.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "457f90eb6d0c9f95dc1f3e5f97ece0b214c4ac41",
+        "runs": [
+          51192591721,
+          51192604174
+        ]
+      },
+      "implementation_note": "Shared weak bidirectional mapping with lifecycle invalidation, current access checks and known-nil vs unavailable lookup distinction. Fresh lookup on add in both modules is deliberate to avoid stale recycled bindings; repeated events reuse the mapping."
+    },
+    {
+      "id": "CP-009",
+      "package_id": "nameplates",
+      "title": "Titel- und Zauberereignisse minimieren",
+      "findings": [
+        "PERF-06"
+      ],
+      "depends_on": [
+        "CP-008"
+      ],
+      "acceptance": [
+        "Unveränderte Titel bei wiederkehrenden Cast-Ereignissen nicht neu abfragen oder schreiben.",
+        "Namenswechsel, Titelwechsel, Recycling und Ein-/Ausblenden synchron und korrekt."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "457f90eb6d0c9f95dc1f3e5f97ece0b214c4ac41",
+        "runs": [
+          51192591721,
+          51192604174
+        ]
+      },
+      "implementation_note": "Cast start hides own label via overlay index, without tooltip/CVar/lookup; stop uses existing cache and current safety checks. TTL or actual name changes still allow title reread."
+    },
+    {
+      "id": "CP-010",
+      "package_id": "nameplates",
+      "title": "Gezielter CVar-Cache und relevante Änderungsereignisse",
+      "findings": [
+        "PERF-12"
+      ],
+      "depends_on": [
+        "CP-008"
+      ],
+      "acceptance": [
+        "Unverwandte CVAR_UPDATE-Ereignisse verursachen keine vollständige Titelprüfung.",
+        "Aktuelle unterstützte Anzeigeeinstellungen und manuelle Änderungen korrekt berücksichtigen.",
+        "Attempt supported distance CVars once per initial setup or explicit bars retry outside combat, no reduction of larger values, no polling or bypass on clamp/refusal/lock. Read-only range diagnostic.",
+        "Allowlisted chat settings, saved requests and effective values; read-only list/no-op without scan, explicit changes outside combat and no retries after refusal; no arbitrary CVar writes.",
+        "Exact startup reads by name: unsupported distance fixture 8 total, supported two changes 10 total with two writes, auto off 1 mode read and zero writes; subsequent 1000 cast/unrelated-CVar cycles have zero new CVar reads/writes, lookups or label writes."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.29.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Cache mode between relevant CVar events; fresh read on explicit/full refresh. Ignore unambiguously unrelated CVar names, conservatively refresh unknown event arguments. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.29 centralized config, persistent display preferences, combat refusal and actual readback. Fix unsupported distance zero-return tonumber failure. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-011",
+      "package_id": "nameplates-display",
+      "title": "Renderkosten der automatisch aktivierten Nameplates bewerten",
+      "findings": [
+        "PERF-08"
+      ],
+      "depends_on": [
+        "CP-009",
+        "CP-010"
+      ],
+      "acceptance": [
+        "Client A/B with identical effective display settings; separate range comparison, including real visible native names and unavailable/protected text.",
+        "User authorized regular range increase; preserve confirmed subtitle suppression and visible coverage. Honor client restrictions, do not claim readback is proof of real range or performance."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Titles.lua",
+        "README.md",
+        "docs/client-performance-protocol.md",
+        "docs/client-performance-evidence.template.json",
+        "docs/performance-evidence-0.7.18.json",
+        "docs/client-acceptance-0.7.18.json",
+        "docs/performance-evidence-0.7.22.json",
+        "docs/client-acceptance-0.7.22.json",
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/client-observation-0.7.22-B01.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-acceptance-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "docs/client-observation-0.7.29-B03.json",
+        "docs/client-acceptance-0.7.29.json",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "blocked",
+      "verification": {
+        "ci": "passed_candidate_preparation",
+        "client": "in_progress",
+        "candidate_commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "evidence": "docs/ci-evidence-0.7.29.json",
+        "preliminary_evidence": "docs/client-observation-0.7.29-B03.json"
+      },
+      "blocker": "0.7.29 CI passed. B03 preliminary client diagnostics recorded; invalid frame quantiles (p99 < p95), comparable full addon-off A/B, valid title job and actual range/coverage confirmation, and explicit release approval outstanding.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-012",
+      "package_id": "background",
+      "title": "Fallback-Nachprüfung adaptiv und budgetiert ausführen",
+      "findings": [
+        "PERF-09"
+      ],
+      "depends_on": [
+        "CP-007",
+        "CP-008"
+      ],
+      "acceptance": [
+        "Nur Fallback darf verzögert laufen; kein absichtlicher Aufschub sichtbarkeitskritischer Ereignisse.",
+        "1 ms Zielbudget inklusive Queue-Verwaltung messen; keine verlorenen Wurzeln oder unendliche Starvation."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_this_version",
+        "commit": "97575123f3c56262ba5355b5d84bfd08644c8b8e",
+        "runs": [
+          51352726841,
+          51352742317
+        ],
+        "evidence": "docs/ci-evidence-0.7.26.json"
+      },
+      "implementation_note": "Round-robin active FIFO, ordered weak overflow, shared time and work limits including promotion; 16 steps/0.5 ms in combat, 64/1 ms otherwise. Five-second fallback cadence retained; scheduling the next callback is outside measured work. Non-preemptible APIs can exceed target. 0.7.23: First client observation 53 scan errors, 1099 budget overruns; add bounded failure categories on failed scan only. No raw error messages or scheduler change. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-013",
+      "package_id": "background",
+      "title": "Temporäre Tabellen, Speicher und GC-Druck reduzieren",
+      "findings": [
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-006",
+        "CP-007",
+        "CP-009",
+        "CP-012"
+      ],
+      "acceptance": [
+        "Messbare Allokations-/Aufrufreduktion in reproduzierbaren Workloads.",
+        "Keine dauerhafte Referenz auf nicht mehr relevante Frames; Schutzprüfungen unverändert."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "720fb67cc772e0127fea908b18f5f31e25d7ee31",
+        "runs": [
+          51193434880,
+          51193445402
+        ]
+      },
+      "implementation_note": "O(1) FIFO instead of table.remove shifts; lazy traversal allocation, weak visited sets, cancel hidden roots, weak ordered overflow; no per-call cast function table. Synthetic tests verify work counts and weak overflow collection; actual allocation bytes and client CPU remain for CP-014."
+    },
+    {
+      "id": "CP-014",
+      "package_id": "verification",
+      "title": "Vergleichbare CPU-/Speicher- und Abdeckungsdiagnostik",
+      "findings": [],
+      "depends_on": [
+        "CP-004",
+        "CP-007",
+        "CP-009",
+        "CP-010",
+        "CP-012",
+        "CP-013"
+      ],
+      "acceptance": [
+        "Automatisierte Lastfälle mit Ereignis- und API-Aufrufzahlen, Cache-/Scan-/Speicher-Metriken pro Modul; Lua 5.1 und 5.4.",
+        "Vorher/nachher gegen 0.7.0 dokumentieren, keine simulierten FPS als Spielmessung ausgeben."
+      ],
+      "paths": [
+        "tests/regression.lua",
+        "README.md",
+        "tests/performance.lua",
+        "scripts/compare_performance.py",
+        ".github/workflows/smoke.yml"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "previous_failed_commit": "2d46b55b1b668f07f26dc964f13bd566e377a789",
+        "previous_failed_runs": [
+          51194652907,
+          51194666492
+        ],
+        "previous_failure": "cache_churn_fewer_gsub_calls: baseline and candidate 72036; functional regression tests passed",
+        "commit": "22de64221a2569e0aa7de6ec07593ced752fcf76",
+        "runs": [
+          51196101981,
+          51196109403
+        ],
+        "evidence": "docs/performance-evidence-0.7.6.json"
+      },
+      "implementation_note": "Same harness and five asserted workloads for baseline/candidate; both Lua versions; JSON artifacts; deterministic call-count gates; observational os.clock and heap deltas, no FPS claims. 0.7.6 retains strict original cache gate, adds 64-hot/6000-cold working-set workload and fallback/cast no-more-gsub gates; both previous benchmark failures recorded."
+    },
+    {
+      "id": "CP-015",
+      "package_id": "release",
+      "title": "Client-Abnahme und Release 0.8.0",
+      "findings": [],
+      "depends_on": [
+        "CP-011",
+        "CP-014",
+        "CP-016",
+        "CP-025",
+        "CP-033",
+        "CP-042"
+      ],
+      "acceptance": [
+        "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
+        "Ingame A/B an identischem Ort, Stadt/Raid/Kampf; Framezeiten/FPS und Abdeckung testen, Renderergrenzen offen dokumentieren.",
+        "Keine Veröffentlichung als garantiert null ungefilterte Frames ohne belegbare Client-Evidence."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Camelot.toc",
+        "README.md",
+        "CHANGELOG.md",
+        "docs/client-performance-protocol.md",
+        "docs/client-performance-evidence.template.json",
+        "docs/performance-evidence-0.7.18.json",
+        "docs/client-acceptance-0.7.18.json",
+        "docs/performance-evidence-0.7.22.json",
+        "docs/client-acceptance-0.7.22.json",
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/client-observation-0.7.22-B01.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-acceptance-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "docs/client-observation-0.7.29-B03.json",
+        "docs/client-acceptance-0.7.29.json",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "blocked",
+      "verification": {
+        "ci": "passed_candidate_preparation",
+        "client": "in_progress",
+        "candidate_commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "evidence": "docs/ci-evidence-0.7.29.json",
+        "preliminary_evidence": "docs/client-observation-0.7.29-B03.json"
+      },
+      "blocker": "0.7.29 CI passed. B03 preliminary client diagnostics recorded; invalid frame quantiles (p99 < p95), comparable full addon-off A/B, valid title job and actual range/coverage confirmation, and explicit release approval outstanding.",
+      "implementation_note": "Pinned fully CI-tested 0.7.22 candidate; previous 0.7.18 retained for optional direct inventory A/B. No client measurements or approval inferred. Final lifecycle CI passed. Latest exact tested candidate pinned; all seven runtime Git blobs identical to earlier 0.7.22 candidate. No actual client data inferred. Initial B01 screenshot metrics recorded without treating them as acceptance. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-016",
+      "package_id": "resource-regression",
+      "title": "CPU- und Heap-Regressionen aus echten CI-Mock-Messungen beheben",
+      "findings": [
+        "PERF-07",
+        "PERF-11",
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-002",
+        "CP-004",
+        "CP-013",
+        "CP-014"
+      ],
+      "acceptance": [
+        "Kompakter begrenzter LRU mit wiederverwendeten Slots; keine Änderung der Regeln, Reihenfolge, Filterabdeckung oder synchronen Pfade.",
+        "Beide Lua-Versionen bestehen bestehende deterministische Gates und zusätzliche Median-Tripwires für erhebliche CPU-/retained-Heap-Verschlechterungen; Rohwerte dokumentieren.",
+        "Vorläufige CI-Tripwires sind keine Client-FPS-Freigabe; bei erneutem Fehlschlag nicht abschwächen, sondern Ursachen analysieren.",
+        "For pinned pre-range casts_and_cvars fixture only, exact baseline six/candidate eight CVar reads, all other six operation counters strictly equal; other workloads maintain strict equality and all CPU/peak/heap tripwires unchanged. Separate lifecycle tests required, no generic tolerance."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "tests/regression.lua",
+        "scripts/compare_performance.py",
+        "docs/performance-evidence-0.7.6.json",
+        "README.md",
+        "docs/performance-evidence-0.7.7.json",
+        "tests/performance.lua",
+        "docs/performance-evidence-0.7.8.json",
+        "docs/performance-evidence-0.7.9.json",
+        "docs/performance-evidence-0.7.10.json",
+        "docs/performance-evidence-0.7.21.json",
+        "scripts/compare_inventory_runtime.py",
+        "docs/client-observation-0.7.22-B01.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Compact reusable slot arrays and exact-pattern ASCII mandatory substring guards. Three paired benchmark runs and provisional median tripwires: CPU >1.5x AND >10ms, retained heap >512 KiB above baseline. Actual improvement pending CI. 0.7.8 adds ASCII prefix candidate dispatch with sequential fallback and direct slot reuse; cache hits precede numeric checks. Adds isolated hot-cache workload; all prior gates unchanged. Resource improvement pending CI. 0.7.9 adds bounded word reuse only for ASCII inputs and exact standard pattern/replacement pairs; separators cannot be consumed, rule order remains unchanged. Test-only stage diagnostics on separate instrumented passes; existing gates unchanged. Resource improvement pending CI. 0.7.10 adds pressure-dependent two-generation key-only admission for cheap short ASCII standard results; ordinary LRU eviction and full rule semantics retained. At most 256 keys/16 KiB key payload; new workload for changing hot set and same CPU/heap gates. 0.7.23: Client B01 recorded preliminary; no baseline. New diagnostics update metadata only at peak/error; existing performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-017",
+      "package_id": "async-foundation",
+      "title": "Fail-closed owned-display state and release gate",
+      "findings": [
+        "PERF-01",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-016"
+      ],
+      "acceptance": [
+        "Owned title never receives raw pending text; healthy pending empty; fixed verified text loading for failed initialization or missing/invalid/unreadable source, current calculation or publication failure, where safely writable. Cache hits immediate.",
+        "Do not manufacture valid title or enqueue placeholder; current source/binding, access and lifecycle required; invalid stale jobs vetoed, double failures contained. Missing source includes ambiguous true absence. No healthy visibility toggle, no new retry timer."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/performance-evidence-0.7.13.json",
+        "docs/rendering-surface-audit.json",
+        "tests/async_performance.lua",
+        "scripts/compare_async.py",
+        "docs/client-observation-0.7.22-B01.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/rendering-boundary.md",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": " 0.7.23: Accept ordinary nil readback only for empty owned text; nonempty result still exact readback. Retain owned label before fallible initialization; no repeated creation on setup failure. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-018",
+      "package_id": "async-foundation",
+      "title": "Cooperative asynchronous owned-title queue",
+      "findings": [
+        "PERF-02",
+        "PERF-06"
+      ],
+      "depends_on": [
+        "CP-017"
+      ],
+      "acceptance": [
+        "Bounded queue, synchronous filtered fallback when scheduler unavailable or full; no idle polling. Initial scope owned title overlays."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
+      }
+    },
+    {
+      "id": "CP-019",
+      "package_id": "async-expansion",
+      "title": "Shared adaptive frame budget across async work",
+      "findings": [
+        "PERF-02",
+        "PERF-09"
+      ],
+      "depends_on": [
+        "CP-018",
+        "CP-012"
+      ],
+      "acceptance": [
+        "Coordinate with fallback scheduler; prove total per-frame work and latency, including combat. Nonpreemptible Lua calls documented."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8cb638744baa784dfcebacb9134d4264d5b22185",
+        "runs": [
+          51206033487,
+          51206044054
+        ],
+        "evidence": "docs/performance-evidence-0.7.12.json"
+      },
+      "implementation_note": "Single cooperative timer callback for background scan and owned title work; shared 64/16 total and 8/2 title step caps, 1/0.5ms target; alternate classes with persistent fairness. Physical frame-time, synchronous source lookup and overflow are outside this bound; client evidence pending."
+    },
+    {
+      "id": "CP-020",
+      "package_id": "async-expansion",
+      "title": "Visibility prioritization and backpressure",
+      "findings": [
+        "PERF-02",
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-019"
+      ],
+      "acceptance": [
+        "Visible target/nearby actual nameplates prioritized without artificial range cutoff; starvation and overflow verified."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8cb638744baa784dfcebacb9134d4264d5b22185",
+        "runs": [
+          51206033487,
+          51206044054
+        ],
+        "evidence": "docs/performance-evidence-0.7.12.json"
+      },
+      "implementation_note": "Bounded live pending list with O(1) removal; target priority via UnitIsUnit on enqueue/target change, max three priority jobs before normal FIFO. No distance cutoff. Capacity overflow retains validated synchronous fallback; broad stress/latency verification CP-024/025."
+    },
+    {
+      "id": "CP-021",
+      "package_id": "async-foundation",
+      "title": "Discard stale jobs on lifecycle and rule revisions",
+      "findings": [
+        "PERF-06",
+        "PERF-03"
+      ],
+      "depends_on": [
+        "CP-018"
+      ],
+      "acceptance": [
+        "Removal, cast, disable, source identity, current unit and rule revision checked; stale results not published."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json",
+        "docs/performance-evidence-0.7.16.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/rendering-surface-audit.json",
+        "docs/rendering-boundary.md",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
+    },
+    {
+      "id": "CP-022",
+      "package_id": "async-expansion",
+      "title": "Preserve original display attributes on additional controllable surfaces",
+      "findings": [
+        "PERF-01"
+      ],
+      "depends_on": [
+        "CP-017",
+        "CP-021"
+      ],
+      "acceptance": [
+        "Audit owned vs third-party surfaces; no alpha/visibility override without proof; restore original attributes and handle external writes."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/rendering-boundary.md",
+        "docs/rendering-surface-audit.json",
+        "docs/performance-evidence-0.7.13.json",
+        "tests/async_performance.lua",
+        "scripts/compare_async.py",
+        "docs/client-observation-0.7.22-B01.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Inventory all current surfaces; only owned titles have exclusive publication control. Blank/verify pending owned labels, retry failed hiding, read back output before release. No alpha or visibility overrides on foreign surfaces; editor remains intentionally synchronous. No additional eligible exclusive surface identified. 0.7.14 replaces healthy pending Hide/Show with shown empty state; failed clearing blocks new publication, lifecycle Hide retained; client layout and external writes remain limitations. 0.7.23: Keep visible empty healthy path, hide only failure containment/lifecycle. No foreign attribute modification. Actual client nil hypothesis not proven. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
+    },
+    {
+      "id": "CP-023",
+      "package_id": "async-foundation",
+      "title": "Protected UI boundary and synchronous fallback",
+      "findings": [
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-017"
+      ],
+      "acceptance": [
+        "Initial owned-title path rechecks access before release; all foreign/protected surfaces retain existing safety path. Wider surface audit pending under CP-022."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/rendering-boundary.md"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "29aecffba86ee8ea32347df522e35b11edd7bbc2",
+        "runs": [
+          51204705728,
+          51204718076
+        ],
+        "evidence": "docs/performance-evidence-0.7.11.json"
+      }
+    },
+    {
+      "id": "CP-024",
+      "package_id": "async-verification",
+      "title": "Async visibility and lifecycle regression suite",
+      "findings": [],
+      "depends_on": [
+        "CP-019",
+        "CP-020",
+        "CP-021",
+        "CP-022",
+        "CP-023"
+      ],
+      "acceptance": [
+        "Mock visibility snapshots, queue overflow, rule error and stale results; actual renderer frame evidence separate."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/rendering-surface-audit.json",
+        "docs/performance-evidence-0.7.13.json",
+        "tests/async_performance.lua",
+        "scripts/compare_async.py",
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json",
+        "docs/performance-evidence-0.7.16.json",
+        "docs/client-observation-0.7.22-B01.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/rendering-boundary.md",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        ".github/workflows/smoke.yml",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/client-observation-0.7.25-B02.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed. 0.7.23: Four added tests cover empty nil, failed initialization reuse, nil nonempty veto and peak diagnostics. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.26 B02: 53.25ms Show peak, 2815 objects, secret category; guard IsVisible result and comparison inside pcall, count unreadable visibility, bounded local peak root diagnostic at new peak only. No scan deferral, no cached permission or coverage reduction. Actual error source remains unconfirmed; three regression tests. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-025",
+      "package_id": "async-verification",
+      "title": "Compare async and synchronous workloads",
+      "findings": [],
+      "depends_on": [
+        "CP-024",
+        "CP-014",
+        "CP-016"
+      ],
+      "acceptance": [
+        "Same workload and settings; CPU peak, total CPU, latency, hidden time, retained heap; preserve existing resource gates."
+      ],
+      "paths": [
+        "Wortfilter/Wortfilter_Core.lua",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/regression.lua",
+        "README.md",
+        "docs/rendering-boundary.md",
+        "docs/rendering-surface-audit.json",
+        "tests/async_performance.lua",
+        "scripts/compare_async.py",
+        ".github/workflows/smoke.yml",
+        "docs/performance-evidence-0.7.13.json",
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json",
+        "docs/performance-evidence-0.7.16.json",
+        "docs/ci-evidence-0.7.23.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        "docs/ci-evidence-0.7.25.json",
+        "docs/ci-evidence-0.7.26.json",
+        "docs/ci-evidence-0.7.27.json",
+        "docs/ci-evidence-0.7.28.json",
+        "docs/chat-configuration.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "scripts/compare_recent.py",
+        "docs/ci-evidence-0.7.29.json",
+        "docs/client-observation-0.7.29-B03.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending. 0.7.24: user-approved fixed text loading only on failed initial blank write/readback; verified once, reused pending representation, no new timers or raw writes. Same label, exact final readback, lifecycle cancellation and protection retained. Three added tests plus existing double-failure regression updated; performance gates unchanged. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings. 0.7.27 user policy: fixed text loading for all eligible own titles with missing/invalid source, calculation or final readback errors, verified current binding and writable label only. Ambiguous genuine absence included. No fake jobs/cache entries/new timers; healthy empty pending unchanged. Four new tests and updated prior expected behavior. Additional label/render cost for previously absent sources needs actual client measurement. 0.7.28: user-authorized range request using supported nameplateMaxDistance/nameplatePlayerMaxDistance, once outside combat, target >=60 yards, no lowering, honor locks/clamp/refusal and no alternate setter or polling; fixed failed 0.7.27 regressions (verified loading and partial activation containment). Existing gates unchanged; real range/CPU cost unverified. 0.7.28 prior loading containment tests passed but range regression blocked full CI; 0.7.29 complete suite required, including four added configuration tests. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending. B03 client observation: zero reported scan/immediate errors, 53.62ms anonymous Show peak, 2686 objects, 1971 cumulative budget overruns, eight missing-source/loading events, 60/60 CVar readback; invalid percentile sample excluded from acceptance."
+    },
+    {
+      "id": "CP-026",
+      "package_id": "engine-research",
+      "title": "Isolated pattern engine comparison",
+      "findings": [
+        "PERF-10",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-016"
+      ],
+      "acceptance": [
+        "Compare native reference, native guard, trie, Aho and deployed engine on 18/50/100 rules, three reuse profiles, 3 samples and both Lua runtimes; report parity, CPU, setup and heap."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.16.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+        "runs": [
+          51210916968,
+          51210926612
+        ],
+        "evidence": "docs/performance-evidence-0.7.16.json"
+      },
+      "implementation_note": "0.7.16 both runtimes pass output parity; current deployed cached engine fastest in all 18 runtime/workload combinations, native_guard fastest uncached. 0.7.17 expands diagnosis with same-cache injection and two extra candidate strategies; new cases pending CI."
+    },
+    {
+      "id": "CP-027",
+      "package_id": "engine-research",
+      "title": "Compiled trie candidate dispatch",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Test-only trie for provable mandatory substrings; native substitutions remain sequential, re-index after each changed text; promote only after evidence."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.16.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+        "runs": [
+          51210916968,
+          51210926612
+        ],
+        "evidence": "docs/performance-evidence-0.7.16.json"
+      },
+      "implementation_note": "0.7.16 trie output parity passed; slower than native_guard in every measured workload, not selected for production."
+    },
+    {
+      "id": "CP-028",
+      "package_id": "engine-research",
+      "title": "Aho-Corasick multi-pattern candidate dispatch",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Test-only multi-pattern automaton with failure links; preserve rule order, unknown-pattern fallback and output parity; promote only after evidence."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.16.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "b13a3930080c58c45ae595301623df77b32e0913",
+        "runs": [
+          51210916968,
+          51210926612
+        ],
+        "evidence": "docs/performance-evidence-0.7.16.json"
+      },
+      "implementation_note": "0.7.16 Aho output parity passed; slower than native_guard in every measured workload, not selected for production."
+    },
+    {
+      "id": "CP-029",
+      "package_id": "engine-research",
+      "title": "DFA/NFA constrained pattern evaluation",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Evaluate exact Lua semantics, especially captures, case, overlapping and chained output; no incompatible engine switch."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.16.json",
+        "docs/performance-evidence-0.7.17.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+        "runs": [
+          51212029893,
+          51212037015
+        ],
+        "evidence": "docs/performance-evidence-0.7.17.json"
+      },
+      "implementation_note": "Bounded finite mandatory-substring DFA prototype using precomputed failure transitions, cap 32768 cells and Aho fallback; actual substitutions native. General NFA/regex evaluation not implemented or imported; evaluate only if evidence warrants. Test-only. 0.7.17 both runtimes pass candidate output parity; bounded DFA not selected. No general NFA/regex engine imported."
+    },
+    {
+      "id": "CP-030",
+      "package_id": "engine-research",
+      "title": "Native gsub table replacement",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Prove equivalence for eligible fixed plans including overlapping matches and sequential rule order; benchmark before activation."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.16.json",
+        "docs/performance-evidence-0.7.17.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "1305ce63ec843a7684eb757093c1ba218673fc96",
+        "runs": [
+          51212029893,
+          51212037015
+        ],
+        "evidence": "docs/performance-evidence-0.7.17.json"
+      },
+      "implementation_note": "Finite per-rule native gsub replacement table, no captures or percent expansions, max256 exact spellings; fallback to original replacement for all unsupported rules. Exhaustive 256 case variants plus chaining and overlaps tested in CI. Same-cache candidate added, no production activation. 0.7.17 both runtimes pass parity; native table not selected, including equal-cache results. Additional retained heap and native calls without robust CPU advantage."
+    },
+    {
+      "id": "CP-031",
+      "package_id": "engine-selection",
+      "title": "Evidence-driven engine selection",
+      "findings": [
+        "PERF-10",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030",
+        "CP-032"
+      ],
+      "acceptance": [
+        "Choose compatible fastest measured path; keep native fallback; no runtime library dependency or extra cache without proven benefit."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "runs": [
+          51212939842,
+          51212952290
+        ],
+        "evidence": "docs/performance-evidence-0.7.18.json"
+      },
+      "implementation_note": "Final selection retain deployed production hybrid engine: all cold and mixed medians favor it in both runtimes; occasional hot candidate wins insufficient. No runtime engine switch. Evidence and machine-readable selection archived. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
+    },
+    {
+      "id": "CP-032",
+      "package_id": "engine-selection",
+      "title": "Library license and target WoW compatibility",
+      "findings": [],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Review exact upstream license/version and authorized addon availability for external candidates, if any. No proprietary source disclosure or native module assumption; document rejection or approval."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+        "runs": [
+          51212939842,
+          51212952290
+        ],
+        "evidence": "docs/performance-evidence-0.7.18.json"
+      },
+      "implementation_note": "No external candidate selected/imported; runtime manifest allowlist and external-loader guard. No upstream license approval asserted, no repository license added without authorization. Public repository and absent license file documented; actual client compatibility separate. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement."
+    },
+    {
+      "id": "CP-033",
+      "package_id": "engine-selection",
+      "title": "End-to-end engine parity and performance verification",
+      "findings": [],
+      "depends_on": [
+        "CP-031",
+        "CP-024",
+        "CP-025"
+      ],
+      "acceptance": [
+        "All existing tests/gates plus deterministic parity on mixed custom rules, order, errors, cache invalidation; paired CPU/heap proof against current successful version; client evidence separate."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md",
+        "docs/performance-evidence-0.7.17.json",
+        "docs/runtime-dependency-audit.json",
+        "scripts/check_runtime_dependencies.py",
+        "scripts/compare_recent.py",
+        "tests/regression.lua",
+        "docs/performance-evidence-0.7.18.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Direct same-host paired comparison pinned to successful 0.7.17, 25 core/engine/title workload rows per runtime, three pairs, deterministic output/call checks and provisional CPU 1.25x AND >2ms / retained heap +64KiB tripwires. Original gates unchanged. Added 100-rule parity across malformed legacy rule, cache invalidation, order and toggle changes. Production logic unchanged except version. 0.7.18 both CI runs passed all existing gates and 83 direct comparison checks per Lua version; all 157 named tests passed. No runtime engine change or client measurement. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
+    },
+    {
+      "id": "CP-034",
+      "package_id": "inventory-foundation",
+      "title": "Dynamisches UI-Inventar",
+      "findings": [
+        "PERF-01",
+        "PERF-02",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-007",
+        "CP-013",
+        "CP-033"
+      ],
+      "acceptance": [
+        "Prototype full reachable accessible inventory including hidden objects; explicitly distinguish unknown native and detached roots; no production activation until coverage proven."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
+      },
+      "implementation_note": "CI-only full and compact inventory snapshots; current runtime unchanged. 0.7.19 CI green; compact index chosen for dynamic evaluation; stable Lua object identity rather than generated GUID."
+    },
+    {
+      "id": "CP-035",
+      "package_id": "inventory-foundation",
+      "title": "Bidirektionaler UI-Hierarchiegraph",
+      "findings": [
+        "PERF-02",
+        "PERF-04",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034"
+      ],
+      "acceptance": [
+        "Weak parent/child edges, observed reparent and removal, reconciliation; actual live ancestry remains authoritative."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
+      },
+      "implementation_note": "Weak k/kv relations; test observed reparent, detached exclusion, new unknown discovery. Full graph measured but not selected for production due to heap and build cost. Current live ancestry remains authoritative."
+    },
+    {
+      "id": "CP-036",
+      "package_id": "inventory-foundation",
+      "title": "Direkter FontString-Index",
+      "findings": [
+        "PERF-02",
+        "PERF-04"
+      ],
+      "depends_on": [
+        "CP-034"
+      ],
+      "acceptance": [
+        "Weak text index; same existing filter and current visibility/access checks; direct known scans compared to full traversal."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json",
+        "docs/performance-evidence-0.7.22.json",
+        "tests/inventory_lifecycle_runtime.lua",
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/quality-performance-review-0.7.25.json",
+        "docs/ci-evidence-0.7.24.json",
+        "Wortfilter/Wortfilter_Titles.lua",
+        "tests/show_hotpath_performance.lua",
+        "scripts/compare_show_hotpath.py",
+        "docs/ci-evidence-0.7.25.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "preliminary_observation",
+        "commit": "f91636cee0a8061a97045adb62000411c6bc3e91",
+        "runs": [
+          51350714815,
+          51350730534
+        ],
+        "evidence": "docs/ci-evidence-0.7.25.json"
+      },
+      "implementation_note": "Both prototypes use actual production inspector in benchmark; known-only path not used in game. 0.7.21 actual runtime reuses positively confirmed FontString type in the existing weak visibilitySeen registry; no new object tables, no permission caching, same live visibility and full discovery. Paired 0.7.20 benchmark pending. 0.7.21 count gates passed but PR largest CPU medians rose. 0.7.22 extends stable type reuse to confirmed non-font objects in same weak registry, unknown types retried, shared access/visibility pcall bodies. Exact zero warm type queries and unchanged coverage gates pending. 0.7.22 both CI runs green. Production scan CPU reduced in all six paired workload/runtime combinations vs 0.7.20; zero repeated warm type calls, same coverage counts. 0.7.25 targeted quality review: per-method hook retry, isolated enumeration, known FontString direct Show path, guarded timing and reactivation containment; five added regression tests and paired Show comparison, existing gates unchanged. See review for specific finding mappings."
+    },
+    {
+      "id": "CP-037",
+      "package_id": "inventory-integration",
+      "title": "Dirty-Object-Verarbeitung",
+      "findings": [
+        "PERF-01",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-035",
+        "CP-036"
+      ],
+      "acceptance": [
+        "Coalesce observed changes without missing native unobserved writes; no intentional delay in visible paths; include queue cost."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+        "runs": [
+          51216401517,
+          51216408724
+        ],
+        "evidence": "docs/performance-evidence-0.7.20.json"
+      },
+      "implementation_note": "Test-only weak coalesced dirty hints with bounded admission/drain and overflow reconciliation request; visible observed updates remain immediate, known native updates still require reads. No production event integration yet. 0.7.20 CI verified prototype, not actual client integration."
+    },
+    {
+      "id": "CP-038",
+      "package_id": "inventory-integration",
+      "title": "Ereignisbasierte Inventaraktualisierung",
+      "findings": [
+        "PERF-01",
+        "PERF-03",
+        "PERF-13"
+      ],
+      "depends_on": [
+        "CP-035",
+        "CP-036",
+        "CP-037"
+      ],
+      "acceptance": [
+        "Verify supported creation, show/hide, reparent, text and detached-root events; no unsupported hooks or blanket guarantee."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "7673135b91f62fd6fd003b8192a60e214abd37a3",
+        "runs": [
+          51216401517,
+          51216408724
+        ],
+        "evidence": "docs/performance-evidence-0.7.20.json"
+      },
+      "implementation_note": "Test-only explicit observe/forget/root lifecycle, position-independent object identity, optional GUID/generation and revision tickets, immediate observed text path, new unknown creation and detached-root discovery tests. Actual client event integration and availability not verified. 0.7.20 CI verified prototype, not actual client integration."
+    },
+    {
+      "id": "CP-039",
+      "package_id": "inventory-foundation",
+      "title": "Recycling, Weak References und Garbage Collection",
+      "findings": [
+        "PERF-03",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034",
+        "CP-035",
+        "CP-036"
+      ],
+      "acceptance": [
+        "Weak registry and edges do not retain detached objects/roots in Lua 5.1 or 5.4; test reparent, lost protection and recycling; measure production lifetime overhead before promotion."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "8b7757d3445ca28a368ad9b1f79791c806310053",
+        "runs": [
+          51215325111,
+          51215336573
+        ],
+        "evidence": "docs/performance-evidence-0.7.19.json"
+      },
+      "implementation_note": "Prototype GC/reparent/current access tests added; actual integration lifetime proof remains open under CP-042. 0.7.19 GC tests passed. 0.7.20 adds weak dirty/binding lifetime and same-object generation tests; new tests pending."
+    },
+    {
+      "id": "CP-040",
+      "package_id": "inventory-integration",
+      "title": "Adaptive Inventar-Nachprüfung",
+      "findings": [
+        "PERF-09",
+        "PERF-02"
+      ],
+      "depends_on": [
+        "CP-037",
+        "CP-038",
+        "CP-039"
+      ],
+      "acceptance": [
+        "Budgeted authoritative reconciliation preserves unknown native discovery, fairness and current coverage; do not remove fallback blindly."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "7fdcf6ac5fb7f658da57f70dd1631bfba332d6e5",
+        "runs": [
+          51217486265,
+          51217494735
+        ],
+        "evidence": "docs/performance-evidence-0.7.21.json"
+      },
+      "implementation_note": "CI-only adaptive cooperative slice alternating dirty hints and discovery, 64/1ms normal,16/0.5ms combat, errors defer retry to later slice; no separate timer. Existing production scheduler and five-second discovery unchanged. Production integration or measured non-selection remains CP-042. 0.7.21 cooperative prototype tests verified in CI. Existing production scheduler and discovery cadence preserved."
+    },
+    {
+      "id": "CP-041",
+      "package_id": "inventory-verification",
+      "title": "Vergleichsbenchmark gegen 0.7.18",
+      "findings": [
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-039"
+      ],
+      "acceptance": [
+        "Compare actual production full scan and prototypes with same inspector, 5k/25k/40k objects, initial build, CPU peak, visits, API counts, retained heap and parity; later integration costs under CP-042.",
+        "For pinned pre-range casts_and_cvars fixture only, exact baseline six/candidate eight CVar reads, all other six operation counters strictly equal; other workloads maintain strict equality and all CPU/peak/heap tripwires unchanged. Separate lifecycle tests required, no generic tolerance."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "scripts/compare_recent.py",
+        "docs/performance-evidence-0.7.19.json",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json",
+        "docs/performance-evidence-0.7.22.json",
+        "tests/inventory_lifecycle_runtime.lua",
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json",
+        "docs/ci-evidence-0.7.29-failure.json",
+        "docs/quality-performance-review-0.7.29-count-contract.json",
+        "scripts/recent_count_contract.py",
+        "docs/ci-evidence-0.7.29.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run_for_full_acceptance",
+        "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+        "runs": [
+          51360387844,
+          51360405176
+        ],
+        "evidence": "docs/ci-evidence-0.7.29.json"
+      },
+      "implementation_note": "Three diagnostic workloads x three modes x three repetitions x two runtimes, five scan rounds each. Existing recent-release and baseline gates unchanged. Also run the same 25-workload paired release comparison directly against the pinned successful 0.7.18, in addition to the prior 0.7.17 and 0.7.0 gates. Prototype comparison is diagnostic; runtime regression gates remain binding. 0.7.19 verified both runtimes including pinned 0.7.18 gate. New dynamic benchmark accounts for build, observed updates, unknown writes, reparent and one full pass; awaiting CI. 0.7.20 dynamic prototype passed; archived. 0.7.21 adds actual-runtime paired type-query test and CPU/peak/heap gates. 0.7.21 runtime paired evidence archived; 0.7.22 adds paired recent 0.7.21 baseline in addition to 0.7.20, strengthened type-query gate, no relaxed resource checks. 0.7.22 warm actual runtime comparison verified; final cold/dynamic coverage and net cost gate added against 0.7.18 under CP-042. 0.7.29 CI-only correction: 200 functional tests passed in both runtimes, original recent baseline comparison failed exact CVar count (6 -> 8). Archive original failure and isolate exactly two requested startup probes; no runtime changes or resource threshold changes. Three new event-chain regressions, negative contract self-test and both pinned comparisons required; local helper and historical report checks passed, full CI pending."
+    },
+    {
+      "id": "CP-042",
+      "package_id": "inventory-verification",
+      "title": "Vollständige Abdeckungs- und Performance-Verifikation",
+      "findings": [
+        "PERF-02",
+        "PERF-04",
+        "PERF-09",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-037",
+        "CP-038",
+        "CP-039",
+        "CP-040",
+        "CP-041"
+      ],
+      "acceptance": [
+        "Choose only measured net benefit; verify all visible/hidden/detached/recycled surfaces and native unobserved writes, CPU/heap/update/GC costs versus pinned 0.7.18; production or explicit measured non-selection decision. Actual client acceptance separate."
+      ],
+      "paths": [
+        "tests/inventory_candidates.lua",
+        "tests/inventory_performance.lua",
+        "scripts/compare_inventory.py",
+        "docs/ui-inventory-evaluation.json",
+        "tests/regression.lua",
+        ".github/workflows/smoke.yml",
+        "WoW-Filter-next-steps.json",
+        "README.md",
+        "scripts/compare_recent.py",
+        "tests/inventory_identity.lua",
+        "tests/inventory_dynamic_performance.lua",
+        "scripts/compare_inventory_dynamic.py",
+        "docs/performance-evidence-0.7.19.json",
+        "docs/performance-evidence-0.7.20.json",
+        "scripts/compare_inventory_runtime.py",
+        "Wortfilter/Wortfilter_Core.lua",
+        "docs/performance-evidence-0.7.21.json",
+        "docs/performance-evidence-0.7.22.json",
+        "tests/inventory_lifecycle_runtime.lua",
+        "scripts/compare_inventory_lifecycle.py",
+        "docs/performance-evidence-0.7.22-lifecycle.json"
+      ],
+      "status": "verified",
+      "verification": {
+        "ci": "passed",
+        "client": "not_run",
+        "commit": "2f2942fc7849bbe9d15a486202b88503dd4f33a8",
+        "runs": [
+          51220285251,
+          51220292722
+        ],
+        "evidence": "docs/performance-evidence-0.7.22-lifecycle.json"
+      },
+      "implementation_note": "Production selection retains 0.7.22 stable type markers and live-check bodies; full graph and known-only scheduling explicitly not selected based on measured memory costs and unproven native discovery equivalence. Added final paired actual runtime cold/dynamic lifecycle gate against 0.7.18, including new native-like objects, detached roots, reparent, denied/hidden recovery, exact counts, CPU/heap. No runtime code change; final gate pending. Both CI runs passed: 50 lifecycle checks in two runtimes, same coverage counts, dynamic CPU lower in all six workload/runtime combinations, cold scan also lower, negligible retained heap change. No native client coverage guarantee. Explicit measured non-selection of full graph and known-only scheduler retained."
+    }
+  ],
+  "progress": {
+    "implemented": 40,
+    "verified": 40,
+    "total": 42,
+    "ci": "passed",
+    "client": "in_progress",
+    "regression_cases": 203
+  },
+  "limitations": [
+    "Normal WoW addon API cannot guarantee pre-render control for every native or protected text.",
+    "Current work is static and simulated; client FPS and actual frame output not measured."
+  ],
+  "findings": [
+    {
+      "id": "PERF-01",
+      "title": "Redundant Show/subtree scans",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-005",
+        "CP-017",
+        "CP-022",
+        "CP-034",
+        "CP-037",
+        "CP-038"
+      ]
+    },
+    {
+      "id": "PERF-02",
+      "title": "Unbounded synchronous subtree scans",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-007",
+        "CP-017",
+        "CP-018",
+        "CP-019",
+        "CP-020",
+        "CP-034",
+        "CP-035",
+        "CP-036",
+        "CP-037",
+        "CP-040",
+        "CP-042"
+      ]
+    },
+    {
+      "id": "PERF-03",
+      "title": "Full nameplate enumeration on selected events",
+      "risk": "very_high",
+      "checkpoints": [
+        "CP-008",
+        "CP-020",
+        "CP-021",
+        "CP-038",
+        "CP-039"
+      ]
+    },
+    {
+      "id": "PERF-04",
+      "title": "Repeated safety/parent traversal",
+      "risk": "high",
+      "checkpoints": [
+        "CP-006",
+        "CP-023",
+        "CP-035",
+        "CP-036",
+        "CP-042"
+      ]
+    },
+    {
+      "id": "PERF-05",
+      "title": "Global hook processes dynamic numeric texts",
+      "risk": "high",
+      "checkpoints": [
+        "CP-003"
+      ]
+    },
+    {
+      "id": "PERF-06",
+      "title": "Title work repeated during casting",
+      "risk": "high",
+      "checkpoints": [
+        "CP-009",
+        "CP-018",
+        "CP-021"
+      ]
+    },
+    {
+      "id": "PERF-07",
+      "title": "Whole cache reset under capacity pressure",
+      "risk": "high",
+      "checkpoints": [
+        "CP-002",
+        "CP-016"
+      ]
+    },
+    {
+      "id": "PERF-08",
+      "title": "Additional nameplates increase rendering work",
+      "risk": "high",
+      "checkpoints": [
+        "CP-011"
+      ]
+    },
+    {
+      "id": "PERF-09",
+      "title": "Periodic five-second fallback scan",
+      "risk": "medium_high",
+      "checkpoints": [
+        "CP-012",
+        "CP-019",
+        "CP-040",
+        "CP-042"
+      ]
+    },
+    {
+      "id": "PERF-10",
+      "title": "Complex custom Lua patterns",
+      "risk": "medium_high",
+      "checkpoints": [
+        "CP-004",
+        "CP-016",
+        "CP-026",
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030",
+        "CP-031"
+      ]
+    },
+    {
+      "id": "PERF-11",
+      "title": "Temporary allocation/GC pressure",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-013",
+        "CP-016",
+        "CP-026",
+        "CP-031",
+        "CP-034",
+        "CP-035",
+        "CP-039",
+        "CP-041",
+        "CP-042"
+      ]
+    },
+    {
+      "id": "PERF-12",
+      "title": "Repeated CVar reads",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-010"
+      ]
+    },
+    {
+      "id": "PERF-13",
+      "title": "Overlapping visibility hooks across modules",
+      "risk": "medium",
+      "checkpoints": [
+        "CP-005",
+        "CP-038"
+      ]
+    }
+  ],
+  "release_readiness": {
+    "target": "0.8.0",
+    "status": "blocked",
+    "blocking_checkpoints": [
+      "CP-011",
+      "CP-015"
+    ],
+    "pending_ci": [],
+    "client_protocol": "docs/client-performance-protocol.md",
+    "client_evidence_template": "docs/client-performance-evidence.template.json",
+    "last_successful_ci": {
+      "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+      "runs": [
+        51360387844,
+        51360405176
+      ],
+      "evidence": "docs/ci-evidence-0.7.29.json"
+    },
+    "last_failed_ci": {
+      "commit": "3c486c441240a3d818e1caee15dd2208dc68621f",
+      "runs": [
+        51357515107,
+        51357531482
+      ],
+      "evidence": "docs/ci-evidence-0.7.29-failure.json"
+    },
+    "client_candidate": {
+      "version": "0.7.29",
+      "commit": "f448777243f5f8a83598c8a340db308ace5fe8cf",
+      "run": 51360387844,
+      "artifact_id": 17674612521,
+      "artifact_name": "Wortfilter-v0.7.29",
+      "artifact_archive_digest": "sha256:67b9bd07f56aea3bbc48079b8c25b5d59ac085df90578417d7b6465763155cc8",
+      "artifact_expires_at": "2027-01-22T14:50:35Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51360387844/artifacts/17674612521",
+      "evidence": "docs/ci-evidence-0.7.29.json",
+      "client_status": "in_progress",
+      "release_0_8_0_approved": false
+    },
+    "client_evidence_record": "docs/client-acceptance-0.7.29.json",
+    "inventory_baseline": {
+      "version": "0.7.18",
+      "commit": "a156b368624756d1a9a93cf37dc771abe084694e",
+      "evidence": "docs/performance-evidence-0.7.18.json",
+      "comparison": "scripts/compare_recent.py",
+      "additional_gate": "25 paired runtime workloads; 84 checks per Lua version including exact startup 6 -> 8 CVar contract for historical casts fixture and equality of all other counters. New lifecycle checks mandatory; CPU/heap thresholds and older baseline gates unchanged."
+    },
+    "inventory_status": "ci_verified_selected_runtime_client_pending",
+    "previous_client_candidate": {
+      "version": "0.7.25",
+      "commit": "f91636cee0a8061a97045adb62000411c6bc3e91",
+      "run": 51350714815,
+      "artifact_id": 17671025283,
+      "artifact_name": "Wortfilter-v0.7.25",
+      "artifact_archive_digest": "sha256:0a9c067bfcba797ee92acbeddc01df2f9e1319023edb789bb231625cfb2edb82",
+      "artifact_expires_at": "2027-01-22T14:04:14Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51350714815/artifacts/17671025283",
+      "evidence": "docs/ci-evidence-0.7.25.json",
+      "client_status": "in_progress",
+      "release_0_8_0_approved": false
+    },
+    "equivalent_prior_candidate": {
+      "version": "0.7.22",
+      "commit": "a287ec59917caeb6e47f660fe807b70f4f38b991",
+      "run": 51218533867,
+      "artifact_id": 17615412068,
+      "artifact_name": "Wortfilter-v0.7.22",
+      "artifact_archive_digest": "sha256:e6f804a0f35f5f3b80c7c5881ad67daa59951e1d1667ee5b972139c0981c2026",
+      "artifact_expires_at": "2027-01-22T01:29:27Z",
+      "artifact_page": "https://github.com/elbannaadvisory/Wortfilter/actions/runs/51218533867/artifacts/17615412068",
+      "evidence": "docs/performance-evidence-0.7.22.json",
+      "client_status": "not_run",
+      "release_0_8_0_approved": false
+    },
+    "client_observations": [
+      "docs/client-observation-0.7.22-B01.json",
+      "docs/client-observation-0.7.25-B02.json",
+      "docs/client-observation-0.7.29-B03.json"
+    ],
+    "quality_review": "docs/quality-performance-review-0.7.25.json",
+    "chat_configuration": "docs/chat-configuration.json",
+    "count_contract_review": "docs/quality-performance-review-0.7.29-count-contract.json",
+    "next_client_action": "Validate frame sampler on same 0.7.29 build, run full addon-off baseline with same effective settings, identify cost of large Show traversal without weakening filtering; no unmeasured runtime change."
+  }
+}

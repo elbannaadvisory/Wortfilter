@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "version": "0.7.27",
+  "commit": "bf6166bcc7098d0d0cc72a1a64201c3c749fda6d",
+  "regression_cases": 192,
+  "conclusion": "failure",
+  "runs": [
+    {
+      "run_id": 51354533648,
+      "event": "push",
+      "jobs": [
+        {
+          "id": 158658507198,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158658507519,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158658507754,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158658792346,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "run_id": 51354554162,
+      "event": "pull_request",
+      "jobs": [
+        {
+          "id": 158658574701,
+          "name": "API / TOC contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 158658575470,
+          "name": "Lua 5.4 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158658575477,
+          "name": "Lua 5.1 - isolated method and integration tests",
+          "conclusion": "failure"
+        },
+        {
+          "id": 158659090829,
+          "name": "Wortfilter installable ZIP",
+          "conclusion": "skipped"
+        }
+      ]
+    }
+  ],
+  "failed_tests": [
+    {
+      "job_id": 158658507519,
+      "errors": [
+        "2026-12-23T14:20:49.3020508Z FAIL Owned async publication rejects failed blanking and does not change protected or foreign labels",
+        "2026-12-23T14:20:49.3021377Z tests/regression.lua:2348: expected [0] but got [1]",
+        "2026-12-23T14:20:49.4163732Z FAIL Owned label reactivation contains a Show that changes visibility then throws",
+        "2026-12-23T14:20:49.4164275Z tests/regression.lua:3079: assertion failed!",
+        "2026-12-23T14:20:49.4409824Z Completed 192 named tests; 2 failure(s). Report: test-results.xml"
+      ]
+    },
+    {
+      "job_id": 158658507754,
+      "errors": [
+        "2026-12-23T14:20:52.8586578Z FAIL Owned async publication rejects failed blanking and does not change protected or foreign labels",
+        "2026-12-23T14:20:52.8587579Z tests/regression.lua:2348: expected [0] but got [1]",
+        "2026-12-23T14:20:53.0225287Z FAIL Owned label reactivation contains a Show that changes visibility then throws",
+        "2026-12-23T14:20:53.0226390Z tests/regression.lua:3079: assertion failed!",
+        "2026-12-23T14:20:53.0547496Z Completed 192 named tests; 2 failure(s). Report: test-results.xml"
+      ]
+    }
+  ],
+  "performance_status": "not_run_after_regression_failure",
+  "client_status": "not_run",
+  "resolutions": [
+    {
+      "test": "failed blanking",
+      "cause": "New user-approved verified loading fallback can safely queue after failed empty write; old expected no queue. Update test for new contract and retain separate double-failure containment test."
+    },
+    {
+      "test": "partial Show exception",
+      "cause": "Fallback could reactivate a label after Show changed visibility then threw; explicit activation failure veto until successful containment.",
+      "resolution": "Keep previous containment test unchanged."
+    }
+  ]
+}

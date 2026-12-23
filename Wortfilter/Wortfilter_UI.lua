@@ -153,7 +153,8 @@ function WF.ToggleUI()
     editor:SetScript("OnDragStop", editor.StopMovingOrSizing)
     if editor.TitleText then
         ignoreLabel(editor.TitleText)
-        editor.TitleText:SetText("Wortfilter | Regeln verwalten")
+        -- First visible line of the addon editor; exempted from filtering above.
+        editor.TitleText:SetText("Jemand könnte sagen ")
     end
     if editor.CloseButton and editor.CloseButton.SetScript then
         editor.CloseButton:SetScript("OnClick", function() editor:Hide() end)
@@ -198,7 +199,7 @@ function WF.ToggleUI()
     button(editor, "Standard", 548, -397, 100, function()
         WF.RestoreDefaults()
         selectRule(1)
-        status("Die drei Gott-/Gött-Regeln wurden wiederhergestellt.")
+        status(tostring(#WF.DEFAULT_RULES) .. " Standardregeln wurden wiederhergestellt.")
     end)
 
     label(editor, "Live-Vorschau (unabhängig vom Ein-/Aus-Schalter)", 28, -445)
@@ -207,7 +208,7 @@ function WF.ToggleUI()
     widgets.previewOutput:SetWidth(685)
     widgets.previewOutput:SetJustifyH("LEFT")
     widgets.previewInput:SetScript("OnTextChanged", preview)
-    widgets.previewInput:SetText("Gott, Gottes, Göttin, Götter und GÖTTLICH")
+    widgets.previewInput:SetText("Gott, Göttin, Heilig, Segen, Gebet, Untot, Seele | God, Divine, Holy, Blessing, Prayer, Undead, Soul")
 
     widgets.status = label(editor, "", 28, -548, "GameFontNormalSmall")
     widgets.status:SetWidth(690)
