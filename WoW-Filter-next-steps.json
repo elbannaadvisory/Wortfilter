@@ -11,7 +11,7 @@
     ],
     "regression_cases": 102
   },
-  "current_version": "0.7.15",
+  "current_version": "0.7.16",
   "target_version": "0.8.0",
   "updated": "2026-12-23",
   "requirements": {
@@ -129,6 +129,26 @@
         "CP-025"
       ],
       "description": "async-verification"
+    },
+    {
+      "id": "engine-research",
+      "checkpoints": [
+        "CP-026",
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030"
+      ],
+      "description": "engine-research"
+    },
+    {
+      "id": "engine-selection",
+      "checkpoints": [
+        "CP-031",
+        "CP-032",
+        "CP-033"
+      ],
+      "description": "engine-selection"
     }
   ],
   "checkpoints": [
@@ -588,7 +608,8 @@
         "CP-011",
         "CP-014",
         "CP-016",
-        "CP-025"
+        "CP-025",
+        "CP-033"
       ],
       "acceptance": [
         "CI vollständig grün; vollständiges installierbares ZIP, SavedVariables-Migration und alle 18 Standardregeln.",
@@ -607,7 +628,7 @@
         "ci": "not_run",
         "client": "not_run"
       },
-      "blocker": "Client measurements and async CP-017 through CP-025 acceptance remain outstanding.",
+      "blocker": "Client measurements and acceptance, async CI repair and engine selection/parity CP-026 through CP-033 outstanding.",
       "implementation_note": "Client A/B protocol and empty machine-readable evidence template prepared; no runtime instrumentation added and no display settings changed."
     },
     {
@@ -817,7 +838,8 @@
         "Wortfilter/Wortfilter_Titles.lua",
         "tests/regression.lua",
         "README.md",
-        "docs/performance-evidence-0.7.14.json"
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json"
       ],
       "status": "implemented",
       "verification": {
@@ -832,9 +854,16 @@
             51204718076
           ],
           "evidence": "docs/performance-evidence-0.7.11.json"
-        }
+        },
+        "previous_failed_commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
+        "previous_failed_runs": [
+          51209246657,
+          51209259026
+        ],
+        "previous_failure": "Recycled/protected title test invoked absent callback after valid cache reuse; benchmarks skipped",
+        "failure_evidence": "docs/ci-evidence-0.7.15.json"
       },
-      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label."
+      "implementation_note": "0.7.15: locally validate before calculation; perform one authoritative native lookup and GUID validation after calculation, plus pending/source identity veto. Stale locally plausible work may compute but must not publish. Avoid repeated checked-anchor ancestry traversal and redundant IsShown on active label. 0.7.16 adds a cancellation/source veto before accessing GUID after native lookup; no change to one-lookup policy."
     },
     {
       "id": "CP-022",
@@ -930,7 +959,8 @@
         "docs/performance-evidence-0.7.13.json",
         "tests/async_performance.lua",
         "scripts/compare_async.py",
-        "docs/performance-evidence-0.7.14.json"
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json"
       ],
       "status": "implemented",
       "verification": {
@@ -945,9 +975,16 @@
             51208298649
           ],
           "evidence": "docs/performance-evidence-0.7.14.json"
-        }
+        },
+        "previous_failed_commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
+        "previous_failed_runs": [
+          51209246657,
+          51209259026
+        ],
+        "previous_failure": "Recycled/protected title test invoked absent callback after valid cache reuse; benchmarks skipped",
+        "failure_evidence": "docs/ci-evidence-0.7.15.json"
       },
-      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions."
+      "implementation_note": "Five regression cases cover observed owned-label state, failed hide, 129-job overflow, rule/revision errors and mode switching; existing recycling/protection/fairness tests retained. Actual GPU frames not observed. 0.7.14 updates lifecycle assertions to distinguish visible empty content from populated output and adds explicit initial/refresh Hide/Show/write-count tests. 0.7.15 adds one-lookup and reentrant plate/GUID replacement regressions. 0.7.16 fixes test setup with a distinct uncached title and asserts a pending callback before checking protected publication; no protection assertion removed."
     },
     {
       "id": "CP-025",
@@ -973,7 +1010,8 @@
         "scripts/compare_async.py",
         ".github/workflows/smoke.yml",
         "docs/performance-evidence-0.7.13.json",
-        "docs/performance-evidence-0.7.14.json"
+        "docs/performance-evidence-0.7.14.json",
+        "docs/ci-evidence-0.7.15.json"
       ],
       "status": "implemented",
       "verification": {
@@ -988,15 +1026,250 @@
             51208298649
           ],
           "evidence": "docs/performance-evidence-0.7.14.json"
-        }
+        },
+        "previous_failed_commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
+        "previous_failed_runs": [
+          51209246657,
+          51209259026
+        ],
+        "previous_failure": "Recycled/protected title test invoked absent callback after valid cache reuse; benchmarks skipped",
+        "failure_evidence": "docs/ci-evidence-0.7.15.json"
       },
       "implementation_note": "Same-version sync/async title switch and paired three-run 96-title burst tests in normal/combat mode. Report total/peak batch CPU, callback count/hidden ticks, API counts, retained heap; separate gates with existing provisional CPU/heap margins. Existing baseline checks unchanged; actual frame latency not measured. 0.7.14 records successful previous comparison, retains previous scenarios/gates and adds warm-label refresh in normal/combat mode plus deterministic empty-state and display operation gates. 0.7.14 all gates passed but cold-start async CPU was higher than 0.7.13 across distinct CI runs; archived evidence. 0.7.15 adds exact native lookup count gates without relaxing prior CPU/heap/visibility gates; actual CPU benefit pending."
+    },
+    {
+      "id": "CP-026",
+      "package_id": "engine-research",
+      "title": "Isolated pattern engine comparison",
+      "findings": [
+        "PERF-10",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-016"
+      ],
+      "acceptance": [
+        "Compare native reference, native guard, trie, Aho and deployed engine on 18/50/100 rules, three reuse profiles, 3 samples and both Lua runtimes; report parity, CPU, setup and heap."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Prototype/benchmark only; no production activation."
+    },
+    {
+      "id": "CP-027",
+      "package_id": "engine-research",
+      "title": "Compiled trie candidate dispatch",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Test-only trie for provable mandatory substrings; native substitutions remain sequential, re-index after each changed text; promote only after evidence."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Prototype/benchmark only; no production activation."
+    },
+    {
+      "id": "CP-028",
+      "package_id": "engine-research",
+      "title": "Aho-Corasick multi-pattern candidate dispatch",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Test-only multi-pattern automaton with failure links; preserve rule order, unknown-pattern fallback and output parity; promote only after evidence."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "implemented",
+      "verification": {
+        "ci": "pending",
+        "client": "not_run"
+      },
+      "implementation_note": "Prototype/benchmark only; no production activation."
+    },
+    {
+      "id": "CP-029",
+      "package_id": "engine-research",
+      "title": "DFA/NFA constrained pattern evaluation",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Evaluate exact Lua semantics, especially captures, case, overlapping and chained output; no incompatible engine switch."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+    },
+    {
+      "id": "CP-030",
+      "package_id": "engine-research",
+      "title": "Native gsub table replacement",
+      "findings": [
+        "PERF-10"
+      ],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Prove equivalence for eligible fixed plans including overlapping matches and sequential rule order; benchmark before activation."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+    },
+    {
+      "id": "CP-031",
+      "package_id": "engine-selection",
+      "title": "Evidence-driven engine selection",
+      "findings": [
+        "PERF-10",
+        "PERF-11"
+      ],
+      "depends_on": [
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030",
+        "CP-032"
+      ],
+      "acceptance": [
+        "Choose compatible fastest measured path; keep native fallback; no runtime library dependency or extra cache without proven benefit."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+    },
+    {
+      "id": "CP-032",
+      "package_id": "engine-selection",
+      "title": "Library license and target WoW compatibility",
+      "findings": [],
+      "depends_on": [
+        "CP-026"
+      ],
+      "acceptance": [
+        "Review exact upstream license/version and authorized addon availability for external candidates, if any. No proprietary source disclosure or native module assumption; document rejection or approval."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
+    },
+    {
+      "id": "CP-033",
+      "package_id": "engine-selection",
+      "title": "End-to-end engine parity and performance verification",
+      "findings": [],
+      "depends_on": [
+        "CP-031",
+        "CP-024",
+        "CP-025"
+      ],
+      "acceptance": [
+        "All existing tests/gates plus deterministic parity on mixed custom rules, order, errors, cache invalidation; paired CPU/heap proof against current successful version; client evidence separate."
+      ],
+      "paths": [
+        "tests/engine_candidates.lua",
+        "tests/engine_performance.lua",
+        "scripts/compare_engines.py",
+        "docs/pattern-engine-evaluation.json",
+        ".github/workflows/smoke.yml",
+        "README.md"
+      ],
+      "status": "planned",
+      "verification": {
+        "ci": "not_run",
+        "client": "not_run"
+      },
+      "implementation_note": "Not implemented; candidate decision awaits measured evidence."
     }
   ],
   "progress": {
-    "implemented": 23,
+    "implemented": 26,
     "verified": 20,
-    "total": 25,
+    "total": 33,
     "ci": "pending",
     "client": "not_run",
     "regression_cases": 156
@@ -1097,7 +1370,13 @@
       "risk": "medium_high",
       "checkpoints": [
         "CP-004",
-        "CP-016"
+        "CP-016",
+        "CP-026",
+        "CP-027",
+        "CP-028",
+        "CP-029",
+        "CP-030",
+        "CP-031"
       ]
     },
     {
@@ -1106,7 +1385,9 @@
       "risk": "medium",
       "checkpoints": [
         "CP-013",
-        "CP-016"
+        "CP-016",
+        "CP-026",
+        "CP-031"
       ]
     },
     {
@@ -1134,12 +1415,23 @@
       "CP-015",
       "CP-021",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-026",
+      "CP-027",
+      "CP-028",
+      "CP-029",
+      "CP-030",
+      "CP-031",
+      "CP-032",
+      "CP-033"
     ],
     "pending_ci": [
       "CP-021",
       "CP-024",
-      "CP-025"
+      "CP-025",
+      "CP-026",
+      "CP-027",
+      "CP-028"
     ],
     "client_protocol": "docs/client-performance-protocol.md",
     "client_evidence_template": "docs/client-performance-evidence.template.json",
@@ -1152,12 +1444,12 @@
       "evidence": "docs/performance-evidence-0.7.14.json"
     },
     "last_failed_ci": {
-      "commit": "a11cb043e7d7ba83def2dd52dc33e02c8ddb728d",
+      "commit": "541e3b945f0d52704d63959b88e0ff7c4bd53fee",
       "runs": [
-        51201780446,
-        51201789434
+        51209246657,
+        51209259026
       ],
-      "evidence": "docs/performance-evidence-0.7.9.json"
+      "evidence": "docs/ci-evidence-0.7.15.json"
     }
   }
 }

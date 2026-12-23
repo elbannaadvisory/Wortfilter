@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "version": "0.7.16",
+  "status": "diagnostic_only",
+  "policy": {
+    "production_engine": "unchanged",
+    "promotion": "Only after output parity, representative paired CPU and heap tests on both supported runtimes, and no existing gate regression. No new native binary or runtime dependency.",
+    "license": "No external code imported. External candidates require exact source/version, license text, obligations and WoW API compatibility assessment before adoption."
+  },
+  "candidates": [
+    {
+      "id": "reference",
+      "mechanism": "native sequential string.gsub",
+      "status": "benchmark"
+    },
+    {
+      "id": "native_guard",
+      "mechanism": "native plain string.find with conservative mandatory substring",
+      "status": "benchmark"
+    },
+    {
+      "id": "trie",
+      "mechanism": "pure Lua prefix trie dispatch; native gsub actual match",
+      "status": "prototype_test_only"
+    },
+    {
+      "id": "aho",
+      "mechanism": "pure Lua Aho-Corasick necessary-substring dispatch; native gsub actual match",
+      "status": "prototype_test_only"
+    },
+    {
+      "id": "deployed",
+      "mechanism": "existing result/word cache, prefix and fallback engine",
+      "status": "benchmark"
+    },
+    {
+      "id": "dfa_nfa",
+      "status": "planned",
+      "restriction": "No silent change in Lua pattern semantics"
+    },
+    {
+      "id": "native_gsub_table",
+      "status": "planned",
+      "restriction": "Only exact equivalence with sequential replacement"
+    },
+    {
+      "id": "lpeg_pcre2_re2",
+      "status": "not_imported",
+      "restriction": "Native module availability and license not verified in target addon client; not assumed installable"
+    },
+    {
+      "id": "pure_lua_regex",
+      "status": "not_imported",
+      "restriction": "Evaluate exact compatibility, actual performance and license before considering"
+    }
+  ],
+  "workloads": {
+    "rule_counts": [
+      18,
+      50,
+      100
+    ],
+    "reuse": [
+      "cold",
+      "mixed",
+      "hot"
+    ],
+    "samples_per_engine": 3,
+    "runtimes": [
+      "lua5.1",
+      "lua5.4"
+    ],
+    "metrics": [
+      "CPU",
+      "setup",
+      "retained heap",
+      "native calls",
+      "dispatch scans",
+      "output parity"
+    ]
+  },
+  "limitations": [
+    "No direct proof that regex libraries outperform native Lua string functions.",
+    "Test-only candidates do not enter addon ZIP.",
+    "Uncached dispatch results and actual deployed cache results reported separately; not identical cache policy.",
+    "Case-fold guard only recognized fixed ASCII grammar; other patterns unconditional native evaluation. Every intermediate changed output is re-indexed."
+  ]
+}

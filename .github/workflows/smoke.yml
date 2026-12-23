@@ -49,6 +49,16 @@ jobs:
         run: python3 scripts/compare_performance.py --lua lua${{ matrix.lua }} --output performance-report.json
       - name: Compare owned-title async and sync modes
         run: python3 scripts/compare_async.py --lua lua${{ matrix.lua }} --output async-performance-report.json
+      - name: Compare experimental pattern engines (parity required)
+        run: python3 scripts/compare_engines.py --lua lua${{ matrix.lua }} --output engine-performance-report.json
+      - name: Upload engine comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wortfilter-engine-performance-lua-${{ matrix.lua }}
+          path: engine-performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload async comparison
         if: always()
         uses: actions/upload-artifact@v4

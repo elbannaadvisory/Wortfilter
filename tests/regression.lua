@@ -562,7 +562,7 @@ case("Upgrade preserves legacy rules, order, modes, switches and custom metadata
   local c=setup({saved=saved,beforeLoad=function()
     Wortfilter.DEFAULT_RULES={{pattern="NEUER STANDARD",replacement="neu",usePattern=false,enabled=true}}
   end})
-  assertEqual(c.wf.VERSION,"0.7.15")
+  assertEqual(c.wf.VERSION,"0.7.16")
   assertEqual(WortfilterDB,saved)
   assertEqual(c.wf.GetRules(),rules)
   assertEqual(#rules,4)
@@ -2197,7 +2197,12 @@ case("Owned async title validates recycled plate and protection again before pub
   plate.unitToken="nameplate2"
   table.remove(callbacks,1)()
   assertEqual(plate.regions[1]:GetText(),""); assert(not plate.regions[1]:IsShown())
+  -- The rejected publication may have populated the text-only result cache.
+  -- A different uncached title is essential to exercise deferred protection.
+  C_TooltipInfo.GetUnit=function() return {lines={{leftText="NPC"},{leftText="<Gebet neuer Titel>"}}} end
   watcher.scripts.OnEvent(watcher,"NAME_PLATE_UNIT_ADDED","nameplate2")
+  assertEqual(#callbacks,1)
+  assertEqual(plate.regions[1]:GetText(),"")
   plate.IsProtected=function() return true end
   _G.InCombatLockdown=function() return true end
   table.remove(callbacks,1)()

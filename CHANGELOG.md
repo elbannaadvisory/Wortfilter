@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.16 – CI-Reparatur und Pattern-Engine-Prototypen (CP-021, CP-024, CP-025, CP-026, CP-027, CP-028; Planung CP-029, CP-030, CP-031, CP-032, CP-033)
+
+- 0.7.15 fehlgeschlagene Recycling-/Schutzregression archiviert und mit garantiert kaltem zweiten Titel repariert; Schutzassertionen erhalten. Veto nach nativer Lookup-Rückkehr vor GUID-Zugriff ergänzt.
+- CI-only Vergleich native Referenz, Literal-Guard, Trie, Aho-Corasick und produktive Engine; 18/50/100 Regeln und drei Wiederverwendungsprofile. Ausgabegleichheit verpflichtend, CPU-/Heap-Daten diagnostisch; keine neue Produktionsengine oder externe Abhängigkeit.
+- Roadmap CP-026 bis CP-033, bisherige Performance-Gates unverändert. CI und Spielabnahme ausstehend.
+
 ## 0.7.15 – Native Lookup-Kosten senken (CP-021, CP-024, CP-025; Nachweise CP-017, CP-022)
 
 - 0.7.14 beide CI-Läufe grün, einschließlich Empty-Until-Ready und vier Async-Lastfällen; Messberichte archiviert. CPU-Mehrkosten gegenüber vorherigem Cold-Burst dokumentiert.

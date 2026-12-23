@@ -373,7 +373,8 @@ local function publishJob(job,plate)
     local filtered,revision,status=WF.TitleFilterResult(job.title,true)
     if not validJob(job,plate) then return false end
     local current,resolved=WF.ResolveNameplate(job.unit,true)
-    if not resolved or current~=plate then return false end
+    if not resolved or current~=plate or pendingByPlate[plate]~=job
+        or titleCache[plate]~=job.source then return false end
     if job.source.guid and type(UnitGUID)=="function" then
         local guid=UnitGUID(job.unit)
         if not readable(guid) or guid~=job.source.guid then return false end
